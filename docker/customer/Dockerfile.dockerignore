@@ -1,0 +1,8 @@
+node_modules
+build
+.git
+.env
+.env.*
+# Nested backend copy inside the customer repo; not part of the frontend build
+Backend
+.htaccess

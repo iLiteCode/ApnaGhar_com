@@ -1,0 +1,123 @@
+/* Base Tailwind CSS */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap');
+
+body {
+  background-color: #ffffff !important;
+  font-family: "Noto Sans", sans-serif !important;
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  flex-direction: row;
+}
+
+/* Sidebar container with gradient background */
+.sidebarWrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  height: 100vh;
+  /* background: linear-gradient(to bottom, #6366f1, #38bdf8, #4ade80); */
+  overflow-x: hidden;
+  transition: width 0.3s ease-in-out;
+}
+
+/* Content area */
+.content_right {
+  z-index: 1;
+  /* Ensure the content is below the sidebar and navbar */
+  height: 100vh;
+  overflow-y: auto;
+  padding: 20px;
+  background-color: #f9f9f9;
+  transition: margin-left 0.3s ease-in-out;
+}
+
+
+/* Hover Effects for Sidebar items */
+.sidebarWrapper .hover\:bg-orange-400:hover {
+  background-color: #f59e0b;
+  /* Orange hover effect */
+}
+
+
+/* Sidebar icon styling */
+.sidebarWrapper .text-sm {
+  font-size: 14px;
+}
+
+/* Increase transition duration to 0.5s for smoother transition */
+.transition-all {
+  transition-duration: 0.5s !important;
+}
+
+/* Ensure content takes full width even when the sidebar is collapsed */
+.content_right {
+  transition: margin-left 0.5s ease-in-out;
+}
+
+.sidebarWrapper {
+  transition: width 0.5s ease-in-out;
+}
+
+/* ===================== Premium shell: sidebar + top bar (presentation only) ===================== */
+.agd-side { position: fixed; top: 0; left: 0; z-index: 50; height: 100%; color: #e0e7ff; background: linear-gradient(180deg, #1e1b4b 0%, #26226b 55%, #312e81 100%); box-shadow: 4px 0 24px rgba(15, 23, 42, 0.18); transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+.agd-side-inner { display: flex; flex-direction: column; height: 100%; padding: 14px 12px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(165, 180, 252, 0.35) transparent; }
+.agd-side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; min-height: 48px; }
+.agd-side-closed .agd-side-top { flex-direction: column; gap: 10px; }
+.agd-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.agd-logo { width: 40px; height: 40px; object-fit: contain; border-radius: 10px; background: #fff; padding: 3px; flex: 0 0 auto; }
+.agd-brand-text { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; color: #fff; white-space: nowrap; }
+.agd-collapse { display: grid; place-items: center; width: 34px; height: 34px; color: #c7d2fe; background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 10px; cursor: pointer; transition: background 0.2s, color 0.2s, transform 0.2s; flex: 0 0 auto; }
+.agd-collapse:hover { color: #fff; background: rgba(255, 255, 255, 0.18); }
+.agd-menu { display: flex; flex-direction: column; gap: 4px; }
+.agd-link { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; padding: 11px 14px; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; color: #c7d2fe !important; text-decoration: none !important; background: transparent; border: 0; border-radius: 12px; cursor: pointer; text-align: left; transition: background 0.2s, color 0.2s, transform 0.2s; }
+.agd-side-closed .agd-link { justify-content: center; padding: 11px 0; }
+.agd-link:hover { color: #fff !important; background: rgba(255, 255, 255, 0.1); transform: translateX(3px); }
+.agd-side-closed .agd-link:hover { transform: none; }
+.agd-link:focus-visible, .agd-collapse:focus-visible, .agd-nav-btn:focus-visible, .agd-avatar:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+.agd-link-active { color: #fff !important; background: linear-gradient(90deg, rgba(129, 140, 248, 0.38), rgba(129, 140, 248, 0.1)); box-shadow: inset 0 0 0 1px rgba(165, 180, 252, 0.25); }
+.agd-link-active::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(#a5b4fc, #6366f1); animation: agd-bar 0.3s ease; }
+@keyframes agd-bar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.agd-ico { flex: 0 0 auto; min-width: 20px; }
+.agd-label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agd-chev { transition: transform 0.25s ease; flex: 0 0 auto; }
+.agd-chev-open { transform: rotate(180deg); }
+.agd-sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease; }
+.agd-sub-open { grid-template-rows: 1fr; }
+.agd-sub-inner { overflow: hidden; padding-left: 10px; }
+.agd-side-closed .agd-sub-inner { padding-left: 0; }
+.agd-link-sub { padding: 9px 14px; font-size: 0.78rem; }
+.agd-backdrop { position: fixed; inset: 0; z-index: 45; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(2px); animation: agd-fade 0.25s ease; }
+@keyframes agd-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* top bar */
+.agd-nav { position: fixed; top: 0; right: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 20px; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid #e2e8f0; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05); transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+.agd-nav-open { left: 16rem; }
+.agd-nav-closed { left: 6rem; }
+.agd-nav-m { left: 0; padding: 0 12px; }
+.agd-nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.agd-nav-btn { display: grid; place-items: center; width: 40px; height: 40px; color: #475569 !important; background: #f1f5f9; border: 0; border-radius: 12px; cursor: pointer; text-decoration: none !important; transition: background 0.2s, color 0.2s, transform 0.2s; }
+.agd-nav-btn:hover { color: #4f46e5 !important; background: #e0e7ff; transform: translateY(-1px); }
+.agd-profile { position: relative; }
+.agd-avatar { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 6px; color: #fff; background: linear-gradient(135deg, #6366f1, #4338ca); border: 0; border-radius: 999px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+.agd-avatar > svg:first-child { width: 28px; height: 28px; padding: 5px; background: rgba(255, 255, 255, 0.2); border-radius: 50%; }
+.agd-avatar:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(79, 70, 229, 0.4); }
+.agd-dropdown { position: absolute; right: 0; top: calc(100% + 10px); min-width: 200px; padding: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16); opacity: 0; transform: translateY(-6px) scale(0.98); transform-origin: top right; visibility: hidden; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s; }
+.agd-dropdown-open { opacity: 1; transform: none; visibility: visible; pointer-events: auto; }
+.agd-dropdown ul { margin: 0; padding: 0; list-style: none; }
+.agd-dropdown a, .agd-dropdown button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; font-size: 0.9rem; font-weight: 500; color: #0f172a !important; text-decoration: none !important; background: transparent; border: 0; border-radius: 10px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.agd-dropdown a:hover, .agd-dropdown button:hover { color: #4f46e5 !important; background: #eef2ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .agd-side, .agd-nav, .agd-sub, .agd-link, .agd-dropdown, .agd-chev, .agd-nav-btn, .agd-avatar { transition: none !important; }
+  .agd-link-active::before, .agd-backdrop { animation: none; }
+}

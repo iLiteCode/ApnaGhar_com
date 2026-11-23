@@ -1,0 +1,24 @@
+<VirtualHost *:80>
+    ServerName api.nowaybroker.com
+
+    # --- MEDIA FILES ---
+    Alias /media/ /var/www/html/api/media/
+    <Directory /var/www/html/api/media/>
+        Require all granted
+        Options FollowSymLinks
+        AllowOverride None
+    </Directory>
+
+    # --- DO NOT PROXY MEDIA ---
+    ProxyPass /media/ !
+
+
+    ProxyPreserveHost On
+    ProxyRequests Off
+
+    ProxyPass / http://127.0.0.1:8001/
+    ProxyPassReverse / http://127.0.0.1:8001/
+
+    ErrorLog ${APACHE_LOG_DIR}/api-nowaybroker-error.log
+    CustomLog ${APACHE_LOG_DIR}/api-nowaybroker-access.log combined
+</VirtualHost>

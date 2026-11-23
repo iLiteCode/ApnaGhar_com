@@ -1,0 +1,10 @@
+# syntax=docker/dockerfile:1
+# Admin app from a build made on the host (low-RAM machines where the in-image CRA build can crash Docker).
+#   cd admin && REACT_APP_API_BASE_URL=http://localhost:8000 BUILD_PATH=../docker/admin/prebuilt npm run build
+# Build context: docker/admin/   (the app has "homepage": "/admin", so it is served under /admin/)
+FROM nginx:1.27-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY prebuilt /usr/share/nginx/html/admin
+EXPOSE 80
+HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+  CMD wget -q --spider http://127.0.0.1/admin/ || exit 1

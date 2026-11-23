@@ -1,0 +1,164 @@
+/* ApnaGhar Admin Dashboard - presentation only. Every rule is scoped under .agd-page / .agd-* so no other admin page is affected. */
+.agd-page {
+  --agd-ink: #0f172a;
+  --agd-muted: #64748b;
+  --agd-line: #e2e8f0;
+  --agd-bg: #f5f7fb;
+  --agd-card: #ffffff;
+  --agd-indigo: #4f46e5;
+  --agd-indigo-d: #3730a3;
+  --agd-navy: #1e1b4b;
+  --agd-green: #059669;
+  --agd-rose: #e11d48;
+  --agd-amber: #d97706;
+  --agd-radius: 16px;
+  --agd-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --agd-shadow-h: 0 4px 6px rgba(15, 23, 42, 0.05), 0 16px 36px rgba(79, 70, 229, 0.16);
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 92px 20px 40px;
+  color: var(--agd-ink);
+  font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: transparent;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+.agd-page *,
+.agd-page *::before,
+.agd-page *::after { box-sizing: border-box; }
+
+/* ---- header + date filter ---- */
+.agd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.agd-title { margin: 0; font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; color: var(--agd-navy); }
+.agd-sub { margin: 4px 0 0; font-size: 0.9rem; color: var(--agd-muted); }
+.agd-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; background: var(--agd-card); border: 1px solid var(--agd-line); border-radius: 14px; box-shadow: var(--agd-shadow); }
+.agd-filter label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--agd-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.agd-date { position: relative; display: inline-flex; align-items: center; }
+.agd-date svg { position: absolute; left: 10px; color: var(--agd-indigo); pointer-events: none; }
+.agd-date input,
+.agd-date .form-control {
+  height: 40px; width: 150px; padding: 0 12px 0 34px; font-size: 0.9rem; font-weight: 500; color: var(--agd-ink);
+  background: #f8fafc; border: 1px solid var(--agd-line); border-radius: 10px; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.agd-date input:hover { border-color: #c7d2fe; background: #fff; }
+.agd-date input:focus { border-color: var(--agd-indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18); background: #fff; }
+.agd-sep { color: var(--agd-muted); }
+.agd-page .react-datepicker { border: 1px solid var(--agd-line); border-radius: 14px; box-shadow: var(--agd-shadow-h); font-family: inherit; overflow: hidden; }
+.agd-page .react-datepicker__header { background: #eef2ff; border-bottom: 1px solid var(--agd-line); }
+.agd-page .react-datepicker__day--selected,
+.agd-page .react-datepicker__day--in-range { background: var(--agd-indigo); color: #fff; border-radius: 8px; }
+.agd-page .react-datepicker__day:hover { border-radius: 8px; }
+.agd-page .react-datepicker-popper { z-index: 60; }
+
+/* ---- grid + cards ---- */
+.agd-grid { display: grid; gap: 20px; margin-bottom: 20px; }
+.agd-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.agd-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.agd-g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.agd-card { position: relative; background: var(--agd-card); border: 1px solid var(--agd-line); border-radius: var(--agd-radius); box-shadow: var(--agd-shadow); padding: 20px; min-width: 0; transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+.agd-card:hover { transform: translateY(-3px); box-shadow: var(--agd-shadow-h); border-color: #c7d2fe; }
+.agd-card h3 { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--agd-navy); }
+.agd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.agd-pill { display: inline-block; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; color: var(--agd-indigo-d); background: #eef2ff; border-radius: 999px; }
+.agd-clickable { cursor: pointer; }
+.agd-clickable:focus-visible, .agd-btn:focus-visible, .agd-tab:focus-visible { outline: 3px solid rgba(79, 70, 229, 0.45); outline-offset: 2px; }
+
+/* ---- KPI cards ---- */
+.agd-kpi { display: flex; align-items: center; gap: 16px; overflow: hidden; }
+.agd-kpi::after { content: ""; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px; border-radius: 50%; background: var(--kpi-soft); opacity: 0.7; }
+.agd-kpi-ico { flex: 0 0 auto; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; color: #fff; background: var(--kpi-grad); box-shadow: 0 8px 18px var(--kpi-shadow); z-index: 1; }
+.agd-kpi-num { margin: 0; font-size: 2rem; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; color: var(--agd-ink); font-variant-numeric: tabular-nums; }
+.agd-kpi-label { margin: 2px 0 0; font-size: 0.82rem; font-weight: 600; color: var(--agd-muted); }
+.agd-kpi > div:last-child { z-index: 1; min-width: 0; }
+
+/* ---- charts ---- */
+.agd-chart { position: relative; height: 290px; }
+.agd-chart canvas { max-width: 100%; }
+.agd-empty { display: grid; place-items: center; height: 100%; min-height: 200px; text-align: center; color: var(--agd-muted); font-size: 0.9rem; border: 1px dashed var(--agd-line); border-radius: 12px; background: #f8fafc; padding: 16px; }
+.agd-empty b { display: block; margin-bottom: 4px; color: var(--agd-ink); }
+
+/* lets the ring fill animate (browsers without @property simply show the final value) */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+/* ---- Buy / Rent / PG ---- */
+.agd-mix { display: flex; align-items: center; gap: 18px; }
+.agd-ring { --p: 0; flex: 0 0 auto; position: relative; width: 84px; height: 84px; border-radius: 50%; background: conic-gradient(var(--ring) calc(var(--p) * 1%), #eef2f7 0); display: grid; place-items: center; transition: --p 1s ease; }
+.agd-ring::before { content: ""; position: absolute; inset: 9px; background: #fff; border-radius: 50%; }
+.agd-ring span { position: relative; font-size: 0.78rem; font-weight: 700; color: var(--agd-muted); }
+.agd-big { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ring); font-variant-numeric: tabular-nums; }
+.agd-mix-label { margin: 0 0 2px; font-size: 0.82rem; font-weight: 600; color: var(--agd-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* ---- tabs ---- */
+.agd-tabs { display: inline-flex; padding: 4px; margin-bottom: 14px; background: #eef2ff; border-radius: 12px; }
+.agd-tab { border: 0; background: transparent; padding: 6px 18px; font-size: 0.85rem; font-weight: 600; color: var(--agd-indigo-d); border-radius: 9px; cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.agd-tab:hover { background: rgba(255, 255, 255, 0.7); }
+.agd-tab[aria-selected="true"] { background: #fff; color: var(--agd-indigo); box-shadow: 0 2px 8px rgba(79, 70, 229, 0.2); }
+.agd-avail { position: relative; height: 250px; }
+
+/* ---- progress bars ---- */
+.agd-prog { margin-bottom: 22px; }
+.agd-prog:last-child { margin-bottom: 0; }
+.agd-prog-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 0.92rem; }
+.agd-prog-row span:first-child { font-weight: 600; color: var(--agd-ink); }
+.agd-prog-row span:last-child { font-weight: 800; color: var(--tone); font-variant-numeric: tabular-nums; }
+.agd-track { height: 12px; overflow: hidden; background: #eef2f7; border-radius: 999px; }
+.agd-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--tone), var(--tone2)); border-radius: 999px; transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* ---- lists (recent properties / projects) ---- */
+.agd-list { list-style: none; margin: 0 0 14px; padding: 0; flex: 1 1 auto; }
+.agd-item { display: flex; align-items: center; gap: 14px; padding: 10px; margin: 0 -10px; border-radius: 12px; transition: background 0.2s, transform 0.2s; }
+.agd-item:hover { background: #f5f7ff; transform: translateX(3px); }
+.agd-thumb { flex: 0 0 auto; width: 60px; height: 60px; object-fit: cover; border-radius: 12px; background: #e2e8f0; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12); }
+.agd-item-title { margin: 0 0 2px; font-size: 0.95rem; font-weight: 600; color: var(--agd-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.agd-item-price { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--agd-indigo); }
+.agd-col { display: flex; flex-direction: column; }
+.agd-btn { align-self: center; margin-top: auto; border: 0; padding: 9px 26px; font-size: 0.88rem; font-weight: 600; color: #fff; background: linear-gradient(135deg, #6366f1, #4338ca); border-radius: 10px; box-shadow: 0 6px 16px rgba(79, 70, 229, 0.32); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s, filter 0.2s; }
+.agd-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(79, 70, 229, 0.42); filter: brightness(1.05); }
+.agd-btn:active { transform: translateY(0); }
+.agd-none { padding: 18px 0; text-align: center; color: var(--agd-muted); font-size: 0.88rem; }
+
+/* ---- approval status ---- */
+.agd-stack { display: flex; height: 14px; margin: 6px 0 20px; overflow: hidden; background: #eef2f7; border-radius: 999px; }
+.agd-stack i { display: block; height: 100%; width: 0; transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+.agd-stat { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; margin-bottom: 12px; border-radius: 12px; background: var(--soft); }
+.agd-stat:last-child { margin-bottom: 0; }
+.agd-stat b { font-size: 0.95rem; color: var(--agd-ink); }
+.agd-stat em { font-style: normal; font-size: 1.35rem; font-weight: 800; color: var(--tone); font-variant-numeric: tabular-nums; }
+.agd-dot { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--tone); }
+
+/* ---- activity timeline ---- */
+.agd-tl { list-style: none; margin: 0 0 14px; padding: 0 0 0 6px; flex: 1 1 auto; position: relative; }
+.agd-tl::before { content: ""; position: absolute; left: 24px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(#c7d2fe, #eef2ff); }
+.agd-tl li { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 8px 8px 8px 0; border-radius: 12px; transition: background 0.2s; }
+.agd-tl li:hover { background: #f5f7ff; }
+.agd-av { position: relative; z-index: 1; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; box-shadow: 0 0 0 2px #c7d2fe; background: #e0e7ff; display: grid; place-items: center; color: var(--agd-indigo); }
+.agd-tl-text { margin: 0; font-size: 0.88rem; line-height: 1.4; color: var(--agd-ink); overflow-wrap: anywhere; }
+.agd-tl-text small { display: block; color: var(--agd-muted); font-size: 0.78rem; }
+
+/* ---- skeleton + entrance ---- */
+.agd-skel { position: relative; overflow: hidden; background: #eef2f7; border-radius: 10px; }
+.agd-skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent); animation: agd-shimmer 1.3s infinite; }
+@keyframes agd-shimmer { 100% { transform: translateX(100%); } }
+.agd-rise { opacity: 0; transform: translateY(14px); animation: agd-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: var(--d, 0ms); }
+@keyframes agd-rise { to { opacity: 1; transform: none; } }
+
+/* ---- responsive ---- */
+@media (max-width: 1199px) { .agd-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .agd-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .agd-page { padding: 84px 12px 28px; }
+  .agd-g4, .agd-g3, .agd-g2 { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .agd-grid { gap: 14px; margin-bottom: 14px; }
+  .agd-title { font-size: 1.35rem; }
+  .agd-filter { width: 100%; }
+  .agd-date, .agd-date input, .agd-date .react-datepicker-wrapper { width: 100%; }
+  .agd-chart { height: 260px; }
+}
+
+/* ---- accessibility: no motion when the user asks for none ---- */
+@media (prefers-reduced-motion: reduce) {
+  .agd-page *, .agd-page *::before, .agd-page *::after { animation: none !important; transition: none !important; }
+  .agd-rise { opacity: 1; transform: none; }
+  .agd-fill, .agd-stack i { transition: none !important; }
+}

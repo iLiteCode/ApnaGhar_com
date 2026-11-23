@@ -1,0 +1,15 @@
+# Override for low-RAM machines: serve the customer app from docker/customer/prebuilt (built on the host).
+#   docker compose -f compose.yaml -f compose.prebuilt.yaml up -d --build
+services:
+  customer-frontend:
+    build:
+      context: ./docker/customer
+      dockerfile: Dockerfile.prebuilt
+      additional_contexts: !reset {}
+      args: !reset {}
+  admin-frontend:
+    build:
+      context: ./docker/admin
+      dockerfile: Dockerfile.prebuilt
+      additional_contexts: !reset {}
+      args: !reset {}

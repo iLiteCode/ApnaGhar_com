@@ -1,0 +1,145 @@
+# ApnaGhar - Phase 2 stack: customer + admin frontends, ONE existing Django backend, nginx edge.
+# MongoDB is your EXISTING local database (host.docker.internal) by default. No Redis/Kafka yet.
+# The Phase 3+ version (Redis, Kafka, replicas) is kept in backups/compose.phase3-full.yaml.bak.
+#
+#   cp .env.example .env      (then edit; .env is git-ignored)
+#   docker compose build backend && docker compose build customer-frontend && docker compose build admin-frontend
+#   docker compose up -d
+#   docker compose --profile mongo up -d     # optional: containerised MongoDB instead of the host one
+name: apnaghar
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${CUSTOMER_PORT:-4000}:4000"
+      - "${ADMIN_PORT:-3000}:3000"
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/var/www/media:ro
+    depends_on:
+      backend:           { condition: service_healthy }
+      customer-frontend: { condition: service_healthy }
+      admin-frontend:    { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/nginx-health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    networks: [apnaghar]
+    restart: unless-stopped
+
+  customer-frontend:
+    build:
+      context: ./ApnaGhar-Customer
+      dockerfile: ../docker/customer/Dockerfile
+      additional_contexts:
+        cfg: ./docker/customer
+      args:
+        REACT_APP_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+        REACT_APP_GOOGLE_MAPS_API_KEY: ${REACT_APP_GOOGLE_MAPS_API_KEY:-}
+        REACT_APP_OPENAI_API_KEY: ${REACT_APP_OPENAI_API_KEY:-}
+    networks: [apnaghar]
+    restart: unless-stopped
+
+  admin-frontend:
+    build:
+      context: ./admin
+      dockerfile: ../docker/admin/Dockerfile
+      additional_contexts:
+        cfg: ./docker/admin
+      args:
+        REACT_APP_API_BASE_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    networks: [apnaghar]
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./ApnaGhar-Customer-Backend
+      dockerfile: ../docker/backend/Dockerfile
+      additional_contexts:
+        cfg: ./docker/backend
+    environment:
+      DEBUG: ${DEBUG:-false}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:4000,http://localhost:5173,http://127.0.0.1:5173}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:3000,http://localhost:4000,http://localhost:8000}
+      MONGO_URI: ${MONGO_URI:-mongodb://host.docker.internal:27017/}
+      MONGO_DB: ${MONGO_DB:-ApnaGhar}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      MEDIA_ROOT: /app/media
+      # Admin-panel API configuration: key that encrypts stored Razorpay / OTP credentials. Provide it from .env or a secret store;
+      # it must never be committed. Comma-separated list = key rotation (first encrypts, all decrypt).
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
+      CONFIG_CACHE_TTL_SECONDS: ${CONFIG_CACHE_TTL_SECONDS:-}
+      # Who may change payment / OTP settings: staff (default: every admin-panel account) or superuser (stricter).
+      CONFIG_EDITORS: ${CONFIG_EDITORS:-}
+      # Test hook only: point Razorpay credential checks at a mock server. Leave empty in real use.
+      RAZORPAY_API_BASE: ${RAZORPAY_API_BASE:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      # Test hooks only: point AI provider calls at a mock server. Leave empty in real use.
+      AI_OPENAI_API_BASE: ${AI_OPENAI_API_BASE:-}
+      AI_ANTHROPIC_API_BASE: ${AI_ANTHROPIC_API_BASE:-}
+      # Nearby Connectivity (server-side only; never sent to the browser). Empty = OpenStreetMap only.
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+      NEARBY_PROVIDERS: ${NEARBY_PROVIDERS:-}
+      OVERPASS_URLS: ${OVERPASS_URLS:-}
+      NEARBY_CACHE_TTL_SECONDS: ${NEARBY_CACHE_TTL_SECONDS:-}
+      # Redis cache (optional, fail-open: empty or unreachable = every request goes straight to MongoDB as before).
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      OFFERS_CACHE_TTL_SECONDS: ${OFFERS_CACHE_TTL_SECONDS:-30}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media
+      # Loaded at import time by Api/firebase_helper.py; mounted read-only, never baked into the image
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [apnaghar]
+    restart: unless-stopped
+
+  # Cache only (not a source of truth). allkeys-lru is right for caches; Kafka idempotency must not live here.
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [apnaghar]
+    restart: unless-stopped
+
+  # Optional (profile "mongo"). 7.0 matches the version of the existing local database.
+  mongodb:
+    profiles: ["mongo"]
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-}
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    networks: [apnaghar]
+    restart: unless-stopped
+
+networks:
+  apnaghar:
+
+volumes:
+  redis_data:
+  mongo_data:
+  mongo_config:

@@ -1,0 +1,12 @@
+venv
+.venv
+.git
+.vscode
+**/__pycache__
+**/*.pyc
+.env
+*.json.bak
+# Secrets and data are mounted at runtime, never baked into the image
+houzza-customer-app-firebase-adminsdk-*.json
+media
+api.conf.txt
