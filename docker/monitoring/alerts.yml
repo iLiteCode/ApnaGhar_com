@@ -1,0 +1,37 @@
+groups:
+  - name: apnaghar
+    rules:
+      - alert: ReplicaDown
+        expr: apnaghar_component_up == 0
+        for: 30s
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.component }} replica {{ $labels.replica }} is not healthy" }
+      - alert: CriticalComponentDown
+        expr: sum by (component) (apnaghar_component_up{tier="critical"}) == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations: { summary: "No healthy replica of the critical component {{ $labels.component }}" }
+      - alert: MongoDown
+        expr: apnaghar_mongodb_up == 0
+        for: 15s
+        labels: { severity: critical }
+        annotations: { summary: "MongoDB does not answer" }
+      - alert: KafkaDown
+        expr: apnaghar_kafka_up == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Kafka does not answer; events wait in the MongoDB outbox" }
+      - alert: OutboxStuck
+        expr: apnaghar_outbox_oldest_unsent_age_seconds > 120
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "The oldest unpublished event is older than 2 minutes" }
+      - alert: ConsumerLag
+        expr: apnaghar_kafka_consumer_lag > 100
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "Consumer group {{ $labels.group }} is more than 100 messages behind" }
+      - alert: DeadLetters
+        expr: apnaghar_dead_letters_last_hour > 0
+        labels: { severity: warning }
+        annotations: { summary: "Events were dead-lettered in the last hour" }

@@ -113,7 +113,7 @@ const PlanPurchase = () => {
 
       // Step 2: Open Razorpay Payment Modal
       const options = {
-        key: "rzp_test_YOUR_KEY_ID", // Razorpay Key ID
+        key: "rzp_test_NUdFc6JnjprfBJ", // Razorpay Key ID
         amount: plan.final_price * 100, // Amount in paise
         currency: "INR",
         name: "Houzza",

@@ -4728,7 +4728,7 @@ const City_Wise = () => {
       const formData = new FormData();
 
       const response = await axios.post(
-        "https://api.nowaybroker.com/cust_api/get_amenities",
+        `${process.env.REACT_APP_API_URL}/cust_api/get_amenities`,
         formData,
       );
 

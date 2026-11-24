@@ -1,0 +1,184 @@
+{
+ "DELETE /api/notifications/<ID>/ :: router delete": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 404
+ },
+ "GET /api/get_notifications :: get_notifications": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "message": "str",
+     "notification_title": "str",
+     "send_to": "str",
+     "timestamp": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /api/get_notifications :: get_notifications now lists them": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "message": "str",
+     "notification_title": "str",
+     "send_to": "str",
+     "timestamp": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /api/get_notifications :: get_notifications: no token": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "message": "str",
+     "notification_title": "str",
+     "send_to": "str",
+     "timestamp": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /api/notifications/ :: router list shows the temporary row": {
+  "shape": [
+   {
+    "_id": "str",
+    "message": "str",
+    "timestamp": "str",
+    "title": "str"
+   }
+  ],
+  "status": 200
+ },
+ "GET /api/notifications/ :: router list: admin token": {
+  "shape": [],
+  "status": 200
+ },
+ "GET /api/notifications/ :: router list: no token (refused)": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "GET /api/notifications/000000000000000000000000/ :: router: unknown id": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 404
+ },
+ "GET /api/notifications/<ID>/ :: router retrieve": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 404
+ },
+ "GET /api/notifications/<ID>/ :: router retrieve after delete": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 404
+ },
+ "GET /api/notifications/<ID>/retrieve_notification/ :: router retrieve_notification action": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 404
+ },
+ "GET /api/notifications/list_notifications/ :: router list_notifications action": {
+  "shape": [],
+  "status": 200
+ },
+ "PATCH /api/notifications/<ID>/ :: router update (PATCH)": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 404
+ },
+ "POST /api/notifications/ :: router create": {
+  "shape": {
+   "_id": "str",
+   "message": "str",
+   "timestamp": "str",
+   "title": "str"
+  },
+  "status": 201
+ },
+ "POST /api/notifications/ :: router create: invalid": {
+  "shape": {
+   "message": [
+    "str"
+   ],
+   "title": [
+    "str"
+   ]
+  },
+  "status": 400
+ },
+ "POST /api/send_notification :: send: empty body": {
+  "shape": {
+   "errors": {
+    "message": [
+     "str"
+    ],
+    "notification_title": [
+     "str"
+    ],
+    "send_to": [
+     "str"
+    ]
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/send_notification :: send: missing message": {
+  "shape": {
+   "errors": {
+    "message": [
+     "str"
+    ],
+    "send_to": [
+     "str"
+    ]
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/send_notification :: send: no user of that type -> 404": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /api/send_notification :: send: temp user type (no push token) -> 201": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 201
+ },
+ "PUT /api/notifications/<ID>/ :: router update (PUT, incomplete -> refused)": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 404
+ }
+}

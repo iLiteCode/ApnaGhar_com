@@ -50,7 +50,7 @@ const GeneralSetting = () => {
   const autocompleteRef = useRef(null); 
 
   const { isLoaded } = useLoadScript({
-    googleMapsApiKey: 'YOUR_GOOGLE_MAPS_API_KEY',
+    googleMapsApiKey: 'AIzaSyCY4i1-nQFNVTSYetMw7aofzBRwGvCH_Ms',
     libraries,
   });
 

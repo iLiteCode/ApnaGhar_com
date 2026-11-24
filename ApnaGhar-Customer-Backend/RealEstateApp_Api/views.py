@@ -204,7 +204,7 @@ class GenerateOTPAPIView(generics.CreateAPIView):
                     }
 
                     headers = {
-                        "authkey": os.getenv('MSG91_AUTH_KEY', ''),
+                        "authkey": os.getenv('MSG91_AUTH_KEY', '427891AeiEqBtzfX06777d272P1'),
                         "Content-Type": "application/json"
                     }
 
@@ -279,7 +279,7 @@ class GenerateLoginOTPAPIView(generics.CreateAPIView):
                 }
 
                 headers = {
-                    "authkey": os.getenv('MSG91_AUTH_KEY', ''),
+                    "authkey": os.getenv('MSG91_AUTH_KEY', '427891AeiEqBtzfX06777d272P1'),
                     "Content-Type": "application/json"
                 }
 

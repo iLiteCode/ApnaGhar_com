@@ -27,6 +27,9 @@ services:
       interval: 15s
       timeout: 3s
       retries: 3
+    mem_limit: 64m
+    cpus: 0.5
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     networks: [apnaghar]
     restart: unless-stopped
 
@@ -40,6 +43,9 @@ services:
         REACT_APP_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
         REACT_APP_GOOGLE_MAPS_API_KEY: ${REACT_APP_GOOGLE_MAPS_API_KEY:-}
         REACT_APP_OPENAI_API_KEY: ${REACT_APP_OPENAI_API_KEY:-}
+    mem_limit: 32m
+    cpus: 0.25
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     networks: [apnaghar]
     restart: unless-stopped
 
@@ -51,6 +57,9 @@ services:
         cfg: ./docker/admin
       args:
         REACT_APP_API_BASE_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    mem_limit: 32m
+    cpus: 0.25
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     networks: [apnaghar]
     restart: unless-stopped
 
@@ -92,7 +101,7 @@ services:
       # Redis cache (optional, fail-open: empty or unreachable = every request goes straight to MongoDB as before).
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       OFFERS_CACHE_TTL_SECONDS: ${OFFERS_CACHE_TTL_SECONDS:-30}
-      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}   # was 3: the monolith is only the fallback for routes not yet extracted (~60-100 MB saved per worker)
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media
@@ -100,13 +109,16 @@ services:
       - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    mem_limit: 512m          # measured ~330 MB with 3 workers
+    cpus: 1.0
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     networks: [apnaghar]
     restart: unless-stopped
 
   # Cache only (not a source of truth). allkeys-lru is right for caches; Kafka idempotency must not live here.
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     volumes:
       - redis_data:/data
     healthcheck:
@@ -114,13 +126,20 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    mem_limit: 192m          # measured ~10 MB idle; maxmemory 128mb + AOF rewrite headroom
+    cpus: 0.5
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     networks: [apnaghar]
     restart: unless-stopped
 
   # Optional (profile "mongo"). 7.0 matches the version of the existing local database.
+  # NOTE: the apps use the HOST MongoDB (MONGO_URI=host.docker.internal). Start this only if you deliberately switch MONGO_URI to it.
   mongodb:
     profiles: ["mongo"]
     image: mongo:7.0
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    mem_limit: 512m
+    cpus: 1.0
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-}

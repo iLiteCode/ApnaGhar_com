@@ -24,7 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "CHANGE_ME_set_DJANGO_SECRET_KEY_in_environment"
+SECRET_KEY = "django-insecure-7u==k!wz!2%4!3p3i!m%inm=8h3fb33l#vnxuoag_y20yp!mcq"
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -125,9 +125,9 @@ REST_FRAMEWORK = {
 #         'NAME': 'mhouzza',
 #         'ENFORCE_SCHEMA': False,  # Optional: if you want to disable schema enforcement
 #         'CLIENT': {
-#             'host': 'REDACTED',
-#             'username': 'REDACTED',  # your MongoDB username
-#             'password': 'REDACTED',  # your MongoDB password
+#             'host': 'mongodb://houzza-1:houzza983K497@localhost:27089/?authSource=admin&authMechanism=DEFAULT',
+#             'username': 'houzza-1',  # your MongoDB username
+#             'password': 'houzza983K497',  # your MongoDB password
 #             'authSource': 'admin',        # the database where your credentials are stored
 #             'authMechanism': 'DEFAULT',  # or another mechanism if required
 #         }
@@ -202,8 +202,8 @@ LOGGING = {
     },
 }
 # old Key
-# RAZORPAY_KEY_ID = "rzp_live_YOUR_KEY_ID"
-# RAZORPAY_KEY_SECRET = "YOUR_RAZORPAY_KEY_SECRET"
+# RAZORPAY_KEY_ID = "rzp_live_akexo8kqOAp4k7"
+# RAZORPAY_KEY_SECRET = "<set via environment>"
 
 # Fallback only: used when no configuration has been saved in Admin -> Settings -> Razorpay Settings.
 # A saved Admin configuration always wins. Provide these via environment (.env), never in source.

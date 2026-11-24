@@ -1,0 +1,890 @@
+{
+ "DELETE /cust_api/delete_description :: delete_description": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "DELETE /cust_api/delete_description :: delete_description: again": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "DELETE /cust_api/delete_description :: delete_description: invalid id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "DELETE /cust_api/delete_description :: delete_description: no id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "DELETE /cust_api/delete_description :: delete_description: unknown id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "GET /cust_api/admin_config/ai :: GET ai": {
+  "shape": {
+   "active_provider": "str",
+   "api_key_masked": "str",
+   "configured": "bool",
+   "enabled": "bool",
+   "encryption_configured": "bool",
+   "has_api_key": "bool",
+   "last_error": "NoneType",
+   "message": "str",
+   "model": "str",
+   "permissions": {
+    "can_edit": "bool"
+   },
+   "provider": "str",
+   "providers": [
+    {
+     "default_model": "str",
+     "label": "str",
+     "name": "str"
+    }
+   ],
+   "status": "str",
+   "updated_at": "str",
+   "updated_by": "str",
+   "validated_at": "str",
+   "viewer": {
+    "editor_policy": "str",
+    "is_staff": "bool",
+    "is_superuser": "bool",
+    "username": "str"
+   }
+  },
+  "status": 200
+ },
+ "GET /cust_api/admin_config/ai :: ai: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "GET /cust_api/admin_config/ai :: ai: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "GET /cust_api/admin_config/audit :: GET audit": {
+  "shape": {
+   "data": [
+    {
+     "action": "str",
+     "actor": "str",
+     "changed_fields": [],
+     "detail": "str",
+     "ip": "str",
+     "ok": "bool",
+     "target": "str",
+     "when": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /cust_api/admin_config/audit :: audit: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "GET /cust_api/admin_config/audit :: audit: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "GET /cust_api/admin_config/otp :: GET otp": {
+  "shape": {
+   "configured": "bool",
+   "defaults": {
+    "allow_test_otp_bypass": "bool",
+    "base_url": "str",
+    "daily_limit": "int",
+    "dlt_entity_id": "str",
+    "dlt_template_id": "str",
+    "enabled": "bool",
+    "environment": "str",
+    "expiry_seconds": "int",
+    "max_attempts": "int",
+    "otp_length": "int",
+    "provider": "str",
+    "resend_cooldown_seconds": "int",
+    "return_otp_in_response": "bool",
+    "sender_id": "str",
+    "template_id": "str",
+    "template_variable": "str"
+   },
+   "encryption_configured": "bool",
+   "legacy_in_use": "bool",
+   "message": "str",
+   "permissions": {
+    "can_edit": "bool"
+   },
+   "providers": [
+    {
+     "label": "str",
+     "name": "str"
+    }
+   ],
+   "status": "int",
+   "supported_lengths": [
+    "int"
+   ],
+   "viewer": {
+    "editor_policy": "str",
+    "is_staff": "bool",
+    "is_superuser": "bool",
+    "username": "str"
+   }
+  },
+  "status": 200
+ },
+ "GET /cust_api/admin_config/otp :: otp: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "GET /cust_api/admin_config/otp :: otp: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "GET /cust_api/admin_config/razorpay :: GET razorpay": {
+  "shape": {
+   "encryption_configured": "bool",
+   "environments": {
+    "live": {
+     "configured": "bool"
+    },
+    "test": {
+     "configured": "bool"
+    }
+   },
+   "message": "str",
+   "permissions": {
+    "can_edit": "bool"
+   },
+   "state": {
+    "active_environment": "str",
+    "active_key_updated": "NoneType",
+    "currency": "str",
+    "enabled": "bool",
+    "gateway_status": "str",
+    "last_updated": "NoneType",
+    "last_updated_by": "str",
+    "using_legacy_settings": "bool"
+   },
+   "status": "int",
+   "viewer": {
+    "editor_policy": "str",
+    "is_staff": "bool",
+    "is_superuser": "bool",
+    "username": "str"
+   },
+   "webhook_path": "str"
+  },
+  "status": 200
+ },
+ "GET /cust_api/admin_config/razorpay :: razorpay: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "GET /cust_api/admin_config/razorpay :: razorpay: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "GET /cust_api/get-about-us :: get-about-us": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "GET /cust_api/get-about-us :: get-about-us: lists the temporary rows": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "content": "NoneType",
+     "created_at": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /cust_api/get-faqs :: get-faqs": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "GET /cust_api/get-faqs :: get-faqs: lists the temporary rows": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "content": "NoneType",
+     "created_at": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /cust_api/get-privacy-policy :: get-privacy-policy": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "GET /cust_api/get-privacy-policy :: get-privacy-policy: lists the temporary rows": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "content": "NoneType",
+     "created_at": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /cust_api/get-term-conditions :: get-term-conditions": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "GET /cust_api/get-term-conditions :: get-term-conditions: lists the temporary rows": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "content": "NoneType",
+     "created_at": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /cust_api/get_setting :: get_setting": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "about_houzza": "str",
+     "address": "str",
+     "appstore": "str",
+     "contact": "str",
+     "emaild_id": "str",
+     "facebook": "str",
+     "free_post_count": "str",
+     "free_project_post_count": "str",
+     "free_project_view_count": "str",
+     "free_view_count": "str",
+     "instagram": "str",
+     "latitude": "str",
+     "linkedin": "str",
+     "longitude": "str",
+     "playstore": "str",
+     "twitter": "str",
+     "youtube": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/add_about :: add_about: create": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "content": "str",
+    "created_at": "str",
+    "updated_at": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_about :: add_about: empty body": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "content": "NoneType",
+    "created_at": "str",
+    "updated_at": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_about :: add_about: invalid id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/add_about :: add_about: unknown id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /api/add_about :: add_about: update that row": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/add_faq :: add_faq: create": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "content": "str",
+    "created_at": "str",
+    "updated_at": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_faq :: add_faq: empty body": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "content": "NoneType",
+    "created_at": "str",
+    "updated_at": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_faq :: add_faq: invalid id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/add_faq :: add_faq: unknown id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /api/add_faq :: add_faq: update that row": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/add_privacy :: add_privacy: create": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "content": "str",
+    "created_at": "str",
+    "updated_at": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_privacy :: add_privacy: empty body": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "content": "NoneType",
+    "created_at": "str",
+    "updated_at": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_privacy :: add_privacy: invalid id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/add_privacy :: add_privacy: unknown id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /api/add_privacy :: add_privacy: update that row": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/add_term :: add_term: create": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "content": "str",
+    "created_at": "str",
+    "updated_at": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_term :: add_term: empty body": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "content": "NoneType",
+    "created_at": "str",
+    "updated_at": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_term :: add_term: invalid id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/add_term :: add_term: unknown id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /api/add_term :: add_term: update that row": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/add_description :: add_description": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "category_type": "str",
+    "description": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /cust_api/add_description :: add_description: empty": {
+  "shape": {
+   "errors": {
+    "category_type": [
+     "str"
+    ],
+    "description": [
+     "str"
+    ]
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 400
+ },
+ "POST /cust_api/add_setting :: add_setting: unknown setting id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/admin_config/ai/save :: ai/save: bad model name": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/ai/save :: ai/save: key too short": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/ai/save :: ai/save: key with spaces": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/ai/save :: ai/save: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/ai/save :: ai/save: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/ai/save :: ai/save: unknown provider": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/ai/state :: ai/state: enabled missing": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/ai/state :: ai/state: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/ai/state :: ai/state: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/ai/test :: ai/test: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/ai/test :: ai/test: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/ai/verify :: ai/verify: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/ai/verify :: ai/verify: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/otp/save :: otp/save: bad otp length": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/otp/save :: otp/save: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/otp/save :: otp/save: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/otp/send_test :: otp/send_test: invalid mobile number": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/otp/send_test :: otp/send_test: no configuration saved (nothing is sent)": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/admin_config/otp/send_test :: otp/send_test: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/otp/send_test :: otp/send_test: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/otp/state :: otp/state: enabled missing": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/otp/state :: otp/state: no configuration saved": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/admin_config/otp/state :: otp/state: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/otp/state :: otp/state: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/otp/test :: otp/test: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/otp/test :: otp/test: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/otp/test :: otp/test: nothing stored": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/admin_config/razorpay/save :: razorpay/save: bad environment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/razorpay/save :: razorpay/save: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/razorpay/save :: razorpay/save: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/razorpay/state :: razorpay/state: bad currency": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/razorpay/state :: razorpay/state: bad environment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/razorpay/state :: razorpay/state: no credentials saved yet": {
+  "shape": {
+   "code": "str",
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/razorpay/state :: razorpay/state: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/razorpay/state :: razorpay/state: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/razorpay/state :: razorpay/state: nothing to change": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/razorpay/test :: razorpay/test: no key": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/admin_config/razorpay/test :: razorpay/test: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/razorpay/test :: razorpay/test: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/admin_config/razorpay/test :: razorpay/test: stored test credentials absent": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/admin_config/razorpay/verify :: razorpay/verify: checklist without keys (no connection test)": {
+  "shape": {
+   "all_ok": "bool",
+   "checks": [
+    {
+     "name": "str",
+     "ok": "bool"
+    }
+   ],
+   "environment": "str",
+   "message": "str",
+   "source": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/admin_config/razorpay/verify :: razorpay/verify: no token": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 401
+ },
+ "POST /cust_api/admin_config/razorpay/verify :: razorpay/verify: non-staff account": {
+  "shape": {
+   "detail": "str"
+  },
+  "status": 403
+ },
+ "POST /cust_api/generate_property_description :: generate_property_description: empty prompt": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/generate_property_description :: generate_property_description: prompt too long": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/get_descriptions :: get_descriptions: no category": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/get_descriptions :: get_descriptions: real category": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "POST /cust_api/get_descriptions :: get_descriptions: temp category": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "category_type": "str",
+     "description": "str"
+    }
+   ],
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_descriptions :: get_descriptions: temp category now empty": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ }
+}

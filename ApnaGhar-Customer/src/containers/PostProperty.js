@@ -11,7 +11,7 @@ const mapOptions = {
 const PostProperty = ({ userId }) => {
   const history = useHistory();
   const { isLoaded, loadError } = useLoadScript({
-    googleMapsApiKey: "YOUR_GOOGLE_MAPS_API_KEY", // Your API Key
+    googleMapsApiKey: "AIzaSyCY4i1-nQFNVTSYetMw7aofzBRwGvCH_Ms", // Your API Key
     libraries: ["places"], // The libraries you are using
   });
 

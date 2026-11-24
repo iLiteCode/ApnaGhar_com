@@ -115,7 +115,7 @@ export default function NRIPage() {
     setSubmitMessage({ type: "", text: "" });
 
     try {
-      const response = await fetch("https://api.nowaybroker.com/cust_api/add_nri_leads", {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/cust_api/add_nri_leads`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

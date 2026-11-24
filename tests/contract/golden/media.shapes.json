@@ -1,0 +1,198 @@
+{
+ "DELETE /cust_api/remove_project_image :: remove_project_image": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "DELETE /cust_api/remove_project_image :: remove_project_image: again": {
+  "shape": {
+   "error": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "DELETE /cust_api/remove_project_image :: remove_project_image: no id": {
+  "shape": {
+   "error": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "DELETE /cust_api/remove_project_image :: remove_project_image: unknown": {
+  "shape": {
+   "error": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "DELETE /cust_api/remove_property_image :: remove_property_image": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "DELETE /cust_api/remove_property_image :: remove_property_image: again": {
+  "shape": {
+   "error": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "DELETE /cust_api/remove_property_image :: remove_property_image: no id": {
+  "shape": {
+   "error": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "DELETE /cust_api/remove_property_image :: remove_property_image: unknown": {
+  "shape": {
+   "error": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/add_project_images :: add_project_images: 2 files": {
+  "shape": {
+   "msg": "str"
+  },
+  "status": 201
+ },
+ "POST /cust_api/add_project_images :: add_project_images: 6 files (max 5)": {
+  "shape": {
+   "error": "str"
+  },
+  "status": 400
+ },
+ "POST /cust_api/add_project_images :: add_project_images: no body": {
+  "shape": {
+   "error": "str"
+  },
+  "status": 400
+ },
+ "POST /cust_api/add_project_images :: add_project_images: not an image": {
+  "shape": {
+   "image": [
+    "str"
+   ]
+  },
+  "status": 400
+ },
+ "POST /cust_api/add_project_images :: add_project_images: unknown project": {
+  "shape": {
+   "error": "str"
+  },
+  "status": 404
+ },
+ "POST /cust_api/add_property_images :: add_property_images: 2 files": {
+  "shape": {
+   "msg": "str"
+  },
+  "status": 201
+ },
+ "POST /cust_api/add_property_images :: add_property_images: 6 files (max 5)": {
+  "shape": {
+   "error": "str"
+  },
+  "status": 400
+ },
+ "POST /cust_api/add_property_images :: add_property_images: bad id": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 500
+ },
+ "POST /cust_api/add_property_images :: add_property_images: id but no file": {
+  "shape": {
+   "error": "str"
+  },
+  "status": 400
+ },
+ "POST /cust_api/add_property_images :: add_property_images: no body": {
+  "shape": {
+   "error": "str"
+  },
+  "status": 400
+ },
+ "POST /cust_api/add_property_images :: add_property_images: not an image": {
+  "shape": {
+   "image": [
+    "str"
+   ]
+  },
+  "status": 400
+ },
+ "POST /cust_api/add_property_images :: add_property_images: unknown property": {
+  "shape": {
+   "error": "str"
+  },
+  "status": 404
+ },
+ "POST /cust_api/get_project_images :: get_project_images: no id": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "POST /cust_api/get_project_images :: get_project_images: real project (see finding: reads key ' ')": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "POST /cust_api/get_project_images :: get_project_images: temp project (reads key ' ' -> never matches)": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "POST /cust_api/get_property_images :: get_property_images: lists the uploads": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "created_at": "str",
+     "image": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_property_images :: get_property_images: no id": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "POST /cust_api/get_property_images :: get_property_images: one left": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "created_at": "str",
+     "image": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_property_images :: get_property_images: real property": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "POST /cust_api/get_property_images :: get_property_images: unknown property": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ }
+}

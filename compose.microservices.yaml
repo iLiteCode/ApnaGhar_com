@@ -1,0 +1,454 @@
+# ApnaGhar - microservices stack (PHASE 4: architecture / configuration only).
+#
+# This file is an OVERLAY. Your existing stack (compose.yaml: monolith backend, nginx, frontends, redis) is not modified and keeps
+# working exactly as before. Every service defined here sits behind the profile "ms", so a plain `docker compose up` ignores them.
+#
+# The service images do NOT exist yet: each phase from 5 onwards adds the code under services/<name>/ and the matching service becomes
+# startable. Until then `docker compose --profile ms config` validates the architecture and nothing is built or started.
+#
+#   Validate : docker compose -f compose.yaml -f compose.microservices.yaml --profile ms config -q
+#   Start one: docker compose -f compose.yaml -f compose.microservices.yaml --profile ms up -d --build property
+#   Scale one: docker compose -f compose.yaml -f compose.microservices.yaml --profile ms up -d --scale property=3 property
+#   Stop one : docker compose -f compose.yaml -f compose.microservices.yaml stop appointments      (failure test 1)
+#
+# Service tiers (what the rest of the website may depend on):  critical = auth-user, property, search
+#   important = project, offers, billing     optional = appointments, leads, notification, media, analytics, admin-ops
+# Nothing "critical" or "important" may call an "optional" service synchronously; optional services are reached by events
+# (Kafka via the outbox) or by a timeout-bounded call with a defined fallback.
+
+name: apnaghar
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Shared building blocks (YAML anchors; no behaviour of their own)
+# ---------------------------------------------------------------------------------------------------------------------
+x-env: &env                                   # environment every Django service gets
+  MONGO_URI: ${MONGO_URI:-mongodb://host.docker.internal:27017/}      # same single MongoDB (strict write ownership per collection)
+  MONGO_DB: ${MONGO_DB:-ApnaGhar}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}                        # optional cache; services must run without it
+  KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}      # used only by the outbox relay and by consumers
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}                                   # internal network only; the gateway is the only published port
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:4000,http://localhost:5173,http://127.0.0.1:5173}   # same as the monolith: browsers call through the gateway
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:3000,http://localhost:4000,http://localhost:8000}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  EVENTS_ENABLED: ${EVENTS_ENABLED:-false}                             # Phase 13: services append events to the MongoDB outbox only when true (the relay/Kafka are never in the request path)
+  LOG_FORMAT: json                                                     # structured logs carrying X-Request-ID (correlation id)
+  GUNICORN_WORKERS: ${MS_GUNICORN_WORKERS:-1}                          # 1 worker x threads: small container; scale with replicas
+  GUNICORN_THREADS: ${MS_GUNICORN_THREADS:-4}
+  SERVICE_TOKEN: ${SERVICE_TOKEN:-}                                    # authenticates /internal/* service-to-service calls
+  JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-}                                # customer JWT (issued by auth-user)
+  JWT_MODE: ${JWT_MODE:-log-only}                                      # log-only first; "enforce" per route later (decision D2)
+  UPSTREAM_TIMEOUT_SECONDS: ${UPSTREAM_TIMEOUT_SECONDS:-2}             # connect+read timeout for service-to-service HTTP calls
+  UPSTREAM_RETRIES: ${UPSTREAM_RETRIES:-1}                             # bounded retry
+  CIRCUIT_FAILURE_THRESHOLD: ${CIRCUIT_FAILURE_THRESHOLD:-5}           # consecutive failures before the breaker opens
+  CIRCUIT_RESET_SECONDS: ${CIRCUIT_RESET_SECONDS:-20}
+
+x-healthcheck: &healthcheck                   # /health/ready = process up AND MongoDB reachable (implemented in the shared apnaghar_common in Phase 5)
+  test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=3).status==200 else 1)"]
+  interval: 10s
+  timeout: 4s
+  retries: 3
+  start_period: 40s                           # startup grace: unhealthy results inside this window do not count
+
+x-service: &service                           # defaults for every microservice
+  profiles: ["ms"]
+  restart: unless-stopped                     # automatic recovery after a crash / OOM kill
+  stop_grace_period: 20s                      # graceful shutdown: gunicorn finishes in-flight requests on SIGTERM
+  init: true                                  # proper signal forwarding / zombie reaping
+  healthcheck: *healthcheck
+  extra_hosts: ["host.docker.internal:host-gateway"]   # the existing local MongoDB
+  networks: [apnaghar, data]
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+x-critical: &critical                         # resource cap per container (tier-based; see docs/MICROSERVICES_PHASE4_COMPOSE.md)
+  mem_limit: 256m
+  cpus: 1.0
+x-standard: &standard
+  mem_limit: 192m
+  cpus: 0.5
+x-small: &small
+  mem_limit: 160m
+  cpus: 0.5
+
+# ---------------------------------------------------------------------------------------------------------------------
+services:
+
+  nginx:                                        # PHASE 14: the gateway must come up even when the monolith is down (it is now resolved lazily per request)
+    depends_on: !override
+      customer-frontend: { condition: service_healthy }
+      admin-frontend:    { condition: service_healthy }
+  # ===================================== CRITICAL tier =====================================
+  auth-user:                                    # PHASE 5: built and routable (20 routes). Reuses the backend source with its own URL config.
+    <<: [*service, *critical]
+    build:
+      context: ./services/auth_user
+      dockerfile: Dockerfile
+      additional_contexts:                      # named contexts used by the Dockerfile (COPY --from=...)
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/auth-user:dev
+    deploy:
+      replicas: ${AUTH_USER_REPLICAS:-1}
+    environment:
+      <<: *env
+      SERVICE_NAME: auth-user
+      MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}                      # only a fallback; the admin-managed OTP config wins
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # the shared backend settings read these at import time (same as the monolith)
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+    volumes:                                    # Api/firebase_helper.py loads this file at import (push on add_to_favorite); mounted read-only, never baked
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  property:                                     # PHASE 6: built and routable (26 routes). Same backend source, own URL config, generic services/Dockerfile.service
+    <<: [*service, *critical]
+    build:
+      context: ./services/property
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: property_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/property:dev
+    deploy:
+      replicas: ${PROPERTY_REPLICAS:-1}
+    environment:
+      <<: *env
+      SERVICE_NAME: property
+      # Quota (counts collection) is still read/updated directly by the shared view code, exactly as in the monolith. It becomes a
+      # timeout-bounded call to billing (BILLING_URL) only when billing is extracted in Phase 10; the fail-open/closed policy applies then.
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+      NEARBY_PROVIDERS: ${NEARBY_PROVIDERS:-}
+      OVERPASS_URLS: ${OVERPASS_URLS:-}
+      NEARBY_CACHE_TTL_SECONDS: ${NEARBY_CACHE_TTL_SECONDS:-}
+      MEDIA_ROOT: /app/media
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # the shared backend settings read these at import time (same as the monolith)
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+    volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media          # post_property saves the cover image here; nginx serves /media/ from the same folder
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  search:                                       # PHASE 7: built and routable (11 customer routes + 3 legacy routers). Same backend source, own URL config.
+    <<: [*service, *critical]
+    build:
+      context: ./services/search
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: search_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/search:dev
+    deploy:
+      replicas: ${SEARCH_REPLICAS:-1}
+    environment:
+      <<: *env
+      SERVICE_NAME: search
+      # Search READS data owned by property/project (convention, enforced by a read-only MongoDB user in a later hardening step) and writes only its
+      # own history collections (recent_search_property, save_search_property, user_search_history). It has no dependency on any other service.
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # the shared backend settings read these at import time (same as the monolith)
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+    volumes:                                    # Api/firebase_helper.py loads this at import time; mounted read-only, never baked
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  # ===================================== IMPORTANT tier ====================================
+  project:                                      # PHASE 8: built and routable (27 routes, generated by services/tools/gen_service_urls.py)
+    <<: [*service, *standard]
+    build:
+      context: ./services/project
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: project_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/project:dev
+    environment:
+      <<: *env
+      SERVICE_NAME: project
+      MEDIA_ROOT: /app/media
+      # Quota (counts) is still read/updated directly by the shared view code, as in the monolith; it becomes a timeout-bounded call to
+      # billing (BILLING_URL) when billing is extracted in Phase 10 (fail-open for free posts / refuse paid actions applies then).
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # the shared backend settings read these at import time (same as the monolith)
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+    volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media          # project/advertisement cover images are saved here; nginx serves /media/ from it
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  offers:                                       # PHASE 8: built and routable (9 routes; respond_offer_reschedule moved to appointments)
+    <<: [*service, *standard]
+    build:
+      context: ./services/offers
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: offers_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/offers:dev
+    environment:
+      <<: *env
+      SERVICE_NAME: offers
+      MEDIA_ROOT: /app/media
+      OFFERS_CACHE_TTL_SECONDS: ${OFFERS_CACHE_TTL_SECONDS:-30}   # the Redis-cached public offers list (shared with the monolith through Redis)
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+    volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media          # offer images
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  billing:                                      # PHASE 10: built and routable (18 routes: plans, purchases, quota counts, dynamic pricing, Razorpay order/verify/webhook)
+    <<: [*service, *standard]
+    build:
+      context: ./services/billing
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: billing_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/billing:dev
+    environment:
+      <<: *env
+      SERVICE_NAME: billing
+      MEDIA_ROOT: /app/media                                   # plan images
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # fallback only; the admin-managed encrypted config wins (same DB + same encryption key as the monolith)
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      RAZORPAY_API_BASE: ${RAZORPAY_API_BASE:-}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}        # MUST be identical to the monolith's, or the stored Razorpay secrets cannot be decrypted
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
+      CONFIG_CACHE_TTL_SECONDS: ${CONFIG_CACHE_TTL_SECONDS:-}
+    volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  # ===================================== OPTIONAL tier =====================================
+  appointments:                                 # PHASE 9: built and routable (17 routes: offer appointments + virtual-tour scheduling). OPTIONAL tier.
+    <<: [*service, *small]
+    build:
+      context: ./services/appointments
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: appointments_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/appointments:dev
+    environment:
+      <<: *env
+      SERVICE_NAME: appointments
+      # Appointment notifications are in-app rows (appointment_notifications), written by this service itself. The virtual-tour routes send a push
+      # notification (Firebase) exactly as the monolith does. Kafka events (AppointmentCreated ...) are added in Phase 13 through the outbox.
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # the shared backend settings read these at import time (same as the monolith)
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+    volumes:                                    # Api/firebase_helper.py loads this at import time; mounted read-only, never baked
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  leads:                                        # PHASE 12: property/project enquiries, contacts, feedback, NRI leads
+    <<: [*service, *small]
+    build:
+      context: ./services/leads
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: leads_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/leads:dev
+    environment: { <<: *env, SERVICE_NAME: leads }
+    volumes:
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  notification:                                 # PHASE 11: admin notification list/send (+ DRF router). Push = Firebase, same shared code as before
+    <<: [*service, *small]
+    build:
+      context: ./services/notification
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: notification_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/notification:dev
+    environment:
+      <<: *env
+      SERVICE_NAME: notification
+    volumes:
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  notification-consumer:                        # PHASE 13: separate container: consumer lag/crash can never slow the HTTP side. Records delivery intents (no device is contacted)
+    <<: [*service, *small]
+    build:
+      context: ./services
+      dockerfile: outbox_relay/Dockerfile
+    image: apnaghar/event-runtime:dev
+    working_dir: /app/consumers
+    command: ["python", "notification_consumer.py"]
+    environment: { <<: *env, SERVICE_NAME: notification-consumer, HEALTH_FILE: /tmp/relay.alive, PUSH_ON_EVENTS: "${PUSH_ON_EVENTS:-false}" }
+    healthcheck: { test: ["CMD", "python", "/app/relay_health.py"], interval: 15s, timeout: 5s, retries: 3, start_period: 20s }
+    depends_on: { kafka: { condition: service_healthy } }
+
+
+  media:                                        # PHASE 11: upload/list/remove of property and project images. READING images stays on nginx static (/media/)
+    <<: [*service, *small]
+    build:
+      context: ./services/media
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: media_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/media:dev
+    environment: { <<: *env, SERVICE_NAME: media, MEDIA_ROOT: /app/media }
+    volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  analytics:                                    # PHASE 12: dashboard, activity feed, property/project view tracking
+    <<: [*service, *small]
+    build:
+      context: ./services/analytics
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: analytics_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/analytics:dev
+    environment: { <<: *env, SERVICE_NAME: analytics }
+    volumes:
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  analytics-consumer:                           # PHASE 13: idempotent event log for analytics (analytics_event_log)
+    <<: [*service, *small]
+    build:
+      context: ./services
+      dockerfile: outbox_relay/Dockerfile
+    image: apnaghar/event-runtime:dev
+    working_dir: /app/consumers
+    command: ["python", "analytics_consumer.py"]
+    environment: { <<: *env, SERVICE_NAME: analytics-consumer, HEALTH_FILE: /tmp/relay.alive }
+    healthcheck: { test: ["CMD", "python", "/app/relay_health.py"], interval: 15s, timeout: 5s, retries: 3, start_period: 20s }
+    depends_on: { kafka: { condition: service_healthy } }
+
+
+  admin-ops:                                    # PHASE 12: platform config (Razorpay/OTP/AI), CMS pages, settings, descriptions, AI description generation
+    <<: [*service, *standard]
+    build:
+      context: ./services/admin_ops
+      dockerfile: ../Dockerfile.service
+      args: { SERVICE_PACKAGE: admin_ops_service }
+      additional_contexts:
+        backend: ./ApnaGhar-Customer-Backend
+        cfg: ./docker/backend
+        common: ./services/common
+    image: apnaghar/admin-ops:dev
+    environment:
+      <<: *env
+      SERVICE_NAME: admin-ops
+      MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}        # MUST equal the monolith's
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
+      CONFIG_EDITORS: ${CONFIG_EDITORS:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      AI_OPENAI_API_BASE: ${AI_OPENAI_API_BASE:-}
+      AI_ANTHROPIC_API_BASE: ${AI_ANTHROPIC_API_BASE:-}
+    volumes:
+      - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
+
+  # ===================================== EVENT BACKBONE ====================================
+  outbox-relay:                                 # PHASE 13: publishes MongoDB outbox_events to Kafka (at least once, in order). If it or Kafka is down, events wait in MongoDB
+    <<: [*service, *small]
+    build:
+      context: ./services
+      dockerfile: outbox_relay/Dockerfile
+    image: apnaghar/event-runtime:dev
+    command: ["python", "relay.py"]
+    environment: { <<: *env, SERVICE_NAME: outbox-relay, HEALTH_FILE: /tmp/relay.alive, RELAY_BATCH_SIZE: "100", RELAY_POLL_SECONDS: "1" }
+    healthcheck: { test: ["CMD", "python", "relay_health.py"], interval: 15s, timeout: 5s, retries: 3, start_period: 20s }
+    depends_on: { kafka: { condition: service_healthy } }
+
+  kafka:
+    profiles: ["ms"]
+    image: apache/kafka:3.8.0
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1                # single node: replication factor 1 (production needs 3 brokers)
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"                 # topics are created explicitly by kafka-init
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_HEAP_OPTS: "-Xmx256m -Xms128m"                     # fits the small Docker VM (default heap would take ~1 GB)
+    volumes:
+      - kafka_data:/var/lib/kafka/data                         # events survive a Kafka restart (failure test 6)
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+    networks: [data]                                           # NOT on the service network and no published port: only services on "data" can reach it
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  kafka-init:                                   # one-shot, idempotent; topic list is extended in Phase 13 (user/property/offer/appointment/payment/subscription/notification/search/admin-events + .dlq)
+    profiles: ["ms"]
+    image: apache/kafka:3.8.0
+    command: ["sh", "/scripts/create-topics.sh"]
+    environment: { KAFKA_BOOTSTRAP_SERVERS: "kafka:9092", KAFKA_HEAP_OPTS: "-Xmx128m -Xms64m" }
+    volumes: ["./docker/kafka/create-topics.sh:/scripts/create-topics.sh:ro"]
+    depends_on: { kafka: { condition: service_healthy } }
+    networks: [data]
+    restart: "no"
+
+  # ===================================== MONITORING AND SELF-HEALING (Phase 16) ====================================
+  monitor:                                      # read-only watcher of the whole stack: GET :9100/status (JSON, with firing alerts) and :9100/metrics (Prometheus format)
+    <<: [*service, *small]
+    build: { context: ./services/monitor, dockerfile: Dockerfile }
+    image: apnaghar/monitor:dev
+    networks: [apnaghar, data]
+    ports: ["127.0.0.1:9100:9100"]              # bound to the host's loopback only
+    environment: { MONGO_URI: "${MONGO_URI:-mongodb://host.docker.internal:27017/}", MONGO_DB: "${MONGO_DB:-ApnaGhar}", REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}", KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}", MONITOR_INTERVAL: "10" }
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9100/health', timeout=2).status==200 else 1)"], interval: 15s, timeout: 3s, retries: 3, start_period: 15s }
+
+  prometheus:                                   # OPTIONAL: docker compose --profile ms --profile monitoring up -d prometheus   (UI on http://127.0.0.1:9090)
+    profiles: ["monitoring"]
+    image: prom/prometheus:v2.53.0
+    restart: unless-stopped
+    mem_limit: 192m
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=3d", "--web.enable-lifecycle"]
+    volumes: ["./docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./docker/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [apnaghar]
+
+  autoheal:                                     # OPTIONAL: restarts any container whose health check reports "unhealthy" (Docker itself only restarts exited containers).
+    profiles: ["autoheal"]                      # NOTE: it needs the Docker socket, which gives it control of the Docker engine; enable it only on a machine you trust.
+    image: willfarrell/autoheal:1.2.0
+    restart: unless-stopped
+    mem_limit: 32m
+    environment: { AUTOHEAL_CONTAINER_LABEL: "all", AUTOHEAL_INTERVAL: "10", AUTOHEAL_START_PERIOD: "60" }
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    networks: [apnaghar]
+
+# ---------------------------------------------------------------------------------------------------------------------
+networks:
+  apnaghar: {}                                  # existing network (gateway/nginx, frontends, monolith). Services join it so nginx can route to them.
+  data:
+    internal: true                              # no route to the internet or to the host: Kafka is reachable only by containers attached to it
+
+volumes:
+  kafka_data: {}

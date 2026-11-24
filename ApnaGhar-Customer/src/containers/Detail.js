@@ -14079,7 +14079,7 @@ const nearbyDedupe = (cat, items) => {
    loader throw "Loader must not be called again with different options"). */
 
 const NEARBY_GOOGLE_MAPS_API_KEY =
-  process.env.REACT_APP_GOOGLE_MAPS_API_KEY || "YOUR_GOOGLE_MAPS_API_KEY";
+  process.env.REACT_APP_GOOGLE_MAPS_API_KEY || "AIzaSyAUCNwxnNo52kFWJNGhRVj-AnkoffmzYe0";
 const NEARBY_GOOGLE_MAPS_LIBRARIES = ["places"]; // must match the other pages
 const NearbyGMarker = GoogleMapsApi["MarkerF"] || GoogleMapsApi["Marker"];
 const NearbyGInfoWindow = GoogleMapsApi["InfoWindowF"] || GoogleMapsApi["InfoWindow"];

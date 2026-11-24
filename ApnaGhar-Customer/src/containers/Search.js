@@ -69,7 +69,7 @@
 
 
 //   const GOOGLE_MAPS_API_KEY =
-//     "YOUR_GOOGLE_MAPS_API_KEY";
+//     "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
 
 //   // ==========================================================
@@ -1275,7 +1275,7 @@
 
 
 //   const GOOGLE_MAPS_API_KEY =
-//     "YOUR_GOOGLE_MAPS_API_KEY";
+//     "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
 
 //   // ==========================================================
@@ -2096,7 +2096,7 @@
 
 
 //   const GOOGLE_MAPS_API_KEY =
-//     "YOUR_GOOGLE_MAPS_API_KEY";
+//     "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
 
 //   // ==========================================================
@@ -2956,7 +2956,7 @@
 
 
 //   const GOOGLE_MAPS_API_KEY =
-//     "YOUR_GOOGLE_MAPS_API_KEY";
+//     "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
 
 //   // ==========================================================
@@ -4270,7 +4270,7 @@
 //   const [isListening, setIsListening] = useState(false);
 //   const recognitionRef = useRef(null);
 
-//   const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+//   const GOOGLE_MAPS_API_KEY = "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
 
 //   // ==========================================================
@@ -5130,7 +5130,7 @@
 //   const [isListening, setIsListening] = useState(false);
 //   const recognitionRef = useRef(null);
 
-//   const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+//   const GOOGLE_MAPS_API_KEY = "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
 
 //   // ==========================================================
@@ -6061,7 +6061,7 @@
 //   const [isListening, setIsListening] = useState(false);
 //   const recognitionRef = useRef(null);
 
-//   const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+//   const GOOGLE_MAPS_API_KEY = "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
 
 //   // ==========================================================
@@ -7376,7 +7376,7 @@ const Search = () => {
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef(null);
 
-  const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+  const GOOGLE_MAPS_API_KEY = "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
 
   // ==========================================================

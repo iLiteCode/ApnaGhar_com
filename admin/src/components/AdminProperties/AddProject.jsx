@@ -37,8 +37,8 @@ const AddProject = () => {
     const [latitude, setLatitude] = useState('');
     const [longitude, setLongitude] = useState('');
     const autoCompleteRef = useRef(null);
-    // const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
-    const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+    // const GOOGLE_MAPS_API_KEY = "AIzaSyCY4i1-nQFNVTSYetMw7aofzBRwGvCH_Ms";
+    const GOOGLE_MAPS_API_KEY = "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
     const [totalProjectSize, setTotalProjectSize] = useState('');
     const [averagePrice, setAveragePrice] = useState('');
     const [configurations, setConfigurations] = useState([]);
@@ -226,7 +226,7 @@ Make it engaging, attractive, and human-like.
         },
         {
           headers: {
-            Authorization: `Bearer YOUR_OPENAI_API_KEY`,
+            Authorization: `Bearer ${process.env.REACT_APP_OPENAI_API_KEY}`,
             "Content-Type": "application/json",
           },
         },

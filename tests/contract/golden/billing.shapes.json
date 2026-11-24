@@ -1,0 +1,674 @@
+{
+ "DELETE /api/delete_plan :: delete_plan": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "DELETE /api/delete_plan :: delete_plan again": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "DELETE /api/delete_plan :: delete_plan: invalid id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "DELETE /api/delete_plan :: delete_plan: no id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "DELETE /api/delete_plan :: delete_plan: unknown id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "GET /api/get_dynamic_pricing_keys :: get_dynamic_pricing_keys": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "keys": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /api/get_dynamic_pricing_keys :: get_dynamic_pricing_keys after write": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "keys": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /api/get_plans :: get_plans (admin)": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "category_type": "str",
+     "description": "str",
+     "features": "str",
+     "final_price": "str",
+     "no_of_units": "str",
+     "offer_percentage": "str",
+     "plan_image": "str",
+     "plan_name": "str",
+     "plan_price": "str",
+     "status": "str",
+     "validity": "str",
+     "validity_unit": "str"
+    }
+   ],
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /api/get_plans :: get_plans: no token": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "category_type": "str",
+     "description": "str",
+     "features": "str",
+     "final_price": "str",
+     "no_of_units": "str",
+     "offer_percentage": "str",
+     "plan_image": "str",
+     "plan_name": "str",
+     "plan_price": "str",
+     "status": "str",
+     "validity": "str",
+     "validity_unit": "str"
+    }
+   ],
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /api/plan_purchase_history :: plan_purchase_history (admin) still answers": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "category_type": "str",
+     "no_of_units": "str",
+     "payment_mode": "str",
+     "plan_auto_id": "str",
+     "plan_expiry_date": "str",
+     "plan_name": "str",
+     "plan_purchase_date": "str",
+     "plan_start_date": "str",
+     "plan_status": "str",
+     "transaction_id": "str",
+     "transaction_status": "str",
+     "user_id": "str",
+     "user_name": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /api/plan_purchase_history :: plan_purchase_history (admin, all)": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "category_type": "str",
+     "no_of_units": "str",
+     "payment_mode": "str",
+     "plan_auto_id": "str",
+     "plan_expiry_date": "str",
+     "plan_name": "str",
+     "plan_purchase_date": "str",
+     "plan_start_date": "str",
+     "plan_status": "str",
+     "transaction_id": "str",
+     "transaction_status": "str",
+     "user_id": "str",
+     "user_name": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /cust_api/get_subscription_plans :: get_subscription_plans (customer)": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "category_type": "str",
+     "description": "str",
+     "features": "str",
+     "final_price": "str",
+     "no_of_units": "str",
+     "offer_percentage": "str",
+     "plan_image": "str",
+     "plan_name": "str",
+     "plan_price": "str",
+     "status": "str",
+     "validity": "str",
+     "validity_unit": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /cust_api/get_subscription_plans :: get_subscription_plans lists the temporary plan": {
+  "shape": {
+   "data": [
+    {
+     "_id": "str",
+     "category_type": "str",
+     "description": "str",
+     "features": "str",
+     "final_price": "str",
+     "no_of_units": "str",
+     "offer_percentage": "str",
+     "plan_image": "str",
+     "plan_name": "str",
+     "plan_price": "str",
+     "status": "str",
+     "validity": "str",
+     "validity_unit": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "GET /cust_api/get_user_property_count :: get_user_property_count": {
+  "shape": {
+   "agent_property_count": "int",
+   "builder_property_count": "int",
+   "data": [
+    {
+     "property_count": "int",
+     "user_type": "str"
+    }
+   ],
+   "message": "str",
+   "owner_property_count": "int",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/add_dynamic_pricing_keys :: add_dynamic_pricing_keys: invalid key id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/add_dynamic_pricing_keys :: add_dynamic_pricing_keys: new row": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "keys": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_dynamic_pricing_keys :: add_dynamic_pricing_keys: unknown key id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /api/add_dynamic_pricing_keys :: add_dynamic_pricing_keys: update that row": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/add_plan :: add_plan (with image)": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "category_type": "str",
+    "description": "str",
+    "features": "str",
+    "final_price": "str",
+    "no_of_units": "str",
+    "offer_percentage": "str",
+    "plan_image": "str",
+    "plan_name": "str",
+    "plan_price": "str",
+    "status": "str",
+    "validity": "str",
+    "validity_unit": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /api/add_plan :: add_plan: bad validity unit / price": {
+  "shape": {
+   "errors": {
+    "plan_image": [
+     "str"
+    ]
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 400
+ },
+ "POST /api/add_plan :: add_plan: empty body": {
+  "shape": {
+   "errors": {
+    "category_type": [
+     "str"
+    ],
+    "description": [
+     "str"
+    ],
+    "features": [
+     "str"
+    ],
+    "no_of_units": [
+     "str"
+    ],
+    "offer_percentage": [
+     "str"
+    ],
+    "plan_image": [
+     "str"
+    ],
+    "plan_name": [
+     "str"
+    ],
+    "plan_price": [
+     "str"
+    ],
+    "status": [
+     "str"
+    ],
+    "validity": [
+     "str"
+    ],
+    "validity_unit": [
+     "str"
+    ]
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 400
+ },
+ "POST /api/get_plan_details :: get_plan_details": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "category_type": "str",
+    "description": "str",
+    "features": "str",
+    "final_price": "str",
+    "no_of_units": "str",
+    "offer_percentage": "str",
+    "plan_image": "str",
+    "plan_name": "str",
+    "plan_price": "str",
+    "status": "str",
+    "validity": "str",
+    "validity_unit": "str"
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/get_plan_details :: get_plan_details after delete": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /api/get_plan_details :: get_plan_details after update": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "category_type": "str",
+    "description": "str",
+    "features": "str",
+    "final_price": "str",
+    "no_of_units": "str",
+    "offer_percentage": "str",
+    "plan_image": "str",
+    "plan_name": "str",
+    "plan_price": "str",
+    "status": "str",
+    "validity": "str",
+    "validity_unit": "str"
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/get_plan_details :: get_plan_details: invalid id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/get_plan_details :: get_plan_details: no id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/get_plan_details :: get_plan_details: unknown id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /api/update_plan :: update_plan: bad price": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/update_plan :: update_plan: invalid id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/update_plan :: update_plan: no id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /api/update_plan :: update_plan: price and offer recompute the final price": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /api/update_plan :: update_plan: unknown id": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/Plan_purchased_History :: Plan_purchased_History: customer (2 rows)": {
+  "shape": {
+   "data": [
+    {
+     "category_type": "str",
+     "description": "str",
+     "features": "str",
+     "final_price": "str",
+     "id": "str",
+     "no_of_units": "str",
+     "offer_percentage": "str",
+     "payment_mode": "str",
+     "plan_auto_id": "str",
+     "plan_expiry_date": "str",
+     "plan_image": "str",
+     "plan_name": "str",
+     "plan_price": "str",
+     "plan_purchase_date": "str",
+     "plan_status": "str",
+     "transaction_id": "str",
+     "transaction_status": "str",
+     "user_name": "str",
+     "validity": "str",
+     "validity_unit": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/Plan_purchased_History :: Plan_purchased_History: no purchases": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "POST /cust_api/Plan_purchased_History :: Plan_purchased_History: real user": {
+  "shape": {
+   "__non_json__": "str"
+  },
+  "status": 204
+ },
+ "POST /cust_api/add_count :: add_count after purchase": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "feature_count": "int",
+    "free_post_count": "int",
+    "free_project_post_count": "int",
+    "free_project_view_count": "int",
+    "free_view_count": "int",
+    "mark_as_developer_count": "int",
+    "offer_count": "int",
+    "paid_post_count": "int",
+    "paid_view_count": "int",
+    "upcoming_project_count": "int",
+    "user_id": "str"
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/add_count :: add_count: adds to the existing row": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "feature_count": "int",
+    "free_post_count": "int",
+    "free_project_post_count": "int",
+    "free_project_view_count": "int",
+    "free_view_count": "int",
+    "mark_as_developer_count": "int",
+    "offer_count": "int",
+    "paid_post_count": "int",
+    "paid_view_count": "int",
+    "upcoming_project_count": "int",
+    "user_id": "str"
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/add_count :: add_count: creates the quota row": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "feature_count": "int",
+    "free_post_count": "int",
+    "free_project_post_count": "int",
+    "free_project_view_count": "int",
+    "free_view_count": "int",
+    "mark_as_developer_count": "int",
+    "offer_count": "int",
+    "paid_post_count": "int",
+    "paid_view_count": "int",
+    "upcoming_project_count": "int",
+    "user_id": "str"
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/add_count :: add_count: not valid": {
+  "shape": {
+   "errors": {
+    "user_id": [
+     "str"
+    ]
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_razorpay_order :: create_razorpay_order: missing fields": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_razorpay_order :: create_razorpay_order: payments not configured -> controlled 503 (no network)": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 503
+ },
+ "POST /cust_api/create_razorpay_order :: create_razorpay_order: unknown plan": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/purchase_plan :: purchase_plan (first: starts now, sets quota)": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "category_type": "str",
+    "no_of_units": "str",
+    "payment_mode": "str",
+    "plan_auto_id": "str",
+    "plan_expiry_date": "str",
+    "plan_name": "str",
+    "plan_purchase_date": "str",
+    "plan_start_date": "str",
+    "plan_status": "str",
+    "transaction_id": "str",
+    "transaction_status": "str",
+    "user_id": "str",
+    "user_name": "str"
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 201
+ },
+ "POST /cust_api/purchase_plan :: purchase_plan (second: scheduled Pending)": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "category_type": "str",
+    "no_of_units": "str",
+    "payment_mode": "str",
+    "plan_auto_id": "str",
+    "plan_expiry_date": "str",
+    "plan_name": "str",
+    "plan_purchase_date": "str",
+    "plan_start_date": "str",
+    "plan_status": "str",
+    "transaction_id": "str",
+    "transaction_status": "str",
+    "user_id": "str",
+    "user_name": "str"
+   },
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 201
+ },
+ "POST /cust_api/purchase_plan :: purchase_plan: empty body": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/purchase_plan :: purchase_plan: unknown plan": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/razorpay_webhook :: razorpay_webhook: unsigned body": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 503
+ },
+ "POST /cust_api/update_plan_status :: update_plan_status": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/update_plan_status :: update_plan_status: unknown purchase": {
+  "shape": {
+   "error": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/verify_payment :: verify_payment: forged signature": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/verify_payment :: verify_payment: missing parameters": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 400
+ }
+}

@@ -1,0 +1,1826 @@
+{
+ "POST /cust_api/accept_offer_appointment :: accept: again (already accepted)": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 409
+ },
+ "POST /cust_api/accept_offer_appointment :: accept: owner": {
+  "shape": {
+   "data": {
+    "accepted_at": "str",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/accept_offer_appointment :: accept: the CUSTOMER may not": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 403
+ },
+ "POST /cust_api/accept_offer_appointment :: accept: unknown appointment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/add_virtual_tour_schedule :: add_virtual_tour_schedule: empty body": {
+  "shape": {
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 500
+ },
+ "POST /cust_api/add_virtual_tour_schedule :: add_virtual_tour_schedule: valid": {
+  "shape": {
+   "data": {
+    "_id": "str",
+    "agora_token": "str",
+    "channel_name": "str",
+    "created_at": "str",
+    "property_id": "str",
+    "property_owner_id": "str",
+    "schedule_date": "str",
+    "status": "str",
+    "time_unit": "str",
+    "timeslot": "str",
+    "timestamp": "str",
+    "tour_type": "str",
+    "updated_at": "str",
+    "user_id": "str"
+   },
+   "msg": "str",
+   "status": "str"
+  },
+  "status": 201
+ },
+ "POST /cust_api/cancel_offer_appointment :: cancel: again": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 409
+ },
+ "POST /cust_api/cancel_offer_appointment :: cancel: customer": {
+  "shape": {
+   "data": {
+    "accepted_at": "NoneType",
+    "allowed_actions": [],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "str",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/cancel_offer_appointment :: cancel: owner may not (customer action)": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 409
+ },
+ "POST /cust_api/cancel_offer_appointment :: cancel: unknown appointment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/complete_offer_appointment :: complete: owner": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 409
+ },
+ "POST /cust_api/complete_offer_appointment :: complete: unknown appointment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/create_offer_appointment :: create 12:00": {
+  "shape": {
+   "data": {
+    "accepted_at": "NoneType",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 201
+ },
+ "POST /cust_api/create_offer_appointment :: create 13:00": {
+  "shape": {
+   "data": {
+    "accepted_at": "NoneType",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 201
+ },
+ "POST /cust_api/create_offer_appointment :: create: bad e-mail": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_offer_appointment :: create: bad phone": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_offer_appointment :: create: bad time format": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_offer_appointment :: create: date in the past": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_offer_appointment :: create: name too short": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_offer_appointment :: create: not logged in": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 401
+ },
+ "POST /cust_api/create_offer_appointment :: create: outside opening hours": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_offer_appointment :: create: owner books own offer": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/create_offer_appointment :: create: same slot again is refused": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 409
+ },
+ "POST /cust_api/create_offer_appointment :: create: unknown offer": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/create_offer_appointment :: create: valid": {
+  "shape": {
+   "data": {
+    "accepted_at": "NoneType",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 201
+ },
+ "POST /cust_api/get_appointment_notifications :: get_appointment_notifications: real user": {
+  "shape": {
+   "data": [],
+   "message": "str",
+   "status": "int",
+   "unread_count": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_appointment_notifications :: notifications: customer (several)": {
+  "shape": {
+   "data": [
+    {
+     "appointment_id": "str",
+     "created_at": "str",
+     "event": "str",
+     "id": "str",
+     "is_read": "bool",
+     "message": "str",
+     "title": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "unread_count": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_appointment_notifications :: notifications: customer after mark-read": {
+  "shape": {
+   "data": [
+    {
+     "appointment_id": "str",
+     "created_at": "str",
+     "event": "str",
+     "id": "str",
+     "is_read": "bool",
+     "message": "str",
+     "title": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "unread_count": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_appointment_notifications :: notifications: customer sees the acceptance": {
+  "shape": {
+   "data": [
+    {
+     "appointment_id": "str",
+     "created_at": "str",
+     "event": "str",
+     "id": "str",
+     "is_read": "bool",
+     "message": "str",
+     "title": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "unread_count": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_appointment_notifications :: notifications: no user": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 401
+ },
+ "POST /cust_api/get_appointment_notifications :: notifications: owner sees the request": {
+  "shape": {
+   "data": [
+    {
+     "appointment_id": "str",
+     "created_at": "str",
+     "event": "str",
+     "id": "str",
+     "is_read": "bool",
+     "message": "str",
+     "title": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "unread_count": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_my_offer_appointments :: get_my_offer_appointments: real user": {
+  "shape": {
+   "counts": {
+    "ACCEPTED": "int",
+    "ALL": "int",
+    "CANCELLED": "int",
+    "COMPLETED": "int",
+    "PENDING": "int",
+    "REJECTED": "int",
+    "RESCHEDULED": "int"
+   },
+   "current_page": "int",
+   "data": [],
+   "message": "str",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_my_offer_appointments :: my appointments after completion": {
+  "shape": {
+   "counts": {
+    "ACCEPTED": "int",
+    "ALL": "int",
+    "CANCELLED": "int",
+    "COMPLETED": "int",
+    "PENDING": "int",
+    "REJECTED": "int",
+    "RESCHEDULED": "int"
+   },
+   "current_page": "int",
+   "data": [
+    {
+     "accepted_at": "str",
+     "allowed_actions": [
+      "str"
+     ],
+     "appointment_date": "str",
+     "appointment_id": "str",
+     "appointment_time": "str",
+     "cancellation_reason": "str",
+     "cancelled_at": "NoneType",
+     "completed_at": "NoneType",
+     "created_at": "str",
+     "customer_email": "str",
+     "customer_id": "str",
+     "customer_message": "str",
+     "customer_name": "str",
+     "customer_phone": "str",
+     "offer_description": "str",
+     "offer_id": "str",
+     "offer_image": "str",
+     "offer_name": "str",
+     "owner_company": "str",
+     "owner_id": "str",
+     "owner_name": "str",
+     "owner_phone": "str",
+     "owner_type": "str",
+     "property_id": "str",
+     "property_image": "str",
+     "property_location": "str",
+     "property_name": "str",
+     "rejected_at": "NoneType",
+     "rejection_reason": "str",
+     "reschedule_proposal": "NoneType",
+     "role": "str",
+     "status": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_my_offer_appointments :: my appointments by status CANCELLED": {
+  "shape": {
+   "counts": {
+    "ACCEPTED": "int",
+    "ALL": "int",
+    "CANCELLED": "int",
+    "COMPLETED": "int",
+    "PENDING": "int",
+    "REJECTED": "int",
+    "RESCHEDULED": "int"
+   },
+   "current_page": "int",
+   "data": [
+    {
+     "accepted_at": "NoneType",
+     "allowed_actions": [],
+     "appointment_date": "str",
+     "appointment_id": "str",
+     "appointment_time": "str",
+     "cancellation_reason": "str",
+     "cancelled_at": "str",
+     "completed_at": "NoneType",
+     "created_at": "str",
+     "customer_email": "str",
+     "customer_id": "str",
+     "customer_message": "str",
+     "customer_name": "str",
+     "customer_phone": "str",
+     "offer_description": "str",
+     "offer_id": "str",
+     "offer_image": "str",
+     "offer_name": "str",
+     "owner_company": "str",
+     "owner_id": "str",
+     "owner_name": "str",
+     "owner_phone": "str",
+     "owner_type": "str",
+     "property_id": "str",
+     "property_image": "str",
+     "property_location": "str",
+     "property_name": "str",
+     "rejected_at": "NoneType",
+     "rejection_reason": "str",
+     "reschedule_proposal": "NoneType",
+     "role": "str",
+     "status": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_my_offer_appointments :: my appointments: customer": {
+  "shape": {
+   "counts": {
+    "ACCEPTED": "int",
+    "ALL": "int",
+    "CANCELLED": "int",
+    "COMPLETED": "int",
+    "PENDING": "int",
+    "REJECTED": "int",
+    "RESCHEDULED": "int"
+   },
+   "current_page": "int",
+   "data": [
+    {
+     "accepted_at": "NoneType",
+     "allowed_actions": [
+      "str"
+     ],
+     "appointment_date": "str",
+     "appointment_id": "str",
+     "appointment_time": "str",
+     "cancellation_reason": "str",
+     "cancelled_at": "NoneType",
+     "completed_at": "NoneType",
+     "created_at": "str",
+     "customer_email": "str",
+     "customer_id": "str",
+     "customer_message": "str",
+     "customer_name": "str",
+     "customer_phone": "str",
+     "offer_description": "str",
+     "offer_id": "str",
+     "offer_image": "str",
+     "offer_name": "str",
+     "owner_company": "str",
+     "owner_id": "str",
+     "owner_name": "str",
+     "owner_phone": "str",
+     "owner_type": "str",
+     "property_id": "str",
+     "property_image": "str",
+     "property_location": "str",
+     "property_name": "str",
+     "rejected_at": "NoneType",
+     "rejection_reason": "str",
+     "reschedule_proposal": "NoneType",
+     "role": "str",
+     "status": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_offer_appointment_history :: history: a stranger is refused": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 401
+ },
+ "POST /cust_api/get_offer_appointment_history :: history: customer": {
+  "shape": {
+   "data": {
+    "accepted_at": "NoneType",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "history": [
+    {
+     "action": "str",
+     "at": "str",
+     "by": "str",
+     "by_role": "str",
+     "date": "str",
+     "from_status": "NoneType",
+     "note": "str",
+     "time": "str",
+     "to_status": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_offer_appointment_history :: history: full trail": {
+  "shape": {
+   "data": {
+    "accepted_at": "str",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "history": [
+    {
+     "action": "str",
+     "at": "str",
+     "by": "str",
+     "by_role": "str",
+     "date": "str",
+     "from_status": "NoneType",
+     "note": "str",
+     "time": "str",
+     "to_status": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_offer_appointment_history :: history: unknown appointment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/get_offer_appointment_requests :: get_offer_appointment_requests: real user": {
+  "shape": {
+   "counts": {
+    "ACCEPTED": "int",
+    "ALL": "int",
+    "CANCELLED": "int",
+    "COMPLETED": "int",
+    "PENDING": "int",
+    "REJECTED": "int",
+    "RESCHEDULED": "int"
+   },
+   "current_page": "int",
+   "data": [],
+   "message": "str",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_offer_appointment_requests :: requests: owner": {
+  "shape": {
+   "counts": {
+    "ACCEPTED": "int",
+    "ALL": "int",
+    "CANCELLED": "int",
+    "COMPLETED": "int",
+    "PENDING": "int",
+    "REJECTED": "int",
+    "RESCHEDULED": "int"
+   },
+   "current_page": "int",
+   "data": [
+    {
+     "accepted_at": "NoneType",
+     "allowed_actions": [
+      "str"
+     ],
+     "appointment_date": "str",
+     "appointment_id": "str",
+     "appointment_time": "str",
+     "cancellation_reason": "str",
+     "cancelled_at": "NoneType",
+     "completed_at": "NoneType",
+     "created_at": "str",
+     "customer_email": "str",
+     "customer_id": "str",
+     "customer_message": "str",
+     "customer_name": "str",
+     "customer_phone": "str",
+     "offer_description": "str",
+     "offer_id": "str",
+     "offer_image": "str",
+     "offer_name": "str",
+     "owner_company": "str",
+     "owner_id": "str",
+     "owner_name": "str",
+     "owner_phone": "str",
+     "owner_type": "str",
+     "property_id": "str",
+     "property_image": "str",
+     "property_location": "str",
+     "property_name": "str",
+     "rejected_at": "NoneType",
+     "rejection_reason": "str",
+     "reschedule_proposal": "NoneType",
+     "role": "str",
+     "status": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_offer_appointment_requests :: requests: owner, filtered PENDING": {
+  "shape": {
+   "counts": {
+    "ACCEPTED": "int",
+    "ALL": "int",
+    "CANCELLED": "int",
+    "COMPLETED": "int",
+    "PENDING": "int",
+    "REJECTED": "int",
+    "RESCHEDULED": "int"
+   },
+   "current_page": "int",
+   "data": [
+    {
+     "accepted_at": "NoneType",
+     "allowed_actions": [
+      "str"
+     ],
+     "appointment_date": "str",
+     "appointment_id": "str",
+     "appointment_time": "str",
+     "cancellation_reason": "str",
+     "cancelled_at": "NoneType",
+     "completed_at": "NoneType",
+     "created_at": "str",
+     "customer_email": "str",
+     "customer_id": "str",
+     "customer_message": "str",
+     "customer_name": "str",
+     "customer_phone": "str",
+     "offer_description": "str",
+     "offer_id": "str",
+     "offer_image": "str",
+     "offer_name": "str",
+     "owner_company": "str",
+     "owner_id": "str",
+     "owner_name": "str",
+     "owner_phone": "str",
+     "owner_type": "str",
+     "property_id": "str",
+     "property_image": "str",
+     "property_location": "str",
+     "property_name": "str",
+     "rejected_at": "NoneType",
+     "rejection_reason": "str",
+     "reschedule_proposal": "NoneType",
+     "role": "str",
+     "status": "str",
+     "updated_at": "str"
+    }
+   ],
+   "message": "str",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_tours_data :: get_tours_data: customer": {
+  "shape": {
+   "data": [
+    {
+     "date": "str",
+     "project_tours": "int",
+     "property_tours": "int"
+    }
+   ],
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_tours_data :: get_tours_data: real user": {
+  "shape": {
+   "data": [
+    {
+     "date": "str",
+     "project_tours": "int",
+     "property_tours": "int"
+    }
+   ],
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_virtual_tour_schedule :: get_virtual_tour_schedule: customer": {
+  "shape": {
+   "current_page": "int",
+   "data": [
+    {
+     "_id": "str",
+     "agora_token": "str",
+     "channel_name": "str",
+     "created_at": "str",
+     "property_details": {
+      "_id": "str",
+      "additional_rooms": "NoneType",
+      "address": "str",
+      "address_area": "NoneType",
+      "admin_approval": "str",
+      "age_of_property": "str",
+      "all_inclusive_price": "NoneType",
+      "amenities": "str",
+      "area": "float",
+      "area_in": "str",
+      "area_type": "str",
+      "attached_balcony": "NoneType",
+      "attached_bathroom": "NoneType",
+      "available_beds": "NoneType",
+      "available_for": "NoneType",
+      "available_for_company_lease": "NoneType",
+      "available_from": "str",
+      "available_on": "str",
+      "available_status": "str",
+      "balcony": "NoneType",
+      "bathroom": "int",
+      "bhk_type": "str",
+      "block": "str",
+      "breadthOfLand": "NoneType",
+      "builder_floor_type": "str",
+      "building_type": "str",
+      "carpet_area": "float",
+      "carpet_area_unit": "str",
+      "ceiling_height": "NoneType",
+      "centralAC": "str",
+      "central_AC": "NoneType",
+      "city_name": "str",
+      "commercial_washroom": "NoneType",
+      "conferenceRoom": "str",
+      "connect_to_email": "str",
+      "connect_to_name": "str",
+      "connect_to_no": "str",
+      "constructionOnLand": "str",
+      "country": "str",
+      "cover_image": "str",
+      "covered_parking": "str",
+      "created_at": "str",
+      "custom_deposit_amount": "NoneType",
+      "days_since_created": "int",
+      "deleted_at": "NoneType",
+      "developer": "str",
+      "electricity_and_water_charges": "NoneType",
+      "electricity_charges_included": "str",
+      "facing": "str",
+      "favorite_id": "str",
+      "flat_name": "str",
+      "flooring": "str",
+      "food_available": "str",
+      "food_charges_included": "str",
+      "furnished_type": "str",
+      "gate_closing_hour": "NoneType",
+      "gate_closing_time": "str",
+      "investment_options": "NoneType",
+      "isImmediateAvailable": "NoneType",
+      "is_favorite": "bool",
+      "land_type": "str",
+      "latitude": "str",
+      "length_of_land": "NoneType",
+      "lift_availability": "NoneType",
+      "loan_availability": "NoneType",
+      "longitude": "str",
+      "maintenance_cost": "NoneType",
+      "maintenance_frequency": "NoneType",
+      "maintenance_included": "bool",
+      "mark_as_featured": "str",
+      "min_lockin_period": "NoneType",
+      "near_landmark": "str",
+      "no_of_cabines": "NoneType",
+      "no_of_conference_room": "NoneType",
+      "no_of_meeting_Rooms": "NoneType",
+      "no_of_open_sides": "NoneType",
+      "no_of_peoples": "NoneType",
+      "notice_period": "str",
+      "notice_period_other_days": "NoneType",
+      "number_of_minimum_bathrooms": "int",
+      "number_of_seats_available": "NoneType",
+      "office_space_type": "NoneType",
+      "office_type": "str",
+      "openSidesOfLand": "str",
+      "operating_since": "str",
+      "ownership": "NoneType",
+      "oxygenDuct": "str",
+      "pantry": "str",
+      "pantry_option": "str",
+      "parking_availability": "NoneType",
+      "parking_types": "NoneType",
+      "personal_washroom": "NoneType",
+      "pg_rules": "NoneType",
+      "pg_services": "NoneType",
+      "plot_no": "str",
+      "possession_by": "NoneType",
+      "possession_date": "NoneType",
+      "possession_status": "str",
+      "posted_by_admin": "str",
+      "power_backup": "str",
+      "price_negotiable": "NoneType",
+      "price_onwards": "NoneType",
+      "project_type": "str",
+      "property_added_date": "str",
+      "property_category_type": "str",
+      "property_description": "str",
+      "property_dimensions_breadth": "NoneType",
+      "property_dimensions_length": "NoneType",
+      "property_floor": "str",
+      "property_name": "str",
+      "property_no": "str",
+      "property_price": "float",
+      "property_type": "str",
+      "property_video": "NoneType",
+      "purchase_type": "NoneType",
+      "quality_rating": "NoneType",
+      "reception_area": "str",
+      "rent": "NoneType",
+      "rent_duration": "str",
+      "room_type": "str",
+      "seat_type": "NoneType",
+      "security_deposit_type": "str",
+      "selectedConstructionOnLand": "str",
+      "state": "str",
+      "sub_sub_property_type": "NoneType",
+      "suited_for": "str",
+      "tax_and_goverment_charges": "NoneType",
+      "total_beds": "str",
+      "total_floor": "str",
+      "total_number_of_rooms": "str",
+      "total_number_parking": "NoneType",
+      "transaction_type": "str",
+      "type_of_construction": "NoneType",
+      "uncovered_parking": "str",
+      "units": "NoneType",
+      "updated_at": "str",
+      "ups": "str",
+      "user_id": "str",
+      "user_type": "str",
+      "video_url": "str",
+      "video_url_type": "str",
+      "view": "str",
+      "virtual_tour_availability": "str",
+      "washroom": "str",
+      "washroom_Check": "str",
+      "water_source": "NoneType",
+      "zip_code": "str"
+     },
+     "property_id": "str",
+     "property_owner_details": {
+      "email": "NoneType",
+      "full_name": "str",
+      "mobile_number": "str",
+      "profile_image": "str",
+      "user_type": "str"
+     },
+     "property_owner_id": "str",
+     "schedule_date": "str",
+     "status": "str",
+     "time_unit": "str",
+     "timeslot": "str",
+     "timestamp": "str",
+     "tour_type": "str",
+     "updated_at": "str",
+     "user_details": {
+      "email": "NoneType",
+      "full_name": "str",
+      "mobile_number": "str",
+      "profile_image": "str",
+      "user_type": "str"
+     },
+     "user_id": "str"
+    }
+   ],
+   "next_page": "int",
+   "previous_page": "int",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_virtual_tour_schedule :: get_virtual_tour_schedule: owner": {
+  "shape": {
+   "current_page": "int",
+   "data": [
+    {
+     "_id": "str",
+     "agora_token": "str",
+     "channel_name": "str",
+     "created_at": "str",
+     "property_details": {
+      "_id": "str",
+      "additional_rooms": "NoneType",
+      "address": "str",
+      "address_area": "NoneType",
+      "admin_approval": "str",
+      "age_of_property": "str",
+      "all_inclusive_price": "NoneType",
+      "amenities": "str",
+      "area": "float",
+      "area_in": "str",
+      "area_type": "str",
+      "attached_balcony": "NoneType",
+      "attached_bathroom": "NoneType",
+      "available_beds": "NoneType",
+      "available_for": "NoneType",
+      "available_for_company_lease": "NoneType",
+      "available_from": "str",
+      "available_on": "str",
+      "available_status": "str",
+      "balcony": "NoneType",
+      "bathroom": "int",
+      "bhk_type": "str",
+      "block": "str",
+      "breadthOfLand": "NoneType",
+      "builder_floor_type": "str",
+      "building_type": "str",
+      "carpet_area": "float",
+      "carpet_area_unit": "str",
+      "ceiling_height": "NoneType",
+      "centralAC": "str",
+      "central_AC": "NoneType",
+      "city_name": "str",
+      "commercial_washroom": "NoneType",
+      "conferenceRoom": "str",
+      "connect_to_email": "str",
+      "connect_to_name": "str",
+      "connect_to_no": "str",
+      "constructionOnLand": "str",
+      "country": "str",
+      "cover_image": "str",
+      "covered_parking": "str",
+      "created_at": "str",
+      "custom_deposit_amount": "NoneType",
+      "days_since_created": "int",
+      "deleted_at": "NoneType",
+      "developer": "str",
+      "electricity_and_water_charges": "NoneType",
+      "electricity_charges_included": "str",
+      "facing": "str",
+      "favorite_id": "str",
+      "flat_name": "str",
+      "flooring": "str",
+      "food_available": "str",
+      "food_charges_included": "str",
+      "furnished_type": "str",
+      "gate_closing_hour": "NoneType",
+      "gate_closing_time": "str",
+      "investment_options": "NoneType",
+      "isImmediateAvailable": "NoneType",
+      "is_favorite": "bool",
+      "land_type": "str",
+      "latitude": "str",
+      "length_of_land": "NoneType",
+      "lift_availability": "NoneType",
+      "loan_availability": "NoneType",
+      "longitude": "str",
+      "maintenance_cost": "NoneType",
+      "maintenance_frequency": "NoneType",
+      "maintenance_included": "bool",
+      "mark_as_featured": "str",
+      "min_lockin_period": "NoneType",
+      "near_landmark": "str",
+      "no_of_cabines": "NoneType",
+      "no_of_conference_room": "NoneType",
+      "no_of_meeting_Rooms": "NoneType",
+      "no_of_open_sides": "NoneType",
+      "no_of_peoples": "NoneType",
+      "notice_period": "str",
+      "notice_period_other_days": "NoneType",
+      "number_of_minimum_bathrooms": "int",
+      "number_of_seats_available": "NoneType",
+      "office_space_type": "NoneType",
+      "office_type": "str",
+      "openSidesOfLand": "str",
+      "operating_since": "str",
+      "ownership": "NoneType",
+      "oxygenDuct": "str",
+      "pantry": "str",
+      "pantry_option": "str",
+      "parking_availability": "NoneType",
+      "parking_types": "NoneType",
+      "personal_washroom": "NoneType",
+      "pg_rules": "NoneType",
+      "pg_services": "NoneType",
+      "plot_no": "str",
+      "possession_by": "NoneType",
+      "possession_date": "NoneType",
+      "possession_status": "str",
+      "posted_by_admin": "str",
+      "power_backup": "str",
+      "price_negotiable": "NoneType",
+      "price_onwards": "NoneType",
+      "project_type": "str",
+      "property_added_date": "str",
+      "property_category_type": "str",
+      "property_description": "str",
+      "property_dimensions_breadth": "NoneType",
+      "property_dimensions_length": "NoneType",
+      "property_floor": "str",
+      "property_name": "str",
+      "property_no": "str",
+      "property_price": "float",
+      "property_type": "str",
+      "property_video": "NoneType",
+      "purchase_type": "NoneType",
+      "quality_rating": "NoneType",
+      "reception_area": "str",
+      "rent": "NoneType",
+      "rent_duration": "str",
+      "room_type": "str",
+      "seat_type": "NoneType",
+      "security_deposit_type": "str",
+      "selectedConstructionOnLand": "str",
+      "state": "str",
+      "sub_sub_property_type": "NoneType",
+      "suited_for": "str",
+      "tax_and_goverment_charges": "NoneType",
+      "total_beds": "str",
+      "total_floor": "str",
+      "total_number_of_rooms": "str",
+      "total_number_parking": "NoneType",
+      "transaction_type": "str",
+      "type_of_construction": "NoneType",
+      "uncovered_parking": "str",
+      "units": "NoneType",
+      "updated_at": "str",
+      "ups": "str",
+      "user_id": "str",
+      "user_type": "str",
+      "video_url": "str",
+      "video_url_type": "str",
+      "view": "str",
+      "virtual_tour_availability": "str",
+      "washroom": "str",
+      "washroom_Check": "str",
+      "water_source": "NoneType",
+      "zip_code": "str"
+     },
+     "property_id": "str",
+     "property_owner_details": {
+      "email": "NoneType",
+      "full_name": "str",
+      "mobile_number": "str",
+      "profile_image": "str",
+      "user_type": "str"
+     },
+     "property_owner_id": "str",
+     "schedule_date": "str",
+     "status": "str",
+     "time_unit": "str",
+     "timeslot": "str",
+     "timestamp": "str",
+     "tour_type": "str",
+     "updated_at": "str",
+     "user_details": {
+      "email": "NoneType",
+      "full_name": "str",
+      "mobile_number": "str",
+      "profile_image": "str",
+      "user_type": "str"
+     },
+     "user_id": "str"
+    }
+   ],
+   "next_page": "int",
+   "previous_page": "int",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/get_virtual_tour_schedule :: get_virtual_tour_schedule: real user": {
+  "shape": {
+   "current_page": "int",
+   "data": [
+    {
+     "_id": "str",
+     "agora_token": "str",
+     "channel_name": "str",
+     "created_at": "str",
+     "property_details": {
+      "_id": "str",
+      "additional_rooms": "str",
+      "address": "str",
+      "address_area": "str",
+      "admin_approval": "str",
+      "age_of_property": "str",
+      "all_inclusive_price": "str",
+      "amenities": "str",
+      "area": "float",
+      "area_in": "str",
+      "area_type": "str",
+      "attached_balcony": "str",
+      "attached_bathroom": "str",
+      "available_beds": "NoneType",
+      "available_for": "str",
+      "available_for_company_lease": "str",
+      "available_from": "str",
+      "available_on": "str",
+      "available_status": "str",
+      "balcony": "str",
+      "bathroom": "int",
+      "bhk_type": "str",
+      "block": "NoneType",
+      "breadthOfLand": "str",
+      "builder_floor_type": "str",
+      "building_type": "str",
+      "carpet_area": "float",
+      "carpet_area_unit": "str",
+      "ceiling_height": "str",
+      "centralAC": "str",
+      "central_AC": "str",
+      "city_name": "str",
+      "commercial_washroom": "str",
+      "conferenceRoom": "str",
+      "connect_to_email": "str",
+      "connect_to_name": "str",
+      "connect_to_no": "str",
+      "constructionOnLand": "str",
+      "country": "str",
+      "cover_image": "str",
+      "covered_parking": "str",
+      "created_at": "str",
+      "custom_deposit_amount": "NoneType",
+      "days_since_created": "int",
+      "deleted_at": "NoneType",
+      "developer": "str",
+      "electricity_and_water_charges": "str",
+      "electricity_charges_included": "str",
+      "facing": "str",
+      "favorite_id": "str",
+      "flat_name": "str",
+      "flooring": "str",
+      "food_available": "str",
+      "food_charges_included": "str",
+      "furnished_type": "str",
+      "gate_closing_hour": "NoneType",
+      "gate_closing_time": "str",
+      "investment_options": "str",
+      "isImmediateAvailable": "str",
+      "is_favorite": "bool",
+      "land_type": "str",
+      "latitude": "str",
+      "length_of_land": "str",
+      "lift_availability": "str",
+      "loan_availability": "str",
+      "longitude": "str",
+      "maintenance_cost": "str",
+      "maintenance_frequency": "str",
+      "maintenance_included": "bool",
+      "mark_as_featured": "str",
+      "min_lockin_period": "str",
+      "near_landmark": "str",
+      "no_of_cabines": "NoneType",
+      "no_of_conference_room": "NoneType",
+      "no_of_meeting_Rooms": "NoneType",
+      "no_of_open_sides": "NoneType",
+      "no_of_peoples": "str",
+      "notice_period": "str",
+      "notice_period_other_days": "NoneType",
+      "number_of_minimum_bathrooms": "int",
+      "number_of_seats_available": "str",
+      "office_space_type": "str",
+      "office_type": "str",
+      "openSidesOfLand": "str",
+      "operating_since": "str",
+      "ownership": "str",
+      "oxygenDuct": "str",
+      "pantry": "str",
+      "pantry_option": "str",
+      "parking_availability": "str",
+      "parking_types": "str",
+      "personal_washroom": "str",
+      "pg_rules": "str",
+      "pg_services": "str",
+      "plot_no": "str",
+      "possession_by": "str",
+      "possession_date": "NoneType",
+      "possession_status": "str",
+      "posted_by_admin": "str",
+      "power_backup": "str",
+      "price_negotiable": "str",
+      "price_onwards": "str",
+      "project_type": "str",
+      "property_added_date": "str",
+      "property_category_type": "str",
+      "property_description": "NoneType",
+      "property_dimensions_breadth": "NoneType",
+      "property_dimensions_length": "NoneType",
+      "property_floor": "NoneType",
+      "property_name": "str",
+      "property_no": "str",
+      "property_price": "float",
+      "property_type": "str",
+      "property_video": "str",
+      "purchase_type": "str",
+      "quality_rating": "str",
+      "reception_area": "str",
+      "rent": "NoneType",
+      "rent_duration": "str",
+      "room_type": "str",
+      "seat_type": "str",
+      "security_deposit_type": "str",
+      "selectedConstructionOnLand": "str",
+      "state": "str",
+      "sub_sub_property_type": "str",
+      "suited_for": "str",
+      "tax_and_goverment_charges": "str",
+      "total_beds": "str",
+      "total_floor": "NoneType",
+      "total_number_of_rooms": "NoneType",
+      "total_number_parking": "NoneType",
+      "transaction_type": "str",
+      "type_of_construction": "str",
+      "uncovered_parking": "str",
+      "units": "NoneType",
+      "updated_at": "str",
+      "ups": "str",
+      "user_id": "str",
+      "user_type": "str",
+      "video_url": "str",
+      "video_url_type": "str",
+      "view": "str",
+      "virtual_tour_availability": "str",
+      "washroom": "str",
+      "washroom_Check": "str",
+      "water_source": "str",
+      "zip_code": "str"
+     },
+     "property_id": "str",
+     "property_owner_details": {
+      "email": "str",
+      "full_name": "str",
+      "mobile_number": "str",
+      "profile_image": "str",
+      "user_type": "str"
+     },
+     "property_owner_id": "str",
+     "schedule_date": "str",
+     "status": "str",
+     "time_unit": "str",
+     "timeslot": "str",
+     "timestamp": "str",
+     "tour_type": "str",
+     "updated_at": "str",
+     "user_details": {
+      "email": "str",
+      "full_name": "str",
+      "mobile_number": "str",
+      "profile_image": "str",
+      "user_type": "str"
+     },
+     "user_id": "str"
+    }
+   ],
+   "next_page": "int",
+   "previous_page": "int",
+   "status": "int",
+   "total_count": "int",
+   "total_pages": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/mark_appointment_notifications_read :: mark notifications read: customer": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/reject_offer_appointment :: reject: owner with a reason": {
+  "shape": {
+   "data": {
+    "accepted_at": "NoneType",
+    "allowed_actions": [],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "str",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/reject_offer_appointment :: reject: unknown appointment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/reject_offer_appointment :: reject: without a reason": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/reschedule_offer_appointment :: reschedule: owner proposes 15:00": {
+  "shape": {
+   "data": {
+    "accepted_at": "str",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": {
+     "date": "str",
+     "message": "str",
+     "proposed_at": "str",
+     "proposed_by": "str",
+     "time": "str"
+    },
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/reschedule_offer_appointment :: reschedule: owner proposes 16:00": {
+  "shape": {
+   "data": {
+    "accepted_at": "str",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": {
+     "date": "str",
+     "message": "str",
+     "proposed_at": "str",
+     "proposed_by": "str",
+     "time": "str"
+    },
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/reschedule_offer_appointment :: reschedule: unknown appointment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/reschedule_virtual_tour :: reschedule_virtual_tour": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/reschedule_virtual_tour :: reschedule_virtual_tour: unknown": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/respond_offer_reschedule :: respond: bad decision is refused": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 400
+ },
+ "POST /cust_api/respond_offer_reschedule :: respond: customer accepts the proposal": {
+  "shape": {
+   "data": {
+    "accepted_at": "str",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/respond_offer_reschedule :: respond: customer rejects the proposal": {
+  "shape": {
+   "data": {
+    "accepted_at": "str",
+    "allowed_actions": [
+     "str"
+    ],
+    "appointment_date": "str",
+    "appointment_id": "str",
+    "appointment_time": "str",
+    "cancellation_reason": "str",
+    "cancelled_at": "NoneType",
+    "completed_at": "NoneType",
+    "created_at": "str",
+    "customer_email": "str",
+    "customer_id": "str",
+    "customer_message": "str",
+    "customer_name": "str",
+    "customer_phone": "str",
+    "offer_description": "str",
+    "offer_id": "str",
+    "offer_image": "str",
+    "offer_name": "str",
+    "owner_company": "str",
+    "owner_id": "str",
+    "owner_name": "str",
+    "owner_phone": "str",
+    "owner_type": "str",
+    "property_id": "str",
+    "property_image": "str",
+    "property_location": "str",
+    "property_name": "str",
+    "rejected_at": "NoneType",
+    "rejection_reason": "str",
+    "reschedule_proposal": "NoneType",
+    "role": "str",
+    "status": "str",
+    "updated_at": "str"
+   },
+   "message": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/respond_offer_reschedule :: respond_reschedule: unknown appointment": {
+  "shape": {
+   "message": "str",
+   "status": "int"
+  },
+  "status": 404
+ },
+ "POST /cust_api/update_tour_status :: update_tour_status: Accepted": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 200
+ },
+ "POST /cust_api/update_tour_status :: update_tour_status: unknown": {
+  "shape": {
+   "msg": "str",
+   "status": "int"
+  },
+  "status": 404
+ }
+}

@@ -39,7 +39,7 @@
 //   const [latitude, setLatitude] = useState(null);
 //   const [longitude, setLongitude] = useState(null);
 //   const autoCompleteRef = useRef(null);
-//   const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+//   const GOOGLE_MAPS_API_KEY = "AIzaSyAUCNwxnNo52kFWJNGhRVj-AnkoffmzYe0";
 //   // const { isLoaded } = useJsApiLoader({
 //   //   googleMapsApiKey: GOOGLE_MAPS_API_KEY,
 //   //   libraries: ["places"],
@@ -9660,7 +9660,7 @@ const AddNewProperty = () => {
   const [latitude, setLatitude] = useState(null);
   const [longitude, setLongitude] = useState(null);
   const autoCompleteRef = useRef(null);
-  const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+  const GOOGLE_MAPS_API_KEY = "AIzaSyAUCNwxnNo52kFWJNGhRVj-AnkoffmzYe0";
   // const { isLoaded } = useJsApiLoader({
   //   googleMapsApiKey: GOOGLE_MAPS_API_KEY,
   //   libraries: ["places"],

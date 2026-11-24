@@ -33,7 +33,7 @@ const AddProperty = ({ isSidebarOpen }) => {
   const [latitude, setLatitude] = useState(null);
   const [longitude, setLongitude] = useState(null);
   const autoCompleteRef = useRef(null);
-  const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
+  const GOOGLE_MAPS_API_KEY = "AIzaSyAt8bj4UACvakZfiSy-0c1o_ivfplm7jEU";
 
   const [userId, setUserId] = useState("");
   const [fullName, setFullName] = useState("");
