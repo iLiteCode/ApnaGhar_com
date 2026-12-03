@@ -3,7 +3,8 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, viewsets
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
+from rest_framework.authentication import TokenAuthentication
 from django.contrib.auth import authenticate
 from .serializers import AreaSerializer, CustomerSerializer, FeedbackSerializer, LoginSerializer, PropertySerializer1,InquirySerializer, NotificationSerializer, PropertySerializer2, PropertySerializer3, PropertyTransactionSerializer
 from .models import Area, Feedback, LoginRecord, City, Property1, PropertyDetail,Inquiry, Notification
@@ -581,28 +582,14 @@ class PropertyViewSet3(viewsets.ModelViewSet):
 # --------------------------------- Subscription plans api's --------------------------------- #
 # ------------------------------------------------------------------------------------------------
 
-# Add plan 
-class AddSubscriptionPlan(generics.CreateAPIView):
-    
-    serializer_class = PlansSerializer
- 
+def _plan_api_moved():
+    return Response({'status': 0, 'msg': 'This endpoint was retired. Use Admin > Subscription Plan Management (/cust_api/admin_plans/*).'}, status=status.HTTP_410_GONE)
+
+
+# Add plan (retired: it accepted changes from anyone without a login)
+class AddSubscriptionPlan(APIView):
     def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data = request.data)
-        if serializer.is_valid():
-            serializer.save()
-
-            return Response({
-                'status': '1', 
-                'msg': 'Plan added successfully!', 
-                'data': serializer.data
-            }, status=status.HTTP_201_CREATED)
-
-        # If not found any data
-        return Response({
-            'status': '0', 
-            'msg': 'Error while adding plan', 
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST) 
+        return _plan_api_moved()
 
 
 
@@ -687,138 +674,17 @@ class GetSubscriptionPlans(APIView):
 
 
 
-# Update plan
+# Update plan (retired, see above)
 class UpdateSubscriptionPlan(APIView):
-
     def post(self, request):
-        plan_id = request.data.get('plan_id')
-        
-        if not plan_id:
-
-            return Response({
-                "status": 0, 
-                "msg": "Plan ID is required"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # MongoDB ObjectId
-        try:
-            if not ObjectId.is_valid(plan_id):
-                raise ValueError
-
-        except (ValueError, TypeError):
-
-            return Response({
-                "status": 0, 
-                "msg": "Plan ID is not valid"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        try:
-            plan = SubscriptionPlan.objects.get(_id = ObjectId(plan_id))
-        except SubscriptionPlan.DoesNotExist:
-
-            return Response({
-                "status": 0, 
-                "msg": "Plan not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-
-        # Update fields
-        if 'plan_image' in request.FILES:
-            plan.plan_image = request.FILES['plan_image']
-
-        plan.plan_name = request.data.get('plan_name', plan.plan_name)
-        plan.category_type = request.data.get('category_type', plan.category_type)
-        plan.features = request.data.get('features', plan.features)
-                # Price and offer
-        plan_price = request.data.get('plan_price')
-        offer_percentage = request.data.get('offer_percentage')
-
-        if plan_price is not None:
-            try:
-                plan.plan_price = float(plan_price)
-            except ValueError:
-                return Response({
-                    "status": 0,
-                    "msg": "Invalid plan_price format"
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-        if offer_percentage is not None:
-            try:
-                plan.offer_percentage = float(offer_percentage)
-            except ValueError:
-                return Response({
-                    "status": 0,
-                    "msg": "Invalid offer_percentage format"
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-        # Calculate final_price if either changed
-        if plan_price is not None or offer_percentage is not None:
-            discount = plan.plan_price * (plan.offer_percentage / 100)
-            plan.final_price = round(plan.plan_price - discount, 2)
-
-        plan.validity = request.data.get('validity', plan.validity)
-        plan.validity_unit = request.data.get('validity_unit', plan.validity_unit)
-        plan.description = request.data.get('description', plan.description)
-        plan.no_of_units = request.data.get('no_of_units', plan.no_of_units)
-        plan.status = request.data.get('status', plan.status)
-      
-        # Save the updated plan
-        plan.save()
-
-        return Response({
-            "status": 1,
-            "msg": "Plan updated successfully!"
-        }, status = status.HTTP_200_OK)
+        return _plan_api_moved()
 
 
-
-# Delete plan
+# Delete plan (retired: plans with purchases must be archived, never deleted)
 class DeleteSubscriptionPlan(APIView):
     def delete(self, request, *args, **kwargs):
-        plan_id = request.data.get('plan_id')
-        
-        if not plan_id:
+        return _plan_api_moved()
 
-            return Response({
-                "status": 0, 
-                "msg": "Plan ID is required"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # MongoDB ObjectId
-        try:
-            if not ObjectId.is_valid(plan_id):
-                raise ValueError
-
-        except (ValueError, TypeError):
-
-            return Response({
-                "status": 0, 
-                "msg": "Plan ID is not valid"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        try:
-            plan = SubscriptionPlan.objects.get(_id = ObjectId(plan_id))
-
-        except SubscriptionPlan.DoesNotExist:
-
-            return Response({
-                "status": 0, 
-                "msg": "Plan not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-
-        # Check if there are active plans associated with this plan_id
-        active_plan_count = PlanPurchase.objects.filter(plan_auto_id=ObjectId(plan_id), plan_status='Active').count()
-        if active_plan_count > 0:
-            return Response({
-                "status": 0,
-                "msg": "Cannot delete the plan as it has associated active purchases."
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        plan.delete()
-
-        return Response({
-            "status": 1, 
-            "msg": "Plan deleted successfully!"
-        }, status=status.HTTP_200_OK)
 
 
 # ------------------------------------------------------------------------------------------------
@@ -828,6 +694,9 @@ class DeleteSubscriptionPlan(APIView):
 
 # Get Users
 class GetUsers(APIView):
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAdminUser]
+
     def post(self, request):
         user_type = request.data.get('user_type')
         filter_by_status = request.data.get('filter_by_status')  # NEW LINE
@@ -878,6 +747,8 @@ class GetUsers(APIView):
 
 # Update User status
 class UpdateUserStatus(APIView):
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAdminUser]
 
     def post(self, request):
         user_id = request.data.get('user_id')
@@ -1348,61 +1219,22 @@ class UpdateDeveloperStatus(APIView):
 
 #notifications
 class SendNotifications(APIView):
+    """Retired: it let anyone, without a login, push a message to every customer."""
     def post(self, request):
-        try:
-            serializer = NotificationsSerializer(data=request.data)
-            if serializer.is_valid():
-                notification = serializer.save()
-
-                # Split the `send_to` field into a list of values
-                send_to_values = notification.send_to.split('|')
-
-                # Fetch users whose `user_type` matches any of the `send_to` values
-                target_users = Customer.objects.filter(user_type__in=send_to_values)
-
-                if not target_users:
-                    return Response({
-                        "status": 0,
-                        "msg": "No users found with the specified user_type",
-                    }, status=status.HTTP_404_NOT_FOUND)
-
-                # Initialize an empty list to store notification results
-                notification_results = []
-
-                # Send notifications to each user's token
-                for user in target_users:
-                    try:
-                        if user.token:  # Ensure the user has a valid token
-                            notify = send_push_notification(
-                                str(user.token),
-                                notification.notification_title,
-                                notification.message
-                            )
-                    except Exception as e:
-                        pass
-
-                return Response({
-                    "status": 1,
-                    "msg": "Notifications sent successfully",
-                    # "results": notification_results
-                }, status=status.HTTP_201_CREATED)
-
-            return Response({
-                "status": 0,
-                "msg": "Failed to add data",
-                "errors": serializer.errors
-            }, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            return Response({
-                "status": 0,
-                "msg": f"An error occurred: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"status": 0, "msg": "This endpoint was retired. Use Admin > Notification Management (/cust_api/admin_notifications/save)."}, status=status.HTTP_410_GONE)
 
 
 class GetNotifications(APIView):
     def get(self, request):
         try:
+            from RealEstateApp_Api import notify_center
+            # only real broadcasts: never drafts, schedules, cancelled, test or personally targeted messages
+            hidden = [n['_id'] for n in notify_center._db().notifications.find({'status': {'$exists': True}}) if
+                      n.get('status') not in ('sent', 'partial', 'sending') or n.get('archived_at') or n.get('test') or n.get('system')
+                      or any((n.get('audience') or {}).get(k) for k in ('user_ids', 'cities', 'plan_ids', 'segment'))]
             notify = Notifications.objects.all().order_by('-_id')
+            if hidden:
+                notify = notify.exclude(_id__in=hidden)
             serializer = NotificationsSerializer(notify, many=True)
             if notify:
                 return Response({"status": 1, "message": "fetched successfully", "data": serializer.data }, status=status.HTTP_200_OK)
@@ -1442,6 +1274,9 @@ class GetPropertyEnquiry(APIView):
 
 class GetFeedback(APIView):
     def get(self, request):
+        from RealEstateApp_Api import subscriptions
+        if not subscriptions.is_admin_request(request):        # names, e-mails and phone numbers: admins only
+            return Response({"status": 0, "msg": "Admin login required."}, status=status.HTTP_401_UNAUTHORIZED)
         try:
             notify = Feedback.objects.all().order_by('-_id')
             serializer = FeedbackSerializer(notify, many=True)
@@ -1462,6 +1297,9 @@ class GetFeedback(APIView):
 
 class GetPlanPurchasedHistory(APIView):
     def get(self, request):
+        from RealEstateApp_Api import subscriptions
+        if not subscriptions.is_admin_request(request):        # every customer's purchases: admins only
+            return Response({"status": 0, "msg": "Admin login required."}, status=status.HTTP_401_UNAUTHORIZED)
         try:
             planPurchase = PlanPurchase.objects.all().order_by('-_id')
 
@@ -1561,6 +1399,8 @@ class GetActivities(APIView):
 
 
 class UpdatePropertyStatus(APIView):
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAdminUser]
 
     def post(self, request):
         property_id = request.data.get('property_id')
@@ -1621,6 +1461,8 @@ class UpdatePropertyStatus(APIView):
 
 
 class UpdateProjectStatus(APIView):
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAdminUser]
 
     def post(self, request):
         project_id = request.data.get('project_id')
@@ -1711,6 +1553,9 @@ class GetPropertyEnquiries(APIView):
 
 class GetOffers(APIView):
     def get(self, request):
+        from RealEstateApp_Api import subscriptions
+        if not subscriptions.is_admin_request(request):        # includes unpublished and deleted offers: admins only
+            return Response({"status": 0, "msg": "Admin login required."}, status=status.HTTP_401_UNAUTHORIZED)
         try:
             # Fetching the latest 10 Customer and Property records in descending order by 'id'
             offers = Offer.objects.all().order_by('-_id')
@@ -1738,95 +1583,9 @@ class GetOffers(APIView):
 
 
 class UpdateOfferStatus(APIView):
+    """Retired: it let anyone approve or reject offers without logging in."""
     def post(self, request):
-        offer_id = request.data.get('offer_id')
-        
-        if not offer_id:
-            return Response({
-                "status": 0, 
-                "msg": "Offer ID is required"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        # Validate MongoDB ObjectId
-        try:
-            if not ObjectId.is_valid(offer_id):
-                raise ValueError
-        except (ValueError, TypeError):
-            return Response({
-                "status": 0, 
-                "msg": "Offer ID is not valid"
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        try:
-            offer = Offer.objects.get(_id=ObjectId(offer_id))
-        except Offer.DoesNotExist:
-            return Response({
-                "status": 0, 
-                "msg": "Offer not found"
-            }, status=status.HTTP_404_NOT_FOUND)
-        
-        # Update the status of the offer
-        new_status = request.data.get('status', offer.status)
-        if new_status == "Disapproved":
-            reason = request.data.get('reason')
-            if not reason:
-                return Response({
-                    "status": 0,
-                    "msg": "Reason is required when disapproving an offer"
-                }, status=status.HTTP_400_BAD_REQUEST)
-            offer.reason = reason  
-        offer.status = new_status
-        offer.save()
-
-        # Send notifications based on the status
-        # if new_status == "Approved":
-        #     # Fetch the comma-separated list of property_ids
-        #     property_ids = offer.property_id.split(',')
-
-        #     # Notify users in the cities associated with the properties
-        #     for property_id in property_ids:
-        #         try:
-        #             property_obj = Property.objects.get(_id=ObjectId(property_id))
-        #             property_city = property_obj.city_name
-        #         except Property.DoesNotExist:
-        #             return Response({
-        #                 "status": 0,
-        #                 "msg": f"Property with ID {property_id} not found"
-        #             }, status=status.HTTP_404_NOT_FOUND)
-
-        #         # Fetch users whose city matches the property city
-        #         users_in_city = Customer.objects.filter(city=property_city)
-
-        #         # Send notifications to all users in the same city
-        #         for user in users_in_city:
-        #             if user.token:  # Ensure the user has a valid token
-        #                 send_push_notification(
-        #                     str(user.token),
-        #                     "Exclusive Offer Available!",
-        #                     "Don't miss out! A special offer is now available for properties in your city. Check it out before it's gone!"
-        #                 )
-
-        # elif new_status == "Disapproved":
-        #     try:
-        #         # Notify the offer's creator
-        #         offer_creator = Customer.objects.get(_id=ObjectId(offer.user_id))
-        #         if offer_creator.token:
-        #             send_push_notification(
-        #                 str(offer_creator.token),
-        #                 "Offer Disapproved",
-        #                 "Your offer has been disapproved. Please contact support for further details."
-        #             )
-        #     except Customer.DoesNotExist:
-        #         return Response({
-        #             "status": 0,
-        #             "msg": "Offer creator not found"
-        #         }, status=status.HTTP_404_NOT_FOUND)
-
-        return Response({
-            "status": 1,
-            "msg": "Status updated successfully!"
-        }, status=status.HTTP_200_OK)
-
+        return Response({"status": 0, "msg": "This endpoint was retired. Use Admin > Offers & Coupons (/cust_api/admin_offers/action)."}, status=status.HTTP_410_GONE)
 
 
 class DashboardView(APIView):

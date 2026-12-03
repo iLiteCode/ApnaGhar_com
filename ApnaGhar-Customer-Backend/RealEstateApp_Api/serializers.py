@@ -9,10 +9,36 @@ from django.core.validators import RegexValidator
 
 
 class UserSerializer(serializers.ModelSerializer):
+    # Contact number shown on profile / admin. mobile_number stays the VERIFIED login identity; an Email Sign Up number lives in
+    # unverified_mobile and is only ever exposed here as contact information (with its verification flags), never as a login id.
+    contact_mobile = serializers.SerializerMethodField()
+    contact_country_code = serializers.SerializerMethodField()
+    needs_mobile = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ['_id', 'country_code', 'mobile_number', 'full_name', 'company_name', 'email', 'profile_image', 'otp','city','user_type','account_type','experience','proprietorship','created_at','updated_at','deleted_at', 'status']
-        read_only_fields = ['_id']
+        fields = ['_id', 'country_code', 'mobile_number', 'full_name', 'company_name', 'email', 'profile_image', 'otp','city','user_type','account_type','experience','proprietorship','created_at','updated_at','deleted_at', 'status',
+                  'contact_mobile', 'contact_country_code', 'needs_mobile', 'registration_method', 'email_verified', 'email_verified_at', 'mobile_verified', 'mobile_verified_at']
+        read_only_fields = ['_id', 'contact_mobile', 'contact_country_code', 'needs_mobile', 'registration_method', 'email_verified', 'email_verified_at', 'mobile_verified', 'mobile_verified_at']
+
+    @staticmethod
+    def _contact(obj):
+        m = re.sub(r'\D', '', str(getattr(obj, 'mobile_number', '') or ''))[-10:]
+        if len(m) == 10:
+            return m, getattr(obj, 'country_code', '') or '+91'
+        u = re.sub(r'\D', '', str(getattr(obj, 'unverified_mobile', '') or ''))[-10:]
+        if len(u) == 10:
+            return u, getattr(obj, 'unverified_country_code', '') or '+91'
+        return '', ''
+
+    def get_contact_mobile(self, obj):
+        return self._contact(obj)[0]
+
+    def get_contact_country_code(self, obj):
+        return self._contact(obj)[1]
+
+    def get_needs_mobile(self, obj):
+        return not self._contact(obj)[0]
         # Validate mobile number: Must be exactly 10 digits
     def validate_mobile_number(self, value):
         if not value.isdigit() or len(value) != 10:
@@ -154,6 +180,36 @@ class RemoveFromFavoriteSerializer(serializers.Serializer):
             raise serializers.ValidationError("Favorite ID is required.")
         return data
     
+
+def _cached_owner(context, raw_user_id, only_active=False):
+    """Per-request memo for the owner User lookup. Serializers ran one identical User query per row (69 per home-page call).
+    Returns the User or None (the same cases that used to raise User.DoesNotExist). No cross-request caching: the memo
+    lives on the DRF request object, so it is discarded when the request ends."""
+    req = (context or {}).get('request')
+    memo = None
+    if req is not None:
+        memo = getattr(req, '_ag_owner_memo', None)
+        if memo is None:
+            memo = {}
+            try:
+                req._ag_owner_memo = memo
+            except Exception:
+                memo = None
+    key = (str(raw_user_id), only_active)
+    if memo is not None and key in memo:
+        return memo[key]
+    try:
+        kwargs = {'_id': ObjectId(raw_user_id)}
+        if only_active:
+            kwargs['deleted_at__isnull'] = True
+        owner = User.objects.get(**kwargs)
+    except User.DoesNotExist:
+        owner = None
+    if memo is not None:
+        memo[key] = owner
+    return owner
+
+
 class PropertyListSerializer(serializers.ModelSerializer):
     property_images = serializers.SerializerMethodField()
     is_favorite = serializers.SerializerMethodField()
@@ -194,29 +250,17 @@ class PropertyListSerializer(serializers.ModelSerializer):
         return PropertyImageSerializer(images, many=True, context=self.context).data
 
     def get_property_owner_image(self, obj):
-        try:
-            owner = User.objects.get(_id=ObjectId(obj.user_id))
-            if owner.profile_image:
-                return str(owner.profile_image)
-        except User.DoesNotExist:
-            pass
+        owner = _cached_owner(self.context, obj.user_id)
+        if owner is not None and owner.profile_image:
+            return str(owner.profile_image)
         return ""
     def get_property_owner_name(self, obj):
-        try:
-            owner = User.objects.get(_id=ObjectId(obj.user_id))
-            return owner.full_name
-        except User.DoesNotExist:
-            return obj.connect_to_name
+        owner = _cached_owner(self.context, obj.user_id)
+        return owner.full_name if owner is not None else obj.connect_to_name
 
     def get_connect_to_name(self, obj):
-        try:
-            owner = User.objects.get(
-            _id=ObjectId(obj.user_id),
-            deleted_at__isnull=True
-            )
-            return owner.full_name
-        except User.DoesNotExist:
-            return obj.connect_to_name
+        owner = _cached_owner(self.context, obj.user_id, only_active=True)
+        return owner.full_name if owner is not None else obj.connect_to_name
     
 class PropertyDetailsSerializer(serializers.ModelSerializer):
     property_images = PropertyImageSerializer(many=True, read_only=True)
@@ -787,19 +831,10 @@ class ProjectListSerializer(serializers.ModelSerializer):
         return str(favorite._id) if favorite else ''
 
     def get_property_owner_image(self, obj):
-        try:
-            owner = User.objects.get(_id=ObjectId(obj.user_id))
-            if owner.profile_image:
-                return str(owner.profile_image)
-        except User.DoesNotExist:
-            pass
+        owner = _cached_owner(self.context, obj.user_id)
+        if owner is not None and owner.profile_image:
+            return str(owner.profile_image)
         return ""
-    
-    def to_representation(self, instance):
-        print("Before serialization:", instance)
-        data = super().to_representation(instance)
-        print("After serialization:", data)
-        return data
     
 class AdvertisementSerializer(serializers.ModelSerializer):
     class Meta:

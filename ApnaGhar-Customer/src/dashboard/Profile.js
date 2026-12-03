@@ -690,13 +690,21 @@ const Profile = () => {
           <div className="grid flex-1 w-full grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2">
             <Detail label="Name" value={displayValue(profileData.full_name)} strong />
             <Detail label="Experience" value={displayValue(profileData.experience)} />
-            <Detail label="Email" value={displayValue(profileData.email)} />
+            <Detail label="Email" value={`${displayValue(profileData.email)}${profileData.email_verified === 1 && profileData.email ? " (Verified)" : ""}`} />
             <Detail
               label="Proprietorship"
               value={displayValue(profileData.proprietorship)}
               strong
             />
-            <Detail label="Mobile" value={displayValue(profileData.mobile_number)} />
+            <Detail
+              label="Mobile"
+              value={(() => {
+                const num = profileData.mobile_number || profileData.contact_mobile;
+                if (!num) return displayValue("");
+                const verified = profileData.mobile_verified === 1 || (!!profileData.mobile_number && profileData.registration_method !== "email");
+                return `${num}${verified ? " (Verified)" : " (Not verified)"}`;
+              })()}
+            />
             {isBuilder && (
               <Detail
                 label="Company Name"

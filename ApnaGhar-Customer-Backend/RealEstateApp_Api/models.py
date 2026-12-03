@@ -33,6 +33,16 @@ class User(models.Model):
         ])
     otp = models.CharField(max_length=4, blank=True, null=True)
     token = models.CharField(max_length=500, null=True, blank=True)
+    # Email Sign Up: the address is verified with an e-mail OTP before the account exists. Absent on older records (= not recorded).
+    email_verified = models.IntegerField(null=True, blank=True)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    # Optional mobile given at Email Sign Up. NOT a login identity until verified, so it is kept apart from mobile_number.
+    unverified_mobile = models.CharField(max_length=15, null=True, blank=True)
+    unverified_country_code = models.CharField(max_length=5, null=True, blank=True)
+    # Which channel the account was created and verified through: "email" | "mobile". Absent on records created before this field.
+    registration_method = models.CharField(max_length=10, null=True, blank=True)
+    mobile_verified = models.IntegerField(null=True, blank=True)
+    mobile_verified_at = models.DateTimeField(null=True, blank=True)
     city = models.CharField(max_length=500, null=True, blank=True)
     status = models.CharField(max_length=100, default='Unverified')
     account_type = models.CharField(max_length=200, default='public', null=True, blank=True)
@@ -46,6 +56,18 @@ class User(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    # Admin account management (all optional; absent on older records). `status` stays the source of truth: 'Block' while blocked.
+    is_blocked = models.IntegerField(null=True, blank=True)
+    block_reason = models.CharField(max_length=500, null=True, blank=True)
+    blocked_at = models.DateTimeField(null=True, blank=True)
+    blocked_by = models.CharField(max_length=40, null=True, blank=True)
+    blocked_until = models.DateTimeField(null=True, blank=True)
+    status_before_block = models.CharField(max_length=100, null=True, blank=True)
+    unblocked_at = models.DateTimeField(null=True, blank=True)
+    unblocked_by = models.CharField(max_length=40, null=True, blank=True)
+    delete_reason = models.CharField(max_length=500, null=True, blank=True)
+    deleted_by = models.CharField(max_length=40, null=True, blank=True)
+    sessions_revoked_at = models.DateTimeField(null=True, blank=True)
     class Meta:
         db_table = "users"
     
@@ -620,6 +642,26 @@ class Property(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    # Admin property management (all optional; absent on older records). `admin_approval` stays the single PUBLIC GATE:
+    #   Approved / Pending = listed (Pending is how new properties are listed today) | Review = new submission held for approval (hidden)
+    #   Disapproved = rejected | Unpublished = approved but hidden | Blocked = blocked by an admin. Sold / Rented live in available_status.
+    rejection_reason = models.CharField(max_length=500, null=True, blank=True)
+    approved_by = models.CharField(max_length=40, null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    rejected_by = models.CharField(max_length=40, null=True, blank=True)
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    verification_status = models.CharField(max_length=20, null=True, blank=True)
+    verified_by = models.CharField(max_length=40, null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    featured_until = models.DateTimeField(null=True, blank=True)
+    featured_by = models.CharField(max_length=40, null=True, blank=True)
+    status_before_block = models.CharField(max_length=50, null=True, blank=True)
+    block_reason = models.CharField(max_length=500, null=True, blank=True)
+    blocked_by = models.CharField(max_length=40, null=True, blank=True)
+    blocked_at = models.DateTimeField(null=True, blank=True)
+    status_before_delete = models.CharField(max_length=50, null=True, blank=True)
+    deleted_by = models.CharField(max_length=40, null=True, blank=True)
+    delete_reason = models.CharField(max_length=500, null=True, blank=True)
 
 
     class Meta:
@@ -665,6 +707,12 @@ class Amenity(models.Model):
     amenity_icon = models.ImageField(upload_to='amenity_icons/')
     amenity_name = models.CharField(max_length=255)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Category-wise catalog fields. All nullable: older records have none of them and are read as
+    # "uncategorised, active, both, order 0" (see amenity_catalog.py).
+    category = models.CharField(max_length=100, null=True, blank=True, default='')
+    applicable_to = models.CharField(max_length=20, null=True, blank=True, default='both')   # property | project | both
+    display_order = models.IntegerField(null=True, blank=True, default=0)
+    is_active = models.BooleanField(null=True, blank=True, default=True)
     class Meta:
         db_table = "property_aminities"
 
@@ -1156,6 +1204,9 @@ class VirtualTour(models.Model):
         ('Accepted', 'Accepted'),
         ('Rejected', 'Rejected'),
         ('Expired','Expired'),
+        ('In Progress', 'In Progress'),        # set from Admin > Virtual Tours (see tour_admin.py)
+        ('Completed', 'Completed'),
+        ('Cancelled', 'Cancelled'),
     ]
     TIME_UNIT_CHOICES = [
         ('AM', 'AM'),
@@ -1181,8 +1232,7 @@ class VirtualTour(models.Model):
     timestamp = models.DateTimeField(default=now)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
-    
+    deleted_at = models.DateTimeField(null=True, blank=True)     # soft delete by an admin; absent on older records
 
     class Meta:
         db_table = "virtual_tour_schedules"
@@ -1683,6 +1733,18 @@ class Project(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    # Admin project management (all optional; absent on older records). `admin_approval` stays the single public gate:
+    #   Approved = approved + published (public) | Unpublished = approved, hidden | Pending = awaiting review | Disapproved = rejected
+    rejection_reason = models.CharField(max_length=500, null=True, blank=True)
+    approved_by = models.CharField(max_length=40, null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    rejected_by = models.CharField(max_length=40, null=True, blank=True)
+    rejected_at = models.DateTimeField(null=True, blank=True)
+    featured_until = models.DateTimeField(null=True, blank=True)
+    featured_by = models.CharField(max_length=40, null=True, blank=True)
+    status_before_delete = models.CharField(max_length=50, null=True, blank=True)
+    deleted_by = models.CharField(max_length=40, null=True, blank=True)
+    delete_reason = models.CharField(max_length=500, null=True, blank=True)
 
     class Meta:
         db_table = "project"
@@ -2038,3 +2100,180 @@ class RazorpayWebhookEvent(models.Model):
 
     class Meta:
         db_table = "razorpay_webhook_events"
+
+
+# --------------------------------------------------------------------------------------------------
+# E-mail + password sign-in support. Kept in NEW collections so the existing `users` documents are never altered.
+# --------------------------------------------------------------------------------------------------
+class UserCredential(models.Model):
+    """One row per user that has a password. The hash is Django's PBKDF2 (make_password); it is never returned by any API."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    user_id = models.CharField(max_length=40)              # str(User._id)
+    password_hash = models.CharField(max_length=256, blank=True, default='')
+    email_verified = models.IntegerField(default=0)        # 0 / 1: e-mail ownership proven through an e-mail OTP
+    verified_email = models.CharField(max_length=254, blank=True, default='')   # the address that was verified
+    whatsapp_consent = models.IntegerField(default=0)      # optional marketing consent, 0 / 1
+    whatsapp_consent_at = models.DateTimeField(null=True, blank=True)
+    password_changed_at = models.DateTimeField(null=True, blank=True)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "user_credentials"
+
+
+class AuthChallenge(models.Model):
+    """Short-lived e-mail OTP / reset token. Only SHA-256 digests are stored; a challenge can be used once."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    purpose = models.CharField(max_length=30)              # verify_email | reset_password | reset_token
+    email = models.CharField(max_length=254)
+    user_id = models.CharField(max_length=40)
+    secret_hash = models.CharField(max_length=64)
+    attempts = models.IntegerField(default=0)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "auth_challenges"
+
+
+class AuthThrottle(models.Model):
+    """Counter shared by every backend instance: failed logins, reset requests, OTP attempts (rate limiting)."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    key = models.CharField(max_length=120)
+    count = models.IntegerField(default=0)
+    window_start = models.DateTimeField()
+    locked_until = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "auth_throttle"
+
+
+# --------------------------------------------------------------------------------------------------
+# Email & Authentication settings (Admin panel). Provider settings / authentication controls themselves live in
+# ApiConfiguration rows (email:<environment>, email:state, auth:settings) so they share the encrypted store, version
+# counter and cache invalidation of the Razorpay / OTP / AI settings.
+# --------------------------------------------------------------------------------------------------
+class EmailTemplate(models.Model):
+    """An administrator-edited template. Absent row = the built-in default for that key + language."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    template_key = models.CharField(max_length=60)
+    language = models.CharField(max_length=5)
+    template_name = models.CharField(max_length=120, blank=True, default='')
+    subject = models.CharField(max_length=300)
+    html_body = models.TextField()
+    text_body = models.TextField()
+    is_enabled = models.IntegerField(default=1)
+    version = models.IntegerField(default=1)
+    updated_by = models.CharField(max_length=150, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "email_templates"
+
+
+class EmailDeliveryLog(models.Model):
+    """One row per send attempt. Never holds the message body, an OTP, a reset token or the full recipient address."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    user_id = models.CharField(max_length=40, blank=True, default='')
+    recipient_masked = models.CharField(max_length=254, blank=True, default='')
+    provider_name = models.CharField(max_length=40, blank=True, default='')
+    environment = models.CharField(max_length=20, blank=True, default='')
+    template_key = models.CharField(max_length=60, blank=True, default='')
+    email_type = models.CharField(max_length=40, blank=True, default='')
+    delivery_status = models.CharField(max_length=20, default='pending')   # pending | accepted | failed (delivered/bounced only with provider evidence)
+    message_id = models.CharField(max_length=200, blank=True, default='')  # OUR Message-ID header, not a provider receipt
+    retry_count = models.IntegerField(default=0)
+    error_code = models.CharField(max_length=40, blank=True, default='')
+    error_message = models.CharField(max_length=300, blank=True, default='')
+    requested_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    failed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "email_delivery_logs"
+
+
+class AuthAuditLog(models.Model):
+    """Customer authentication security events. No passwords, OTPs or tokens; no IP address is kept."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    user_id = models.CharField(max_length=40, blank=True, default='')
+    event_type = models.CharField(max_length=40)
+    authentication_method = models.CharField(max_length=20, blank=True, default='')
+    result = models.CharField(max_length=10, default='ok')
+    reason = models.CharField(max_length=120, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "authentication_audit_logs"
+
+
+class PendingSignup(models.Model):
+    """An Email Sign Up waiting for its e-mail OTP. No User exists until the code is verified. Holds only a password HASH."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    email = models.CharField(max_length=254)                 # normalised (lower-case)
+    full_name = models.CharField(max_length=100)
+    company_name = models.CharField(max_length=255, blank=True, default='')
+    city = models.CharField(max_length=500, blank=True, default='')
+    user_type = models.CharField(max_length=10, default='Owner')
+    unverified_mobile = models.CharField(max_length=15, blank=True, default='')
+    unverified_country_code = models.CharField(max_length=5, blank=True, default='')
+    password_hash = models.CharField(max_length=256)
+    language = models.CharField(max_length=5, blank=True, default='en')
+    challenge_id = models.CharField(max_length=64, blank=True, default='')    # secure id of this sign-up session (binds OTP -> session)
+    registration_method = models.CharField(max_length=10, default='email')
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "pending_signups"
+
+class UserAdminAudit(models.Model):
+    """Append-only record of Admin actions on customer accounts. Never holds passwords, hashes, OTPs or tokens."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    actor_id = models.CharField(max_length=40, blank=True, default='')
+    actor_username = models.CharField(max_length=150, blank=True, default='')
+    target_user_id = models.CharField(max_length=40, blank=True, default='')
+    action = models.CharField(max_length=40)
+    previous_json = models.TextField(blank=True, default='{}')
+    updated_json = models.TextField(blank=True, default='{}')
+    reason = models.CharField(max_length=500, blank=True, default='')
+    ok = models.IntegerField(default=1)
+    detail = models.CharField(max_length=300, blank=True, default='')
+    ip_address = models.CharField(max_length=60, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "user_admin_audit_log"
+
+
+class ProjectAdminAudit(models.Model):
+    """Append-only record of Admin actions on projects. Never holds passwords, tokens or other credentials."""
+
+    _id = models.ObjectIdField(primary_key=True)
+    actor_id = models.CharField(max_length=40, blank=True, default='')
+    actor_username = models.CharField(max_length=150, blank=True, default='')
+    project_id = models.CharField(max_length=40, blank=True, default='')
+    action = models.CharField(max_length=40)
+    previous_json = models.TextField(blank=True, default='{}')
+    updated_json = models.TextField(blank=True, default='{}')
+    reason = models.CharField(max_length=500, blank=True, default='')
+    ok = models.IntegerField(default=1)
+    detail = models.CharField(max_length=300, blank=True, default='')
+    ip_address = models.CharField(max_length=60, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "project_admin_audit_log"

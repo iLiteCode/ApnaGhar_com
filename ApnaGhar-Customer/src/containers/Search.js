@@ -17,6 +17,11 @@
 // import { RiHomeLine } from "react-icons/ri";
 
 // import { SearchContext } from "./SearchContext";
+import { PropertyTypePopover, PropertyTypeSummary, describeSelection } from "./PropertyTypePicker";
+import { EMPTY, prune, sanitize } from "../utils/propertyTypes";
+import { DEALS, budgetError, budgetLabel, budgetsFor, priceModel, resultsPath } from "../utils/searchQuery";
+import { FaHardHat, FaTimes } from "react-icons/fa";
+import "./homeSearch.css";
 
 
 // // ==========================================================
@@ -6889,6 +6894,7 @@ const NAV_TABS = [
   { label: "PG", key: "PG", type: "PG/Co-living", Icon: FaBed },
   { label: "Plots / Land", key: "Plot", type: "Plot/Land", Icon: FaMountain },
   { label: "Commercial", key: "Commercial", type: "Commercial", Icon: FaBuilding },
+  { label: "New Projects", key: "Projects", type: "Projects", Icon: FaHardHat },
 ];
 
 
@@ -6921,41 +6927,18 @@ const HERO_STATS = [
 // PROPERTY TYPE OPTIONS
 // ==========================================================
 
-const PROPERTY_TYPES = [
-  "Residential",
-  "Commercial",
-];
 
 
 // ==========================================================
 // BUDGET OPTIONS
 // ==========================================================
 
-const BUDGET_RANGES = [
-  { label: "Any Budget", min: "", max: "" },
-  { label: "Under ₹25 Lakh", min: "", max: "2500000" },
-  { label: "₹25 Lakh - ₹50 Lakh", min: "2500000", max: "5000000" },
-  { label: "₹50 Lakh - ₹1 Crore", min: "5000000", max: "10000000" },
-  { label: "₹1 Crore - ₹2 Crore", min: "10000000", max: "20000000" },
-  { label: "Above ₹2 Crore", min: "20000000", max: "" },
-];
 
 
 // ==========================================================
 // CITY OPTIONS (Location dropdown)
 // ==========================================================
 
-const CITIES = [
-  "Select a City",
-  "Ahmedabad",
-  "Bengaluru",
-  "Chennai",
-  "Delhi",
-  "Hyderabad",
-  "Kolkata",
-  "Mumbai",
-  "Pune",
-];
 
 
 // ==========================================================
@@ -7254,13 +7237,94 @@ const Search = () => {
   // SEARCH STATES
   // ==========================================================
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [type, setType] = useState("");
-  const [budget, setBudget] = useState("");
-  const [activeTab, setActiveTab] = useState("Buy");
+  // the last search is restored when the visitor comes back to the home page
+  const [saved] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem("apnaghar_search")) || {}; } catch (e) { return {}; }
+  });
+  const savedTab = NAV_TABS.some((t) => t.key === saved.tab) ? saved.tab : "Buy";
+  const [activeTab, setActiveTab] = useState(savedTab);
+  const [deal, setDeal] = useState(saved.deal === "rent" ? "rent" : "buy");
+  const [searchQuery, setSearchQuery] = useState(String(saved.q || ""));
+  // Property type + category choices ({ types, bhk, furnished, gender, sharing, status })
+  const [typeSel, setTypeSel] = useState(() => sanitize(saved.sel, savedTab));
+  const [minPrice, setMinPrice] = useState(String(saved.min || ""));
+  const [maxPrice, setMaxPrice] = useState(String(saved.max || ""));
   const [error, setError] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [highlight, setHighlight] = useState(-1);
+  const [options, setOptions] = useState({ cities: [], localities: [], suggestions: [], query: "", state: "loading" });
+  const [optionsTry, setOptionsTry] = useState(0);
+
+  useEffect(() => {
+    if (!searchCity && saved.city) setSearchCity(saved.city);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    try { sessionStorage.setItem("apnaghar_search", JSON.stringify({ tab: activeTab, deal, city: searchCity, q: searchQuery, sel: typeSel, min: minPrice, max: maxPrice })); } catch (e) { /* storage unavailable */ }
+  }, [activeTab, deal, searchCity, searchQuery, typeSel, minPrice, maxPrice]);
+
+  // cities, localities of the chosen city and typed suggestions, from listings that actually exist (debounced)
+  useEffect(() => {
+    const control = new AbortController();
+    const query = searchQuery.trim();
+    const timer = setTimeout(() => {
+      axios.post(`${process.env.REACT_APP_API_URL}/cust_api/search_options`, { category: activeTab, city: searchCity, query }, { signal: control.signal, timeout: 20000 })
+        .then((r) => setOptions({ cities: r.data.cities || [], localities: r.data.localities || [], suggestions: r.data.suggestions || [], query, state: "ok" }))
+        .catch(() => { if (!control.signal.aborted) setOptions((o) => ({ ...o, suggestions: [], localities: [], query, state: "error" })); });
+    }, 250);
+    return () => { clearTimeout(timer); control.abort(); };
+  }, [activeTab, searchCity, searchQuery, optionsTry]);
+
+  const typed = searchQuery.trim().length >= 2;
+  const suggestions = typed
+    ? options.suggestions
+    : searchCity ? options.localities.map((text) => ({ type: "locality", text, city: searchCity })) : [];
+
+  const chooseTab = (key, nextDeal = deal) => {
+    if (priceModel(key, nextDeal) !== priceModel(activeTab, deal)) { setMinPrice(""); setMaxPrice(""); }   // a rent is not a sale price
+    setActiveTab(key);
+    setDeal(nextDeal);
+    setTypeSel((sel) => prune(sel, key));
+    setPropertyTypeOpen(false);
+    setBudgetOpen(false);
+    setCityDropdownOpen(false);
+    setError("");
+  };
+
+  const pickSuggestion = (item) => {
+    if (item.type === "city") { setSearchCity(item.text); setSearchQuery(""); }
+    else { setSearchQuery(item.text); if (item.city) setSearchCity(item.city); }
+    setShowSuggestions(false);
+    setHighlight(-1);
+  };
+
+  const runSearch = (override = {}) => {
+    const criteria = { tab: activeTab, deal, city: searchCity, q: searchQuery, sel: prune(typeSel, activeTab), min: minPrice, max: maxPrice, ...override };
+    const problem = budgetError(criteria.min, criteria.max);
+    if (problem) { setError(problem); setBudgetOpen(true); return; }
+    setError("");
+    setShowSuggestions(false);
+    setSearching(true);
+    searchTimer.current = setTimeout(() => history.push(resultsPath(criteria)), 180);     // long enough for the button to show it is working
+  };
+  const searchTimer = useRef(null);
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
+
+  const onLocationKey = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setShowSuggestions(true);
+      if (suggestions.length) setHighlight((h) => (e.key === "ArrowDown" ? (h + 1) % suggestions.length : (h <= 0 ? suggestions.length : h) - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (showSuggestions && suggestions[highlight]) pickSuggestion(suggestions[highlight]);
+      else runSearch();
+    } else if (e.key === "Escape" || e.key === "Tab") {
+      setShowSuggestions(false);
+    }
+  };
+
   const inputRef = useRef(null);
 
 
@@ -7319,6 +7383,7 @@ const Search = () => {
       ) {
         setCityDropdownOpen(false);
       }
+      if (!e.target.closest || !e.target.closest("[data-location-field]")) setShowSuggestions(false);
 
     };
 
@@ -7358,12 +7423,13 @@ const Search = () => {
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("scroll", handleScroll, true);
-    window.addEventListener("resize", closeAll);
+    const onResize = () => { if (!(document.activeElement && document.activeElement.tagName === "INPUT")) closeAll(); };
+    window.addEventListener("resize", onResize);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("scroll", handleScroll, true);
-      window.removeEventListener("resize", closeAll);
+      window.removeEventListener("resize", onResize);
     };
 
   }, []);
@@ -7474,8 +7540,10 @@ const Search = () => {
     recognition.onresult = (event) => {
       const transcript = event.results[0][0].transcript;
       if (transcript) {
-        setSearchQuery(transcript);
-        setShowSuggestions(false);
+        setSearchQuery(transcript.replace(/[.]+$/, ""));
+        setHighlight(-1);
+        setShowSuggestions(true);
+        inputRef.current?.focus();
       }
     };
 
@@ -7497,7 +7565,7 @@ const Search = () => {
       recognitionRef.current = null;
     };
 
-    recognition.start();
+    try { recognition.start(); } catch (e) { setIsListening(false); setError("Voice search failed. Please try again."); }
   };
 
 
@@ -7549,19 +7617,8 @@ const Search = () => {
             if (detectedCity) {
 
               setSearchCity(detectedCity);
-              setSearchQuery(detectedCity);
-
-              history.push({
-                pathname: "/searchdashboard",
-                state: {
-                  searchCity: detectedCity,
-                  searchQuery: "",
-                  type: type,
-                  listingType: activeTab,
-                  min_price: budget ? budget.split("-")[0] : "",
-                  max_price: budget ? budget.split("-")[1] : "",
-                },
-              });
+              setSearchQuery("");
+              runSearch({ city: detectedCity, q: "" });
 
             } else {
               setError("Unable to detect your city. Please enter it manually.");
@@ -7597,83 +7654,13 @@ const Search = () => {
   // SEARCH CHANGE
   // ==========================================================
 
-  const handleSearchChange = async (e) => {
-
-    const value = e.target.value;
-    setSearchQuery(value);
-
+  const handleSearchChange = (e) => {
+    setSearchQuery(e.target.value);
     setCityDropdownOpen(false);
-
-    if (!value.trim()) {
-      setSuggestions([]);
-      setShowSuggestions(false);
-      return;
-    }
-
-    try {
-
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_URL}/cust_api/search_suggestions`,
-        { query: value }
-      );
-
-      if (response.data.status === 1) {
-        setSuggestions(response.data.data);
-        setShowSuggestions(true);
-      } else {
-        setSuggestions([]);
-        setShowSuggestions(false);
-      }
-
-    } catch (error) {
-      console.error(error);
-    }
-
-  };
-
-
-  // ==========================================================
-  // SEARCH
-  // ==========================================================
-
-  const handleSearch = () => {
-
-    if (!searchQuery && !searchCity && !type && !budget && !activeTab) {
-      setError("Please enter what you're looking for.");
-      return;
-    }
-
+    setHighlight(-1);
+    setShowSuggestions(true);
     setError("");
-
-    let min_price = "";
-    let max_price = "";
-
-    if (budget) {
-      const selected = BUDGET_RANGES.find((b) => `${b.min}-${b.max}` === budget);
-      if (selected) {
-        min_price = selected.min;
-        max_price = selected.max;
-      }
-    }
-
-    history.push({
-      pathname: "/searchdashboard",
-      state: {
-        searchCity,
-        searchQuery,
-        type,
-        listingType: activeTab,
-        min_price,
-        max_price,
-      },
-    });
-
   };
-
-
-  // ==========================================================
-  // CLEANUP VOICE RECOGNITION
-  // ==========================================================
 
   useEffect(() => {
     return () => {
@@ -7724,7 +7711,7 @@ const Search = () => {
           UI: FLOATING STATS CARD (left) — copy lives in HERO_STATS
       ================================================== */}
 
-      <div className={`absolute z-20 hidden -translate-y-1/2 xl:block left-8 top-1/2 hero-anim hero-d3 ${anyDropdownOpen ? "invisible pointer-events-none" : "visible"} hero-hideable`}>
+      <div className={`absolute z-20 hidden -translate-y-1/2 xl:block left-8 top-1/2 hs-float hs-float-left hero-anim hero-d3 ${anyDropdownOpen ? "invisible pointer-events-none" : "visible"} hero-hideable`}>
         <div className="p-4 border rounded-2xl bg-slate-900/45 backdrop-blur-md border-white/10 shadow-2xl">
           {HERO_STATS.map(({ Icon, value, label }, i) => (
             <div
@@ -7748,7 +7735,7 @@ const Search = () => {
           UI: FLOATING VALUES CARD (right)
       ================================================== */}
 
-      <div className={`absolute z-20 hidden -translate-y-1/2 xl:block right-8 top-1/2 hero-anim hero-d4 ${anyDropdownOpen ? "invisible pointer-events-none" : "visible"} hero-hideable`}>
+      <div className={`absolute z-20 hidden -translate-y-1/2 xl:block right-8 top-1/2 hs-float hs-float-right hero-anim hero-d4 ${anyDropdownOpen ? "invisible pointer-events-none" : "visible"} hero-hideable`}>
         <div className="px-5 py-4 border rounded-2xl bg-slate-900/40 backdrop-blur-md border-white/10 shadow-2xl">
           <span className="block w-8 h-0.5 mb-3 bg-[#D61F45]" />
           <p className="m-0 text-sm leading-7 text-gray-200">
@@ -7837,27 +7824,23 @@ const Search = () => {
               TOP TABS
           ================================================== */}
 
-          <div className="flex items-center gap-1 p-3 overflow-x-auto border-b border-gray-100 sm:gap-2">
+          <div className="flex items-center gap-1 p-3 overflow-x-auto border-b border-gray-100 hs-tabs" role="tablist" aria-label="What are you looking for?">
 
             {NAV_TABS.map((tab) => (
 
               <button
                 key={tab.key}
                 type="button"
+                role="tab"
+                aria-selected={activeTab === tab.key}
+                data-tab={tab.key}
                 className="hero-tab"
-                onClick={() => {
-                  setActiveTab(tab.key);
-
-                  history.push({
-                    pathname: "/property",
-                    state: { propertyType: tab.type },
-                  });
-                }}
+                onClick={(e) => { chooseTab(tab.key); e.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }}
                 style={{
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  padding: "10px 18px",
+                  padding: "10px 16px",
                   border: "none",
                   borderRadius: "9999px",
                   fontSize: "14px",
@@ -7866,7 +7849,8 @@ const Search = () => {
                   cursor: "pointer",
                   transition: "all 0.25s ease",
                   // UI: active pill now uses the brand red instead of grey
-                  background: activeTab === tab.key ? "#D61F45" : "transparent",
+                  background: activeTab === tab.key ? "linear-gradient(100deg, #e91646, #be123c)" : "transparent",
+                  flexShrink: 0,
                   color: activeTab === tab.key ? "#ffffff" : "#6b7280",
                   boxShadow:
                     activeTab === tab.key
@@ -7886,6 +7870,13 @@ const Search = () => {
           {/* ==================================================
               STYLE
           ================================================== */}
+
+          {activeTab === "Commercial" && (
+            <div className="hs-deal" role="group" aria-label="I want to">
+              <span>I want to</span>
+              {DEALS.map(([key, label]) => <button key={key} type="button" aria-pressed={deal === key} onClick={() => chooseTab("Commercial", key)}>{label}</button>)}
+            </div>
+          )}
 
           <style>{`
 
@@ -8283,16 +8274,13 @@ const Search = () => {
                 LOCATION (Search field + separate City dropdown)
             ================================================== */}
 
-            <div className="relative hero-field">
+            <div className="relative hero-field" data-location-field="">
 
-              <label className="search-field-label">Location</label>
+              <label className="search-field-label" htmlFor="search">Location</label>
 
               <div className="flex items-center gap-2">
 
-                {/* ---- Search Input ---- */}
                 <div className="flex items-center flex-1 min-w-0">
-
-                  {/* <FaMapMarkerAlt className="shrink-0 text-amber-500" size={16} /> */}
 
                   <FaMapMarkerAlt className="shrink-0 text-[#D61F45] mr-2" size={15} />
 
@@ -8300,17 +8288,33 @@ const Search = () => {
                     ref={inputRef}
                     type="text"
                     id="search"
-                    placeholder={placeholderTexts[placeholderIndex]}
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={showSuggestions}
+                    aria-controls="hs-suggestions"
+                    aria-activedescendant={highlight >= 0 ? `hs-option-${highlight}` : undefined}
+                    autoComplete="off"
+                    maxLength={120}
+                    placeholder={activeTab === "Projects" ? "City, locality, project or builder" : placeholderTexts[placeholderIndex]}
                     className="w-full min-w-0 pl-0.5 pr-1.5 text-sm text-gray-800 bg-transparent outline-none border-none sm:text-[15px]"
                     value={searchQuery}
                     onChange={handleSearchChange}
-                    onFocus={() => setCityDropdownOpen(false)}
+                    onFocus={() => { setCityDropdownOpen(false); setPropertyTypeOpen(false); setBudgetOpen(false); setShowSuggestions(true); }}
+                    onKeyDown={onLocationKey}
                   />
+
+                  {searchQuery && (
+                    <button type="button" className="hs-clear" aria-label="Clear location" onClick={() => { setSearchQuery(""); setHighlight(-1); inputRef.current?.focus(); }}>
+                      <FaTimes size={12} />
+                    </button>
+                  )}
 
                   <button
                     type="button"
                     onClick={handleVoiceSearch}
                     title={isListening ? "Stop listening" : "Voice Search"}
+                    aria-label={isListening ? "Stop listening" : "Voice Search"}
+                    aria-pressed={isListening}
                     className={`voice-search-button ${isListening ? "listening" : ""}`}
                   >
                     <FaMicrophone size={14} />
@@ -8320,40 +8324,31 @@ const Search = () => {
 
               </div>
 
-              {/* Existing search-text suggestions (unchanged) */}
-              {showSuggestions && suggestions.length > 0 && (
-
-                <div
-                  ref={suggestionsListRef}
-                  className="hero-dd dd-anim dd-scrollbar"
-                  style={{ width: "100%", maxHeight: "280px" }}
-                  role="listbox"
-                >
-
+              {showSuggestions && (suggestions.length > 0 || typed || options.state === "error") && (
+                <div ref={suggestionsListRef} id="hs-suggestions" className="hero-dd dd-anim dd-scrollbar" style={{ width: "100%", maxHeight: "280px" }} role="listbox">
+                  {!typed && suggestions.length > 0 && <p className="hs-dd-title">Localities in this city</p>}
                   {suggestions.map((item, index) => (
-
                     <button
                       type="button"
-                      key={index}
+                      key={`${item.type}-${item.text}`}
+                      id={`hs-option-${index}`}
                       role="option"
-                      aria-selected={false}
-                      className="hero-dd-item"
-                      style={{ whiteSpace: "normal" }}
-                      onClick={() => {
-                        setSearchQuery(item.text);
-                        setShowSuggestions(false);
-                      }}
+                      aria-selected={highlight === index}
+                      className={`hero-dd-item hs-option ${highlight === index ? "is-selected" : ""}`}
+                      onMouseEnter={() => setHighlight(index)}
+                      onClick={() => pickSuggestion(item)}
                     >
-                      {item.text}
+                      <span data-no-translate="">{item.text}</span>
+                      <small>{{ city: "City", locality: "Locality", property: "Property", project: "Project", builder: "Builder" }[item.type]}</small>
                     </button>
-
                   ))}
-
-                  {/* NEW: scroll-down arrow — Location list only */}
-                  <ListScrollArrow listRef={suggestionsListRef} itemCount={suggestions.length} />
-
+                  {options.state === "error" && (
+                    <div className="hs-dd-note" role="alert"><span>Suggestions are unavailable. You can still search.</span> <button type="button" onClick={() => setOptionsTry((n) => n + 1)}>Retry</button></div>
+                  )}
+                  {options.state === "ok" && typed && !suggestions.length && (
+                    <div className="hs-dd-note">{options.query === searchQuery.trim() ? "No matching places. Press Search to look anyway." : "Searching…"}</div>
+                  )}
                 </div>
-
               )}
 
             </div>
@@ -8413,31 +8408,17 @@ const Search = () => {
                   customScroll
                 >
 
-                  {CITIES.map((city) => {
-                    // FIX: the first entry is a placeholder, not a real city.
-                    const isPlaceholder = city === CITIES[0];
-                    const isSelected = isPlaceholder
-                      ? !searchCity
-                      : searchCity === city;
-
-                    return (
-                      <button
-                        type="button"
-                        key={city}
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => {
-                          // FIX: choosing the placeholder clears the city so the
-                          // string "Select a City" is never sent as a filter.
-                          setSearchCity(isPlaceholder ? "" : city);
-                          setCityDropdownOpen(false);
-                        }}
-                        className={`hero-dd-item ${isSelected ? "is-selected" : ""}`}
-                      >
-                        {city}
-                      </button>
-                    );
-                  })}
+                  <button type="button" role="option" aria-selected={!searchCity} className={`hero-dd-item ${!searchCity ? "is-selected" : ""}`}
+                    onClick={() => { setSearchCity(""); setCityDropdownOpen(false); }}>All Cities</button>
+                  {options.cities.map((c) => (
+                    <button type="button" key={c.name} role="option" aria-selected={searchCity === c.name} className={`hero-dd-item hs-option ${searchCity === c.name ? "is-selected" : ""}`}
+                      onClick={() => { if (c.name !== searchCity) setSearchQuery(""); setSearchCity(c.name); setCityDropdownOpen(false); }}>
+                      <span data-no-translate="">{c.name}</span>{c.count > 0 && <small data-no-translate="">{c.count}</small>}
+                    </button>
+                  ))}
+                  {!options.cities.length && (
+                    <div className="hs-dd-note">{options.state === "error" ? <><span>Could not load cities.</span> <button type="button" onClick={() => setOptionsTry((n) => n + 1)}>Retry</button></> : options.state === "loading" ? "Loading…" : "No cities with listings yet."}</div>
+                  )}
 
                 </DropdownPortal>
 
@@ -8452,11 +8433,12 @@ const Search = () => {
 
             <div className="relative hero-field" ref={propertyTypeRef}>
 
-              <label className="search-field-label">Property Type</label>
+              <label className="search-field-label">{activeTab === "Projects" ? "Project Type" : "Property Type"}</label>
 
               <button
                 type="button"
-                aria-haspopup="listbox"
+                aria-haspopup="dialog"
+                aria-label={describeSelection(typeSel)}
                 aria-expanded={propertyTypeOpen}
                 onClick={() => {
                   setPropertyTypeOpen((open) => !open);
@@ -8468,8 +8450,8 @@ const Search = () => {
 
                 <FiHome className="shrink-0 text-[#D61F45] transition-transform duration-200 group-hover:scale-110" size={16} />
 
-                <span className="flex-1 min-w-0 text-sm sm:text-[15px] text-gray-800 truncate">
-                  {type || "Property Type"}
+                <span className="flex-1 min-w-0 text-sm sm:text-[15px] text-gray-800 truncate" title={describeSelection(typeSel)}>
+                  <PropertyTypeSummary value={typeSel} anyLabel={activeTab === "Projects" ? "All Projects" : "Any Property Type"} />
                 </span>
 
                 <FiChevronDown
@@ -8481,40 +8463,17 @@ const Search = () => {
 
               {propertyTypeOpen && (
 
-                <DropdownPortal anchorRef={propertyTypeRef} panelRef={propertyTypePanelRef} align="left">
-
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={type === ""}
-                    onClick={() => {
-                      setType("");
-                      setPropertyTypeOpen(false);
-                    }}
-                    className={`hero-dd-item ${type === "" ? "is-selected" : ""}`}
-                  >
-                    Any Property Type
-                  </button>
-
-                  {PROPERTY_TYPES.map((option) => (
-
-                    <button
-                      type="button"
-                      key={option}
-                      role="option"
-                      aria-selected={type === option}
-                      onClick={() => {
-                        setType(option);
-                        setPropertyTypeOpen(false);
-                      }}
-                      className={`hero-dd-item ${type === option ? "is-selected" : ""}`}
-                    >
-                      {option}
-                    </button>
-
-                  ))}
-
-                </DropdownPortal>
+                <PropertyTypePopover
+                  anchorRef={propertyTypeRef}
+                  panelRef={propertyTypePanelRef}
+                  tab={activeTab}
+                  value={typeSel}
+                  onApply={(value) => {
+                    setTypeSel(value);
+                    setPropertyTypeOpen(false);
+                  }}
+                  onClear={() => setTypeSel(EMPTY)}
+                />
 
               )}
 
@@ -8527,7 +8486,7 @@ const Search = () => {
 
             <div className="relative hero-field" ref={budgetRef}>
 
-              <label className="search-field-label">Budget</label>
+              <label className="search-field-label">{activeTab === "Rent" || activeTab === "PG" || (activeTab === "Commercial" && deal === "rent") ? "Budget / month" : "Budget"}</label>
 
               <button
                 type="button"
@@ -8545,7 +8504,7 @@ const Search = () => {
                 <FaRupeeSign className="shrink-0 text-[#D61F45] transition-transform duration-200 group-hover:scale-110" size={14} />
 
                 <span className="flex-1 min-w-0 text-sm sm:text-[15px] text-gray-800 truncate">
-                  {BUDGET_RANGES.find((range) => `${range.min}-${range.max}` === budget)?.label || "Any budget"}
+                  {budgetLabel(activeTab, deal, minPrice, maxPrice) || "Any budget"}
                 </span>
 
                 <FiChevronDown
@@ -8559,24 +8518,24 @@ const Search = () => {
 
                 <DropdownPortal anchorRef={budgetRef} panelRef={budgetPanelRef} align="left">
 
-                  {BUDGET_RANGES.map((range) => {
-                    const value = `${range.min}-${range.max}`;
+                  <p className="hs-dd-title">{budgetsFor(activeTab, deal).title}</p>
+                  {[{ label: "Any Budget", min: "", max: "" }, ...budgetsFor(activeTab, deal).ranges].map((r) => {
+                    const on = minPrice === r.min && maxPrice === r.max;
                     return (
-                      <button
-                        type="button"
-                        key={range.label}
-                        role="option"
-                        aria-selected={budget === value}
-                        onClick={() => {
-                          setBudget(value);
-                          setBudgetOpen(false);
-                        }}
-                        className={`hero-dd-item ${budget === value ? "is-selected" : ""}`}
-                      >
-                        {range.label}
+                      <button type="button" key={r.label} role="option" aria-selected={on} className={`hero-dd-item ${on ? "is-selected" : ""}`}
+                        onClick={() => { setMinPrice(r.min); setMaxPrice(r.max); setError(""); setBudgetOpen(false); }}>
+                        {r.label}
                       </button>
                     );
                   })}
+                  <div className="hs-custom">
+                    {[["Min ₹", minPrice, setMinPrice, "Minimum budget"], ["Max ₹", maxPrice, setMaxPrice, "Maximum budget"]].map(([hint, value, set, label]) => (
+                      <input key={label} inputMode="numeric" aria-label={label} placeholder={hint} value={value}
+                        onChange={(e) => { set(e.target.value.replace(/\D/g, "").slice(0, 12)); setError(""); }}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!budgetError(minPrice, maxPrice)) setBudgetOpen(false); runSearch(); } }} />
+                    ))}
+                  </div>
+                  {budgetError(minPrice, maxPrice) && <p className="hs-dd-error" role="alert">{budgetError(minPrice, maxPrice)}</p>}
 
                 </DropdownPortal>
 
@@ -8593,11 +8552,14 @@ const Search = () => {
 
               {/* UI: slate-900 -> brand red gradient, with a lift on hover */}
               <button
+                type="button"
                 className="hero-search-btn flex items-center justify-center w-full lg:w-auto gap-2 px-8 py-[14px] text-white rounded-2xl font-semibold shrink-0"
-                onClick={handleSearch}
+                onClick={() => runSearch()}
+                disabled={searching}
+                aria-busy={searching}
               >
-                <FiSearch size={18} />
-                <span>Search</span>
+                {searching ? <span className="hs-spin" aria-hidden="true" /> : <FiSearch size={18} />}
+                <span>{searching ? "Searching…" : "Search"}</span>
                 <FaArrowRight size={13} className="hero-search-arrow" />
               </button>
 
@@ -8614,7 +8576,7 @@ const Search = () => {
 
         {error && (
 
-          <div className="relative z-20 mt-3 text-center dd-anim">
+          <div className="relative z-20 mt-3 text-center dd-anim" role="alert">
             <span className="inline-block px-4 py-2 mt-4 text-sm text-center text-white rounded-lg bg-[#D61F45] shadow-lg">
               {error}
             </span>

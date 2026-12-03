@@ -25,6 +25,11 @@ cust_api_patterns = [
     path('get_offer_booking_info', GetOfferBookingInfoAPIView.as_view(), name='get_offer_booking_info'),   # RealEstateApp_Api/urls.py:210
 ]
 
+# Offers & Coupons (hand-added: registered in the monolith's urls.py from the same tables)
+from RealEstateApp_Api.promotions import ADMIN_ROUTES as OFFER_ADMIN_ROUTES, OFFER_PUBLIC_ROUTES  # noqa: E402
+cust_api_patterns += [path('admin_offers/' + route, view.as_view(), name='admin_offers_' + route.replace('/', '_')) for route, view in OFFER_ADMIN_ROUTES]
+cust_api_patterns += [path(route, view.as_view(), name=route) for route, view in OFFER_PUBLIC_ROUTES]
+
 urlpatterns = [
     path('health/live', health.live),
     path('health/ready', health.ready),

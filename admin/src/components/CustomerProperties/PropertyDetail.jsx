@@ -410,6 +410,7 @@ const PropertyDetail = () => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Token ${sessionStorage.getItem("token")}`,
           },
           body: JSON.stringify({
             property_id: propertyId,

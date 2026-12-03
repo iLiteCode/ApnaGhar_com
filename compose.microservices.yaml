@@ -93,9 +93,17 @@ services:
     environment:
       <<: *env
       SERVICE_NAME: auth-user
+      AUTH_EMAIL_HOST: ${AUTH_EMAIL_HOST:-}                     # SMTP for verification / password-reset e-mails (empty = e-mail not configured)
+      AUTH_EMAIL_PORT: ${AUTH_EMAIL_PORT:-587}
+      AUTH_EMAIL_USER: ${AUTH_EMAIL_USER:-}
+      AUTH_EMAIL_PASSWORD: ${AUTH_EMAIL_PASSWORD:-}
+      AUTH_EMAIL_USE_TLS: ${AUTH_EMAIL_USE_TLS:-true}
+      AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
       MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}                      # only a fallback; the admin-managed OTP config wins
       CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
       CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
+      USER_ADMIN_SENSITIVE_EDITORS: ${USER_ADMIN_SENSITIVE_EDITORS:-}      # superuser (default) | staff: who may change e-mail / mobile / role in Admin > Users
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # the shared backend settings read these at import time (same as the monolith)
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
     volumes:                                    # Api/firebase_helper.py loads this file at import (push on add_to_favorite); mounted read-only, never baked
@@ -191,6 +199,15 @@ services:
     environment:
       <<: *env
       SERVICE_NAME: offers
+      AUTH_EMAIL_HOST: ${AUTH_EMAIL_HOST:-}                     # offer e-mails use the same provider settings as authentication mail
+      AUTH_EMAIL_PORT: ${AUTH_EMAIL_PORT:-587}
+      AUTH_EMAIL_USER: ${AUTH_EMAIL_USER:-}
+      AUTH_EMAIL_PASSWORD: ${AUTH_EMAIL_PASSWORD:-}
+      AUTH_EMAIL_USE_TLS: ${AUTH_EMAIL_USE_TLS:-true}
+      AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}         # MUST equal the monolith's (admin-managed SMTP / SMS secrets)
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
       MEDIA_ROOT: /app/media
       OFFERS_CACHE_TTL_SECONDS: ${OFFERS_CACHE_TTL_SECONDS:-30}   # the Redis-cached public offers list (shared with the monolith through Redis)
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
@@ -213,6 +230,13 @@ services:
     environment:
       <<: *env
       SERVICE_NAME: billing
+      AUTH_EMAIL_HOST: ${AUTH_EMAIL_HOST:-}                     # subscription e-mails use the same provider settings as authentication mail
+      AUTH_EMAIL_PORT: ${AUTH_EMAIL_PORT:-587}
+      AUTH_EMAIL_USER: ${AUTH_EMAIL_USER:-}
+      AUTH_EMAIL_PASSWORD: ${AUTH_EMAIL_PASSWORD:-}
+      AUTH_EMAIL_USE_TLS: ${AUTH_EMAIL_USE_TLS:-true}
+      AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
       MEDIA_ROOT: /app/media                                   # plan images
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # fallback only; the admin-managed encrypted config wins (same DB + same encryption key as the monolith)
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
@@ -240,6 +264,15 @@ services:
     environment:
       <<: *env
       SERVICE_NAME: appointments
+      AUTH_EMAIL_HOST: ${AUTH_EMAIL_HOST:-}                     # virtual-tour e-mails use the same provider settings as authentication mail
+      AUTH_EMAIL_PORT: ${AUTH_EMAIL_PORT:-587}
+      AUTH_EMAIL_USER: ${AUTH_EMAIL_USER:-}
+      AUTH_EMAIL_PASSWORD: ${AUTH_EMAIL_PASSWORD:-}
+      AUTH_EMAIL_USE_TLS: ${AUTH_EMAIL_USE_TLS:-true}
+      AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}         # MUST equal the monolith's, to read the admin-managed SMTP / SMS secrets
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
       # Appointment notifications are in-app rows (appointment_notifications), written by this service itself. The virtual-tour routes send a push
       # notification (Firebase) exactly as the monolith does. Kafka events (AppointmentCreated ...) are added in Phase 13 through the outbox.
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # the shared backend settings read these at import time (same as the monolith)
@@ -258,8 +291,21 @@ services:
         cfg: ./docker/backend
         common: ./services/common
     image: apnaghar/leads:dev
-    environment: { <<: *env, SERVICE_NAME: leads }
+    environment:
+      <<: *env
+      SERVICE_NAME: leads
+      MEDIA_ROOT: /app/media
+      AUTH_EMAIL_HOST: ${AUTH_EMAIL_HOST:-}
+      AUTH_EMAIL_PORT: ${AUTH_EMAIL_PORT:-587}
+      AUTH_EMAIL_USER: ${AUTH_EMAIL_USER:-}
+      AUTH_EMAIL_PASSWORD: ${AUTH_EMAIL_PASSWORD:-}
+      AUTH_EMAIL_USE_TLS: ${AUTH_EMAIL_USE_TLS:-true}
+      AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
     volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media          # uploads of this module
       - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
 
   notification:                                 # PHASE 11: admin notification list/send (+ DRF router). Push = Firebase, same shared code as before
@@ -276,7 +322,18 @@ services:
     environment:
       <<: *env
       SERVICE_NAME: notification
+      MEDIA_ROOT: /app/media
+      AUTH_EMAIL_HOST: ${AUTH_EMAIL_HOST:-}
+      AUTH_EMAIL_PORT: ${AUTH_EMAIL_PORT:-587}
+      AUTH_EMAIL_USER: ${AUTH_EMAIL_USER:-}
+      AUTH_EMAIL_PASSWORD: ${AUTH_EMAIL_PASSWORD:-}
+      AUTH_EMAIL_USE_TLS: ${AUTH_EMAIL_USE_TLS:-true}
+      AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
     volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media          # uploads of this module
       - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
 
   notification-consumer:                        # PHASE 13: separate container: consumer lag/crash can never slow the HTTP side. Records delivery intents (no device is contacted)
@@ -350,15 +407,24 @@ services:
     environment:
       <<: *env
       SERVICE_NAME: admin-ops
+      MEDIA_ROOT: /app/media
       MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
       CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}        # MUST equal the monolith's
       CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
       CONFIG_EDITORS: ${CONFIG_EDITORS:-}
+      AUTH_EMAIL_HOST: ${AUTH_EMAIL_HOST:-}
+      AUTH_EMAIL_PORT: ${AUTH_EMAIL_PORT:-587}
+      AUTH_EMAIL_USER: ${AUTH_EMAIL_USER:-}
+      AUTH_EMAIL_PASSWORD: ${AUTH_EMAIL_PASSWORD:-}
+      AUTH_EMAIL_USE_TLS: ${AUTH_EMAIL_USE_TLS:-true}
+      AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       AI_OPENAI_API_BASE: ${AI_OPENAI_API_BASE:-}
       AI_ANTHROPIC_API_BASE: ${AI_ANTHROPIC_API_BASE:-}
     volumes:
+      - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media          # uploads of this module
       - ${FIREBASE_CREDENTIALS_FILE:-./ApnaGhar-Customer-Backend/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json}:/app/houzza-customer-app-firebase-adminsdk-aa5pa-e421ee356a.json:ro
 
   # ===================================== EVENT BACKBONE ====================================

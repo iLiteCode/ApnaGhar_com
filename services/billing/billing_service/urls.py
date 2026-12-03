@@ -44,6 +44,14 @@ cust_api_patterns = [
     path('razorpay_webhook', RazorpayWebhookAPIView.as_view(), name='razorpay_webhook'),   # RealEstateApp_Api/urls.py:242
 ]
 
+# Admin > Subscription Plan Management (hand-added: registered in the monolith's urls.py from the same ROUTES table)
+from RealEstateApp_Api.subscriptions import ROUTES as PLAN_ADMIN_ROUTES  # noqa: E402
+cust_api_patterns += [path('admin_plans/' + route, view.as_view(), name='admin_plans_' + route.replace('/', '_')) for route, view in PLAN_ADMIN_ROUTES]
+
+# Offers & Coupons (hand-added: registered in the monolith's urls.py from the same tables)
+from RealEstateApp_Api.promotions import CHECKOUT_ROUTES  # noqa: E402
+cust_api_patterns += [path(route, view.as_view(), name=route) for route, view in CHECKOUT_ROUTES]
+
 urlpatterns = [
     path('health/live', health.live),
     path('health/ready', health.ready),

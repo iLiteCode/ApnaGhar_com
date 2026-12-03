@@ -15,15 +15,14 @@ import LoginForm from "./components/Admin/LoginForm";
 import Profile from "./components/Admin/Profile";
 import ChangePasswordForm from "./components/Admin/ChangePasswordForm";
 import Settings from "./components/Admin/Settings";
-import GeneralSetting  from "./components/Admin/GeneralSetting";
 import RazorpaySettings from "./components/Admin/RazorpaySettings";
 import OtpSettings from "./components/Admin/OtpSettings";
+import EmailSettings from "./components/Admin/EmailSettings";
 import AiSettings from "./components/Admin/AiSettings";
 import Description from "./components/Admin/Description";
 import DynamicPricing from "./components/Admin/DynamicPricing";
 import TimeSlot from "./components/Admin/TimeSlot";
-import AllSchedules from "./components/Admin/AllSchedules";
-import MySchedules from "./components/Admin/MySchedules";
+import VirtualTourManagement from "./components/VirtualTours/VirtualTourManagement";
 
 // Legals
 import AboutUsForm from "./components/Legals/AboutUsForm";
@@ -34,6 +33,9 @@ import FaqForm from "./components/Legals/FaqForm";
 // Properties admin
 import Properties from "./components/AdminProperties/Properties";
 import Projects from "./components/AdminProperties/Projects";
+import AdminAccounts from "./components/Admin/AdminAccounts";
+import AuditLogs from "./components/Admin/AuditLogs";
+import { NavAccessProvider, RequireModule } from "./NavAccess";
 import AddProperty from "./components/AdminProperties/AddProperty";
 import AddProject from "./components/AdminProperties/AddProject";
 import UpdateProperty from "./components/AdminProperties/UpdateProperty";
@@ -54,21 +56,19 @@ import RecentProperties from "./components/CustomerProperties/RecentProperties";
 // Customers
 import CustomerList from "./components/Customers/CustomerList";
 import DeveloperList from "./components/Customers/DeveloperList";
-import Offers from "./components/Customers/Offers";
+import OffersManagement from "./components/Offers/OffersManagement";
 
 // Enquiries
 import InquiriesList from "./components/Enquiry/InquiriesList";
-import FeedbackList from "./components/Enquiry/FeedbackList";
+import FeedbackManagement from "./components/Feedback/FeedbackManagement";
+import GeneralSetting from "./components/General/GeneralSettings";
 
 // Notification for customers
-import NotificationForm from "./components/Notifications/NotificationForm";
-import NotificationList from "./components/Notifications/NotificationList";
+import NotificationManagement from "./components/NotificationCenter/NotificationManagement";
+import AppLaunchRegistrations from "./components/NotificationCenter/AppLaunchRegistrations";
 
 // Plans Purchase and History
-import PlansPurchase from "./components/PlansPurchase/PlansPurchase";
-import AddPlan from "./components/PlansPurchase/AddPlan";
-import UpdatePlan from "./components/PlansPurchase/UpdatePlan";
-import PlansPurchaseHistory from "./components/PlansPurchase/PlansPurchaseHistory"; 
+import SubscriptionManagement from "./components/Subscriptions/SubscriptionManagement";
 
 import RecentProjects from "./components/CustomerProperties/RecentProjects"
 
@@ -129,7 +129,7 @@ const ConditionalContent = () => {
 
   // For all other pages, show the sidebar and the content
   return (
-    <>
+    <NavAccessProvider>
       <Sidebar />
       <Routes>
         {/* Admin routes */}
@@ -140,6 +140,7 @@ const ConditionalContent = () => {
         <Route path="/admin-settings/general-setting" element={<GeneralSetting />} />
         <Route path="/admin-settings/razorpay-setting" element={<RazorpaySettings />} />
         <Route path="/admin-settings/otp-setting" element={<OtpSettings />} />
+        <Route path="/admin-settings/email-setting" element={<EmailSettings />} />
         <Route path="/admin-settings/ai-api-key-setting" element={<AiSettings />} />
         {/* <Route path="/admin-settings/descriptions" element={<Description />} /> */}
         <Route path="/admin-settings/dynamic-price" element={<DynamicPricing />} />
@@ -154,9 +155,9 @@ const ConditionalContent = () => {
         {/* Customer routes  */}
         <Route path="/customers" element={<CustomerList />} />
         <Route path="/developers" element={<DeveloperList />} />
-        <Route path="/offers" element={<Offers />} />
-        <Route path="/virtual-tour-all" element={<AllSchedules />} />
-        <Route path="/virtual-tour-my" element={<MySchedules />} />
+        <Route path="/offers" element={<OffersManagement />} />
+        <Route path="/virtual-tour-all" element={<VirtualTourManagement />} />
+        <Route path="/virtual-tour-my" element={<VirtualTourManagement />} />
 
         {/* Customer Properties */}
         <Route path="/recent-properties" element={<RecentProperties />} />
@@ -181,21 +182,25 @@ const ConditionalContent = () => {
         <Route path="/activities" element={<CustomerReviews />} />
 
         {/* Notifications */}
-        <Route path="/notification" element={<NotificationForm />} />
-        <Route path="/notificationsList" element={<NotificationList />} />
+        <Route path="/notification" element={<NotificationManagement />} />
+        <Route path="/notificationsList" element={<NotificationManagement />} />
+        <Route path="/app-launch-registrations" element={<AppLaunchRegistrations />} />
         {/* Enquiry */}
         <Route path="/inquiry" element={<InquiriesList />} />
-        <Route path="/feedbacks" element={<FeedbackList />} />
+        <Route path="/feedbacks" element={<FeedbackManagement />} />
 
         {/* Plans Purchase */}
-        <Route path="/plans-purchase" element={<PlansPurchase />} />
-        <Route path="/add-plan" element={<AddPlan />} />
-        <Route path="/update-plan/:plan_id" element={<UpdatePlan />} />
-        <Route path="/plans-purchase-history" element={<PlansPurchaseHistory />} />
+        <Route path="/plans-purchase" element={<SubscriptionManagement />} />
+        <Route path="/add-plan" element={<SubscriptionManagement />} />
+        <Route path="/update-plan/:plan_id" element={<SubscriptionManagement />} />
+        <Route path="/plans-purchase-history" element={<SubscriptionManagement />} />
 
+        {/* System management (superuser only: the pages are guarded here and their APIs refuse everyone else) */}
+        <Route path="/admin-accounts" element={<RequireModule module="admin_accounts"><AdminAccounts /></RequireModule>} />
+        <Route path="/audit-logs" element={<RequireModule module="audit_logs"><AuditLogs /></RequireModule>} />
       </Routes>
       {/* </div> */}
-    </>
+    </NavAccessProvider>
   );
 };
 

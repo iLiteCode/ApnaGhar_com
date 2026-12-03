@@ -896,7 +896,7 @@ connect_to_email: email,
         }
 
         try {
-            const res = await fetch(`${process.env.REACT_APP_API_BASE_URL}/cust_api/post_project`, {
+            const res = await fetch(`${process.env.REACT_APP_API_BASE_URL}/cust_api/post_project`, { headers: { Authorization: `Token ${sessionStorage.getItem("token")}` },
                 method: "POST",
                 body: apiFormData,
             });

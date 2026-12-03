@@ -1,7 +1,9 @@
 import React from "react";
 import "./App.css";
+import "./navfeatures/theme.css";
 import ReactDOM from "react-dom";
 import App from "./App";
+import "./auth/accountGuard";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 

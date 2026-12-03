@@ -1,0 +1,16 @@
+/* Devanagari typography for Marathi / Hindi. Only the page font stack changes (system Devanagari fonts such as
+   Noto Sans Devanagari / Nirmala UI / Mangal are used when present; the browser falls back per glyph otherwise).
+   Icon fonts are untouched because only <body> inherits this stack. */
+html[lang="mr"] body,
+html[lang="hi"] body {
+  font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", "Kohinoor Devanagari", "Lohit Devanagari", "Segoe UI", system-ui, sans-serif;
+}
+/* Devanagari glyphs need a little more vertical room than Latin text so matras are not clipped */
+html[lang="mr"] button, html[lang="hi"] button,
+html[lang="mr"] h1, html[lang="hi"] h1, html[lang="mr"] h2, html[lang="hi"] h2, html[lang="mr"] h3, html[lang="hi"] h3,
+html[lang="mr"] label, html[lang="hi"] label, html[lang="mr"] p, html[lang="hi"] p { line-height: 1.45; }
+html[lang="mr"] .ng-btn, html[lang="hi"] .ng-btn, html[lang="mr"] .ng-acc-item, html[lang="hi"] .ng-acc-item { line-height: 1.35; }
+/* long translated labels wrap instead of overflowing their card */
+html[lang="mr"] button, html[lang="hi"] button, html[lang="mr"] label, html[lang="hi"] label { overflow-wrap: anywhere; }
+html[lang="mr"] .whitespace-nowrap, html[lang="hi"] .whitespace-nowrap { white-space: normal; }
+html[lang="mr"] .ng-nav .whitespace-nowrap, html[lang="hi"] .ng-nav .whitespace-nowrap { white-space: nowrap; }

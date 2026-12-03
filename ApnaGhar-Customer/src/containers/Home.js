@@ -88,6 +88,8 @@ const Home = () => {
       const formData = new FormData();
       formData.append("page", 1);
       formData.append("page_size", 10);
+      formData.append("placement", "home");
+      if (userId) formData.append("viewer_id", userId);   // lets targeted offers reach eligible customers
 
       // if (userId) {
       //   formData.append("user_id", userId);

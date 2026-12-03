@@ -30,6 +30,7 @@ import logging
 import re
 import json
 import time
+from . import feedback_center, promotions, subscriptions, tour_admin
 from agora_token_builder import RtcTokenBuilder
 from rest_framework.pagination import PageNumberPagination
 from django.core.paginator import Paginator
@@ -204,7 +205,7 @@ class GenerateOTPAPIView(generics.CreateAPIView):
                     }
 
                     headers = {
-                        "authkey": os.getenv('MSG91_AUTH_KEY', '427891AeiEqBtzfX06777d272P1'),
+                        "authkey": os.getenv('MSG91_AUTH_KEY', ''),
                         "Content-Type": "application/json"
                     }
 
@@ -244,6 +245,9 @@ class GenerateLoginOTPAPIView(generics.CreateAPIView):
     serializer_class = UserSerializer
 
     def post(self, request, *args, **kwargs):
+        from .auth_settings import policy as _auth_policy
+        if not _auth_policy().get('mobile_otp_login_enabled'):
+            return Response({'status': 0, 'code': 'feature_disabled', 'message': 'Mobile OTP login is currently unavailable.'}, status=status.HTTP_403_FORBIDDEN)
         mobile_number = request.data.get('mobile_number')
         country_code = request.data.get('country_code')
 
@@ -279,7 +283,7 @@ class GenerateLoginOTPAPIView(generics.CreateAPIView):
                 }
 
                 headers = {
-                    "authkey": os.getenv('MSG91_AUTH_KEY', '427891AeiEqBtzfX06777d272P1'),
+                    "authkey": os.getenv('MSG91_AUTH_KEY', ''),
                     "Content-Type": "application/json"
                 }
 
@@ -310,7 +314,7 @@ class GenerateLoginOTPAPIView(generics.CreateAPIView):
         
         if contact:
             
-            if contact.status == 'Block':
+            if __import__('RealEstateApp_Api.account_guard', fromlist=['x']).is_blocked_now(contact):
                 return Response({
                     'status': 0,
                     'message': 'Mobile number is blocked.'
@@ -361,6 +365,12 @@ class VerifyOTPAPIView(generics.GenericAPIView):
         if _otp_ok:
 
             contact.status = 'Verified'
+            # Record which contact was proven. Registration method is only set once (never overwritten), and email stays unverified.
+            if not contact.registration_method:
+                contact.registration_method = 'mobile'
+                contact.email_verified = contact.email_verified or 0
+            contact.mobile_verified = 1
+            contact.mobile_verified_at = now()
             contact.save()
 
             return Response({
@@ -375,9 +385,147 @@ class VerifyOTPAPIView(generics.GenericAPIView):
             
             
             
+def sync_plans_after_login(user, contact, token):
+    """Plan expiry / pending-plan activation that runs on every successful login (shared by OTP and e-mail login)."""
+    if token:
+        contact.token = token
+        contact.save()
+
+    now = timezone.now().date()
+    active_plans = PlanPurchase.objects.filter(user_id=contact._id, plan_status='Active')
+
+    for active_plan in active_plans:
+        plan_expiry = active_plan.plan_expiry_date
+        if isinstance(plan_expiry, str):
+            plan_expiry = datetime.strptime(plan_expiry, '%Y-%m-%d').date()
+
+        expired = plan_expiry <= now
+        count_exhausted = False
+
+        try:
+            counts = Counts.objects.get(user_id=user._id)
+
+            if active_plan.category_type == 'Post Properties':
+                count_exhausted = int(counts.paid_post_count or 0) <= 0
+            elif active_plan.category_type == 'Contact Details':
+                count_exhausted = int(counts.paid_view_count or 0) <= 0
+            elif active_plan.category_type == 'Offers':
+                count_exhausted = int(counts.offer_count or 0) <= 0
+            elif active_plan.category_type == 'Featured Properties':
+                count_exhausted = int(counts.feature_count or 0) <= 0
+            elif active_plan.category_type == 'Upcoming Projects':
+                count_exhausted = int(counts.upcoming_project_count or 0) <= 0
+            elif active_plan.category_type == 'Top Developers':
+                count_exhausted = int(counts.mark_as_developer_count or 0) <= 0
+
+        except Counts.DoesNotExist:
+            count_exhausted = True
+
+        if expired or count_exhausted:
+            active_plan.plan_status = 'Expired'
+            active_plan.plan_expiry_date = now
+            active_plan.save()
+
+            pending_plan = PlanPurchase.objects.filter(
+                user_id=user._id,
+                category_type=active_plan.category_type,
+                plan_status='Pending'
+            ).order_by('plan_purchase_date').first()
+
+            if pending_plan:
+                pending_plan.plan_status = 'Active'
+                pending_plan.plan_start_date = now
+
+                validity, unit = subscriptions.validity_for(pending_plan._id)
+
+                if unit == "Days":
+                    expiry_date = now + timedelta(days=validity)
+                elif unit == "Month":
+                    expiry_date = now + relativedelta(months=validity)
+                elif unit == "Year":
+                    expiry_date = now + relativedelta(years=validity)
+                else:
+                    expiry_date = now
+
+                pending_plan.plan_expiry_date = expiry_date
+                pending_plan.save()
+
+                no_of_units = int(pending_plan.no_of_units)
+                try:
+                    if active_plan.category_type == 'Post Properties':
+                        counts.paid_post_count = no_of_units
+                    elif active_plan.category_type == 'Contact Details':
+                        counts.paid_view_count = no_of_units
+                    elif active_plan.category_type == 'Offers':
+                        counts.offer_count = no_of_units
+                    elif active_plan.category_type == 'Featured Properties':
+                        counts.feature_count = no_of_units
+                    elif active_plan.category_type == 'Upcoming Projects':
+                        counts.upcoming_project_count = no_of_units
+                    elif active_plan.category_type == 'Top Developers':
+                        counts.mark_as_developer_count = no_of_units
+                    counts.save()
+                    subscriptions.grant_extras(pending_plan._id)
+                except:
+                    pass
+
+    # No active plans but pending plan exists
+    if not active_plans.exists():
+        pending_plans = PlanPurchase.objects.filter(
+            user_id=user._id,
+            plan_status='Pending'
+        ).order_by('plan_purchase_date')
+
+        for pending_plan in pending_plans:
+            pending_category = pending_plan.category_type
+            now = timezone.now().date()
+            pending_plan.plan_status = 'Active'
+            pending_plan.plan_start_date = now
+
+            validity, unit = subscriptions.validity_for(pending_plan._id)
+
+            if unit == "Days":
+                expiry_date = now + timedelta(days=validity)
+            elif unit == "Month":
+                expiry_date = now + relativedelta(months=validity)
+            elif unit == "Year":
+                expiry_date = now + relativedelta(years=validity)
+            else:
+                expiry_date = now
+
+            pending_plan.plan_expiry_date = expiry_date
+            pending_plan.save()
+
+            no_of_units = int(pending_plan.no_of_units)
+            try:
+                counts = Counts.objects.get(user_id=user._id)
+
+                if pending_category == 'Post Properties':
+                    counts.paid_post_count = no_of_units
+                elif pending_category == 'Contact Details':
+                    counts.paid_view_count = no_of_units
+                elif pending_category == 'Offers':
+                    counts.offer_count = no_of_units
+                elif pending_category == 'Featured Properties':
+                    counts.feature_count = no_of_units
+                elif pending_category == 'Upcoming Projects':
+                    counts.upcoming_project_count = no_of_units
+                elif pending_category == 'Top Developers':
+                    counts.mark_as_developer_count = no_of_units
+
+                counts.save()
+                subscriptions.grant_extras(pending_plan._id)
+            except Counts.DoesNotExist:
+                continue
+
+
+
 class UserLoginAPIView(generics.GenericAPIView):
     serializer_class = VerifyOTPSerializer
     def post(self, request, *args, **kwargs):
+        from .auth_settings import policy as _auth_policy
+        if not _auth_policy().get('mobile_otp_login_enabled'):
+            return Response({'status': 0, 'code': 'feature_disabled', 'message': 'Mobile OTP login is currently unavailable.'}, status=status.HTTP_403_FORBIDDEN)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         token = request.data.get('token')  # Default to None if not provided
@@ -412,153 +560,14 @@ class UserLoginAPIView(generics.GenericAPIView):
             }, status=status.HTTP_400_BAD_REQUEST)
 
         # Check if the user's account is blocked
-        if contact.status == 'Block':  # Assuming 'Blocked' is the status indicating a blocked user
+        if __import__('RealEstateApp_Api.account_guard', fromlist=['x']).is_blocked_now(contact):  # Assuming 'Blocked' is the status indicating a blocked user
             return Response({
                 'status': 0,
                 'message': 'Your account is blocked by the admin. Please contact the admin for assistance.'
             }, status=status.HTTP_403_FORBIDDEN)
 
 
-        if token:
-            contact.token = token
-            contact.save()
-
-        now = timezone.now().date()
-        active_plans = PlanPurchase.objects.filter(user_id=contact._id, plan_status='Active')
-
-        for active_plan in active_plans:
-            plan_expiry = active_plan.plan_expiry_date
-            if isinstance(plan_expiry, str):
-                plan_expiry = datetime.strptime(plan_expiry, '%Y-%m-%d').date()
-
-            expired = plan_expiry <= now
-            count_exhausted = False
-
-            try:
-                counts = Counts.objects.get(user_id=user._id)
-
-                if active_plan.category_type == 'Post Properties':
-                    count_exhausted = int(counts.paid_post_count or 0) <= 0
-                elif active_plan.category_type == 'Contact Details':
-                    count_exhausted = int(counts.paid_view_count or 0) <= 0
-                elif active_plan.category_type == 'Offers':
-                    count_exhausted = int(counts.offer_count or 0) <= 0
-                elif active_plan.category_type == 'Featured Properties':
-                    count_exhausted = int(counts.feature_count or 0) <= 0
-                elif active_plan.category_type == 'Upcoming Projects':
-                    count_exhausted = int(counts.upcoming_project_count or 0) <= 0
-                elif active_plan.category_type == 'Top Developers':
-                    count_exhausted = int(counts.mark_as_developer_count or 0) <= 0
-
-            except Counts.DoesNotExist:
-                count_exhausted = True
-
-            if expired or count_exhausted:
-                active_plan.plan_status = 'Expired'
-                active_plan.plan_expiry_date = now
-                active_plan.save()
-
-                pending_plan = PlanPurchase.objects.filter(
-                    user_id=user._id,
-                    category_type=active_plan.category_type,
-                    plan_status='Pending'
-                ).order_by('plan_purchase_date').first()
-
-                if pending_plan:
-                    pending_plan.plan_status = 'Active'
-                    pending_plan.plan_start_date = now
-
-                    try:
-                        subscription_plan = SubscriptionPlan.objects.get(_id=ObjectId(pending_plan.plan_auto_id))
-                        validity = int(subscription_plan.validity)
-                        unit = subscription_plan.validity_unit
-                    except SubscriptionPlan.DoesNotExist:
-                        validity = 0
-                        unit = 'Days'
-
-                    if unit == "Days":
-                        expiry_date = now + timedelta(days=validity)
-                    elif unit == "Month":
-                        expiry_date = now + relativedelta(months=validity)
-                    elif unit == "Year":
-                        expiry_date = now + relativedelta(years=validity)
-                    else:
-                        expiry_date = now
-
-                    pending_plan.plan_expiry_date = expiry_date
-                    pending_plan.save()
-
-                    no_of_units = int(pending_plan.no_of_units)
-                    try:
-                        if active_plan.category_type == 'Post Properties':
-                            counts.paid_post_count = no_of_units
-                        elif active_plan.category_type == 'Contact Details':
-                            counts.paid_view_count = no_of_units
-                        elif active_plan.category_type == 'Offers':
-                            counts.offer_count = no_of_units
-                        elif active_plan.category_type == 'Featured Properties':
-                            counts.feature_count = no_of_units
-                        elif active_plan.category_type == 'Upcoming Projects':
-                            counts.upcoming_project_count = no_of_units
-                        elif active_plan.category_type == 'Top Developers':
-                            counts.mark_as_developer_count = no_of_units
-                        counts.save()
-                    except:
-                        pass
-
-        # No active plans but pending plan exists
-        if not active_plans.exists():
-            pending_plans = PlanPurchase.objects.filter(
-                user_id=user._id,
-                plan_status='Pending'
-            ).order_by('plan_purchase_date')
-
-            for pending_plan in pending_plans:
-                pending_category = pending_plan.category_type
-                now = timezone.now().date()
-                pending_plan.plan_status = 'Active'
-                pending_plan.plan_start_date = now
-
-                try:
-                    subscription_plan = SubscriptionPlan.objects.get(_id=ObjectId(pending_plan.plan_auto_id))
-                    validity = int(subscription_plan.validity)
-                    unit = subscription_plan.validity_unit
-                except SubscriptionPlan.DoesNotExist:
-                    validity = 0
-                    unit = 'Days'
-
-                if unit == "Days":
-                    expiry_date = now + timedelta(days=validity)
-                elif unit == "Month":
-                    expiry_date = now + relativedelta(months=validity)
-                elif unit == "Year":
-                    expiry_date = now + relativedelta(years=validity)
-                else:
-                    expiry_date = now
-
-                pending_plan.plan_expiry_date = expiry_date
-                pending_plan.save()
-
-                no_of_units = int(pending_plan.no_of_units)
-                try:
-                    counts = Counts.objects.get(user_id=user._id)
-
-                    if pending_category == 'Post Properties':
-                        counts.paid_post_count = no_of_units
-                    elif pending_category == 'Contact Details':
-                        counts.paid_view_count = no_of_units
-                    elif pending_category == 'Offers':
-                        counts.offer_count = no_of_units
-                    elif pending_category == 'Featured Properties':
-                        counts.feature_count = no_of_units
-                    elif pending_category == 'Upcoming Projects':
-                        counts.upcoming_project_count = no_of_units
-                    elif pending_category == 'Top Developers':
-                        counts.mark_as_developer_count = no_of_units
-
-                    counts.save()
-                except Counts.DoesNotExist:
-                    continue
+        sync_plans_after_login(user, contact, token)
 
         user_data = UserSerializer(user).data 
 
@@ -644,7 +653,7 @@ class GetProfileAPIView(APIView):
 
             
             
-            virtual_tour_count = VirtualTour.objects.filter(property_owner_id=user_id).count()
+            virtual_tour_count = VirtualTour.objects.filter(property_owner_id=user_id, deleted_at__isnull=True).count()
 
             return Response({
                 "status": 1,
@@ -732,6 +741,7 @@ class EditProfileAPIView(generics.GenericAPIView):
         connect_to_name=user.full_name,
         connect_to_email=user.email
         )
+        _rc.bump('catalog')  # queryset.update() fires no model signal
 
         print("=" * 50)
         print("USER ID:", str(user._id))
@@ -799,6 +809,8 @@ class RestoreProfileAPIView(generics.GenericAPIView):
                 'message': 'User not found or not soft-deleted.'
             }, status=status.HTTP_404_NOT_FOUND)
 
+        if getattr(user, 'deleted_by', None):        # deleted by an administrator: only an administrator may restore it
+            return Response({'status': 0, 'message': 'This account was removed by the administrator. Please contact support.'}, status=status.HTTP_403_FORBIDDEN)
         # Restore user by removing deleted_at
         user.deleted_at = None
         user.save()
@@ -846,6 +858,12 @@ class PostPropertyView(generics.CreateAPIView):
         
         if serializer.is_valid():
             postproperty = serializer.save()
+            try:        # Admin > Property Settings > 'Property Approval Required' (default off = previous behaviour)
+                _pm = __import__('RealEstateApp_Api.property_admin', fromlist=['x'])
+                if _pm.get_settings()['require_approval'] and (postproperty.posted_by_admin or 'No') != 'Yes':
+                    Property.objects.filter(_id=postproperty._id).update(admin_approval='Review')
+            except Exception:
+                pass
 
             user = User.objects.get(_id=ObjectId(user_id),deleted_at__isnull=True)
             # Create an entry in the Activity model
@@ -886,15 +904,14 @@ class PostPropertyView(generics.CreateAPIView):
                         # If no free posts left, reduce from paid_post_count
                         count_obj.paid_post_count = max(count_obj.paid_post_count - 1, 0)
 
-                    check_and_expire_plan_if_needed(user_id, 'Post Properties')
-
-                    # Reduce feature count if marked as featured
-                    if request.data.get('mark_as_featured') == 'Yes':
+                    featured = request.data.get('mark_as_featured') == 'Yes'
+                    if featured:        # Reduce feature count if marked as featured
                         count_obj.feature_count = max(count_obj.feature_count - 1, 0)
-
-                        check_and_expire_plan_if_needed(user_id, 'Featured Properties')
-
                     count_obj.save()
+
+                    check_and_expire_plan_if_needed(user_id, 'Post Properties')
+                    if featured:
+                        check_and_expire_plan_if_needed(user_id, 'Featured Properties')
 
             except Counts.DoesNotExist:
                 # No count object, skip updates
@@ -1506,6 +1523,10 @@ class GetPropertyDetailsView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
+        # Rejected / blocked / unpublished / held-for-review properties are not public (their owner still sees them).
+        if (property_instance.admin_approval or '') not in ('Approved', 'Pending') and str(property_instance.user_id) != str(user_id or ''):
+            return Response({"status": 0, "error": "Property not found"}, status=status.HTTP_404_NOT_FOUND)
+
         # Property details
         serializer = PropertyDetailsSerializer(
             property_instance,
@@ -1565,7 +1586,8 @@ class GetPropertyDetailsView(APIView):
         # -----------------------------
         tour_schedule = VirtualTour.objects.filter(
             user_id=user_id,
-            property_id=property_object_id
+            property_id=property_object_id,
+            deleted_at__isnull=True
         ).order_by("-_id")
 
         tour_schedule_data = VirtualTourSerializer(
@@ -1663,7 +1685,7 @@ class GetFavoritePropertiesView(APIView):
             
             # Fetch all properties based on the extracted property IDs
             property_ids = [ObjectId(fav['property_id']) for fav in favorite_properties]
-            fav_properties = Property.objects.filter(_id__in=property_ids,deleted_at__isnull=True)
+            fav_properties = Property.objects.filter(_id__in=property_ids,deleted_at__isnull=True,admin_approval__in=['Approved','Pending'])
 
             # Apply pagination
             paginator = Paginator(fav_properties, page_size)
@@ -1888,6 +1910,7 @@ class DeletePropertyView(APIView):
         Offer.objects.filter(property_id=property_id).update(
             deleted_at=now().astimezone(kolkata_tz)
         )
+        _rc.bump('catalog')  # queryset.update() fires no model signal
 
 
         return Response({"status": 1, "detail": "Property deleted successfully"}, status=status.HTTP_200_OK)
@@ -2071,7 +2094,7 @@ class UserRecentSearchPropertyAPIView(APIView):
                 }, status=status.HTTP_404_NOT_FOUND)
             
             # Fetch properties based on recent search property IDs
-            rsproperties = Property.objects.filter(_id__in=[ObjectId(prop_id) for prop_id in recentsearch_properties],deleted_at__isnull=True)
+            rsproperties = Property.objects.filter(_id__in=[ObjectId(prop_id) for prop_id in recentsearch_properties],deleted_at__isnull=True,admin_approval__in=['Approved','Pending'])
 
             adjusted_properties = []
 
@@ -2779,7 +2802,7 @@ class FilterPropertyView(APIView):
                 if sharing_type:
                     sharing_value = sharing_type.strip().lower().replace("-", " ").replace("_", " ")
 
-                    if sharing_value == "private room":
+                    if sharing_value in ("private room", "private rooms"):
                         queryset = queryset.filter(no_of_peoples="1")
 
                     elif sharing_value == "2 per room":
@@ -2807,8 +2830,13 @@ class FilterPropertyView(APIView):
                             | Q(near_landmark__icontains=part)
                         )
 
-                if sharing_type:
+                if sharing_type and sharing_type.strip().lower().replace("-", " ").replace("_", " ") not in ("private room", "private rooms", "2 per room", "more than 2 per room"):
                     queryset = queryset.filter(no_of_peoples__icontains=sharing_type)
+
+                # homepage PG search: people per room, e.g. "1,2" (single, double, triple)
+                occupancy = [o.strip() for o in str(request.data.get('occupancy') or '').split(',') if o.strip()]
+                if occupancy:
+                    queryset = queryset.filter(no_of_peoples__in=occupancy)
                 
                         
                 if facing:
@@ -2884,6 +2912,25 @@ class FilterPropertyView(APIView):
                     "Flat/Apartment": ["Apartment", "Flat/Apartment"],
                     "Home/Villa": ["Independent House/Villa"],
                 }
+
+                # Homepage "Property Type + BHK" selection: {"types": [...keys], "bhk": [...keys]} (see property_type_filters.py).
+                # AND with every other filter; types are OR-ed; BHK only constrains dwelling types.
+                type_filter_raw = request.data.get('type_filter')
+                if type_filter_raw:
+                    from .property_type_filters import build_q, TypeFilterError
+                    try:
+                        tf = json.loads(type_filter_raw) if isinstance(type_filter_raw, str) else dict(type_filter_raw)
+                        if not isinstance(tf, dict):
+                            raise ValueError
+                    except (TypeError, ValueError):
+                        return Response({"status": 0, "code": "invalid_type_filter", "message": "type_filter must be a JSON object."},
+                                        status=status.HTTP_400_BAD_REQUEST)
+                    try:
+                        tf_q = build_q(tf.get('types'), tf.get('bhk'))
+                    except TypeFilterError as tfe:
+                        return Response({"status": 0, "code": tfe.code, "message": tfe.message}, status=status.HTTP_400_BAD_REQUEST)
+                    if tf_q is not None:
+                        queryset = queryset.filter(tf_q)
 
                 if property_type:
                     property_types = [ptype.strip() for ptype in property_type.split(',')]
@@ -3185,10 +3232,13 @@ class FilterPropertyView(APIView):
                             {"status": 0, "message": "min_price and max_price must be numbers."},
                             status=status.HTTP_400_BAD_REQUEST,
                         )
+                    if min_price and max_price and float(min_price) > float(max_price):
+                        return Response({"status": 0, "message": "The minimum budget cannot be more than the maximum budget."},
+                                        status=status.HTTP_400_BAD_REQUEST)
 
                     def _is_rent_type(cat):
                         cat = str(cat or "").strip().lower()
-                        return cat == "rent" or "pg" in cat or "co-living" in cat or "coliving" in cat
+                        return cat == "rent" or "lease" in cat or "pg" in cat or "co-living" in cat or "coliving" in cat
 
                     # A budget is a monthly-rent range only when every selected category is rent-type.
                     # Otherwise (sale, or no category chosen) it is a sale-price range and monthly
@@ -3309,9 +3359,13 @@ class AddOfferAPIView(APIView):
                     "status": 0,
                     "msg": "Offer already created on this property"
                 }, status=status.HTTP_200_OK)
-            serializer = OfferPropertySerializer(data=request.data)
+            if not promotions.get_settings()['offers_enabled']:
+                return Response({"status": 0, "msg": "Offers are currently unavailable."}, status=status.HTTP_200_OK)
+            data = {k: request.data.get(k) for k in ('user_id', 'property_id', 'offer_name', 'offer_description', 'offer_img') if request.data.get(k) is not None}
+            serializer = OfferPropertySerializer(data=data)         # approval fields are never taken from the request
             if serializer.is_valid():
-                serializer.save()
+                created_offer = serializer.save()
+                promotions.owner_offer_defaults(created_offer._id)
 
                 try:
                     count_obj = Counts.objects.get(user_id=str(user_id))
@@ -3377,19 +3431,19 @@ class GetOfferAPIView(APIView):
             # Base query
             query = Q(deleted_at__isnull=True)
 
-            # Add user filter if present
-            if user_id:
+            extras = {}
+            if user_id:                     # the owner's own offers, whatever their state
                 query &= Q(user_id=user_id)
-            else:
-                query &= Q(status='Approved')
+                if search:
+                    query &= Q(offer_name__icontains=search) | Q(offer_description__icontains=search)
+                offer_searches = list(Offer.objects.filter(query).order_by('-_id'))
+            else:                           # what this visitor may see: approved, live, targeted; featured first
+                docs = promotions.public_offers(request.data.get('viewer_id'), search, request.data.get('placement'))
+                found = {o._id: o for o in Offer.objects.filter(_id__in=[d['_id'] for d in docs])} if docs else {}
+                offer_searches = [found[d['_id']] for d in docs if d['_id'] in found]
+                extras = {str(d['_id']): promotions.public_extras(d) for d in docs}
 
-            # Add search filter if present
-            if search:
-                query &= Q(offer_name__icontains=search) | Q(offer_description__icontains=search)
-
-            offer_searches = Offer.objects.filter(query).order_by('-_id')
-
-            if not offer_searches.exists():
+            if not offer_searches:
                 return Response({
                     "status": 0,
                     "msg": "No data found",
@@ -3418,6 +3472,7 @@ class GetOfferAPIView(APIView):
 
             # Add property data with view and lead counts
             for offer in serialized_offers:
+                offer.update(extras.get(str(offer.get('_id')), {}))
                 property_id = offer.get('property_id')
                 if property_id and property_id in property_map:
                     property_serializer = PropertySerializer(property_map[property_id])
@@ -3530,7 +3585,8 @@ class UpdateOfferAPIView(APIView):
                 os.remove(old_image_path)
 
         # Update the offer with the provided data
-        serializer = OfferPropertySerializer(offer_instance, data=request.data, partial=True)  # Partial update
+        data = {k: request.data.get(k) for k in ('offer_name', 'offer_description', 'offer_img') if request.data.get(k) is not None}
+        serializer = OfferPropertySerializer(offer_instance, data=data, partial=True)  # owners cannot change approval fields
 
         if serializer.is_valid():
             serializer.save(updated_at=now())  # Update `updated_at` timestamp
@@ -3956,162 +4012,35 @@ class GetProjectEnquiryAPIView(APIView):
         
 #feebback..........................................................................
 class AddFeedbackAPIView(APIView):
+    """Website feedback. Validation, spam protection, attachments and alerts live in feedback_center."""
     def post(self, request):
         try:
-            serializer = FeedbackSerializer(data=request.data)
-            if serializer.is_valid():
-                feedback = serializer.save()
-
-                Activity.objects.create(
-                    activity_id=feedback._id,  # Assuming the enquiry model has 'id' as primary key
-                    type='Feedback',
-                    sentance='Feedback Posted by',
-                    user_id='',
-                    username='',
-                    user_profile='',
-                )
-
-                return Response({
-                    "status": 1,
-                    "msg": "added successfully",
-                    "data": serializer.data
-                }, status=status.HTTP_201_CREATED)
-            return Response({
-                "status": 0,
-                "msg": "Failed to add data",
-                "errors": serializer.errors
-            }, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            return Response({
-                "status": 0,
-                "msg": f"An error occurred: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            fid = feedback_center.submit(request)
+            return Response({"status": 1, "msg": "added successfully", "data": FeedbackSerializer(Feedback.objects.get(_id=fid)).data}, status=status.HTTP_201_CREATED)
+        except subscriptions.Refused as e:
+            return Response({"status": 0, "msg": e.message, "code": e.code, "errors": e.errors or {}}, status=e.status)
+        except Exception:
+            logger.exception("feedback submission failed")
+            return Response({"status": 0, "msg": "Your feedback could not be saved. Please try again."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 #plan purchase
 class PlanPurchaseAPIView(APIView):
-     def post(self, request):
+    """Activates a subscription only for a server-created, signature-verified payment of that plan (or a free plan). Idempotent."""
+    def post(self, request):
         user_id = request.data.get('user_id')
         plan_auto_id = request.data.get('plan_auto_id')
-
         try:
-            # Fetch subscription plan details
-            subscription_plan = SubscriptionPlan.objects.get(_id=ObjectId(plan_auto_id))
-            validity = int(subscription_plan.validity)
-            unit = subscription_plan.validity_unit  # "Days", "Month", or "Year"
-            category_type = subscription_plan.category_type
-            no_of_units = int(subscription_plan.no_of_units)
-
-            now = timezone.now()
-            now_str = now.strftime('%Y-%m-%d')
-            plan_purchase_date = now    
-
-
-
-            # Check for active or pending plans that are not expired
-            valid_future_plans = PlanPurchase.objects.filter(
-                user_id=user_id,
-                category_type=category_type,
-                plan_status__in=["Active", "Pending"],
-                plan_expiry_date__gte=now.date()
-            ).order_by('-plan_expiry_date')
-
-            if valid_future_plans:
-                # There's an ongoing or scheduled plan → schedule this one after
-                plan_start_date = valid_future_plans.first().plan_expiry_date
-                plan_status = 'Pending'
-            else:
-                # No valid future plan → start now
-                plan_start_date = now_str
-                plan_status = 'Active'
-
-            # Ensure start date isn't before actual purchase
-            plan_start_date_obj = timezone.make_aware(datetime.strptime(plan_start_date, '%Y-%m-%d'))
-            if plan_start_date_obj < plan_purchase_date:
-                plan_start_date_obj = plan_purchase_date
-                plan_start_date = plan_start_date_obj.strftime('%Y-%m-%d')
-
-            # Calculate plan expiry date
-            if unit == "Days":
-                expiry_date = plan_start_date_obj + timedelta(days=validity)
-            elif unit == "Month":
-                expiry_date = plan_start_date_obj + relativedelta(months=validity)
-            elif unit == "Year":
-                expiry_date = plan_start_date_obj + relativedelta(years=validity)
-            else:
-                return Response({"status": 0, "msg": "Invalid validity unit"}, status=status.HTTP_400_BAD_REQUEST)
-
-            # Prepare and save data
-            request_data = request.data.copy()
-            request_data['plan_purchase_date'] = now_str
-            request_data['plan_start_date'] = plan_start_date
-            request_data['plan_expiry_date'] = expiry_date.strftime('%Y-%m-%d')
-            request_data['plan_status'] = plan_status
-            request_data['category_type'] = category_type
-
-            serializer = PlanPurchaseSerializer(data=request_data)
-            if serializer.is_valid():
-                planpurchase = serializer.save() 
-
-
-                # If plan is active immediately, update counts
-                if plan_status == 'Active':
-                    try:
-                        count_obj = Counts.objects.get(user_id=user_id)
-
-                        if category_type == 'Post Properties':
-                            count_obj.paid_post_count = no_of_units
-                        elif category_type == 'Contact Details':
-                            count_obj.paid_view_count = no_of_units
-                        elif category_type == 'Offers':
-                            count_obj.offer_count = no_of_units
-                        elif category_type == 'Featured Properties':
-                            count_obj.feature_count = no_of_units
-                        elif category_type == 'Upcoming Projects': 
-                            count_obj.upcoming_project_count = no_of_units
-                        elif category_type == 'Top Developers':
-                            count_obj.mark_as_developer_count = no_of_units
-                        
-
-                        count_obj.save()
-                    except Counts.DoesNotExist:
-                        # You can optionally create a new Counts object if needed
-                        pass
-
-                # Create activity log
-                user = User.objects.get(_id=ObjectId(user_id), deleted_at__isnull=True)
-                Activity.objects.create(
-                    activity_id=planpurchase._id,
-                    type='PurchasePlan',
-                    sentance='Plan Purchased by',
-                    user_id=user._id,
-                    username=user.full_name,
-                    user_profile=user.profile_image,
-                )
-
-                return Response({
-                    "status": 1,
-                    "msg": "Added successfully",
-                    "data": serializer.data
-                }, status=status.HTTP_201_CREATED)
-
-            return Response({
-                "status": 0,
-                "msg": "Failed to add data",
-                "errors": serializer.errors
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        except SubscriptionPlan.DoesNotExist:
-            return Response({
-                "status": 0,
-                "msg": "Invalid Subscription Plan"
-            }, status=status.HTTP_400_BAD_REQUEST)
-
+            if not User.objects.filter(_id=ObjectId(str(user_id)), deleted_at__isnull=True):
+                return Response({"status": 0, "msg": "Please log in again to purchase a plan."}, status=status.HTTP_400_BAD_REQUEST)
+            doc = subscriptions.purchase(user_id, plan_auto_id, request.data.get('transaction_id'))
+            data = PlanPurchaseSerializer(PlanPurchase.objects.get(_id=doc['_id'])).data
+            return Response({"status": 1, "msg": "Added successfully", "data": data}, status=status.HTTP_201_CREATED)
+        except subscriptions.Refused as e:
+            return Response({"status": 0, "msg": e.message, "message": e.message, "code": e.code}, status=e.status)
         except Exception as e:
-            return Response({
-                "status": 0,
-                "msg": f"An error occurred: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            logger.exception("plan purchase failed")
+            return Response({"status": 0, "msg": "The subscription could not be recorded. Please contact support."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class GetPlanPurchasedHistoryAPIView(APIView):
@@ -4130,26 +4059,16 @@ class GetPlanPurchasedHistoryAPIView(APIView):
                     plan.plan_status = "Expired"
                     plan.save()
 
-                # Fetch the related subscription plan
-                try:
-                    subscription = SubscriptionPlan.objects.get(_id=ObjectId(plan.plan_auto_id))
-                    plan_price = subscription.plan_price
-                    final_price = subscription.final_price
-                    validity = subscription.validity
-                    validity_unit = subscription.validity_unit
-                    offer_percentage = subscription.offer_percentage
-                    features = subscription.features
-                    description = subscription.description
-                    plan_image = "/media/" + str(subscription.plan_image) 
-                except SubscriptionPlan.DoesNotExist:
-                    plan_price = ''
-                    final_price = ''
-                    validity = ''
-                    offer_percentage = ''
-                    features = ''
-                    description = ''
-                    validity_unit = ''
-                    plan_image = ''
+                # The terms the customer agreed to (snapshot); rows older than snapshots show the plan as it is
+                terms = subscriptions.terms_of(subscriptions._db().purchase_plan_orders.find_one({'_id': plan._id}) or {'plan_auto_id': plan.plan_auto_id})
+                plan_price = terms.get('plan_price') or ''
+                final_price = terms.get('final_price') or ''
+                validity = terms.get('validity') or ''
+                validity_unit = terms.get('validity_unit') or ''
+                offer_percentage = terms.get('offer_percentage') or ''
+                features = terms.get('features') or ''
+                description = terms.get('description') or ''
+                plan_image = "/media/" + str(terms.get('plan_image')) if terms.get('plan_image') else ''
 
                 plan_data = {
                     "id": str(plan._id),
@@ -4188,26 +4107,20 @@ class GetPlanPurchasedHistoryAPIView(APIView):
 class GetSubscriptionPlanAPIView(APIView):
     def get(self, request):
         try:
-            plans = SubscriptionPlan.objects.filter(status='Active').order_by('-_id')
-            serializer = PlansSerializer(plans, many=True)
+            plans = subscriptions.public_plans()      # active, not archived, honouring Admin > Subscription Settings
             if plans:
-                return Response({"status": 1, "message": "fetched successfully", "data": serializer.data }, status=status.HTTP_200_OK)
-
-            else:
-                return Response({
-                   "status": 0,
-                   "msg": "No data found",
-                }, status=status.HTTP_204_NO_CONTENT)
-        except Exception as e:
-            return Response({
-                "status": 0,
-                "msg": f"An error occurred: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                return Response({"status": 1, "message": "fetched successfully", "data": plans}, status=status.HTTP_200_OK)
+            return Response({"status": 0, "msg": "No data found"}, status=status.HTTP_204_NO_CONTENT)
+        except Exception:
+            logger.exception("plan list failed")
+            return Response({"status": 0, "msg": "Plans are temporarily unavailable."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class UpdatePlanStatusAPIView(APIView):
 
     def post(self, request):
+        if not subscriptions.is_admin_request(request, need_manage=True):
+            return Response({"status": 0, "msg": "Admin permission is required."}, status=status.HTTP_401_UNAUTHORIZED)
         _id = request.data.get('plan_purchased_auto_id')
         plan_status = request.data.get('plan_status')
 
@@ -4233,40 +4146,15 @@ class CreateRazorpayOrderAPIView(APIView):
             return Response({"status": 0, "msg": "user_id and plan_auto_id required"}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            subscription_plan = SubscriptionPlan.objects.get(_id=ObjectId(plan_auto_id))
-            
-            # Convert string price to float safely
-            final_price = float(subscription_plan.final_price)
-            amount = int(final_price * 100)  # Razorpay amount in paise
-
-            # Active credentials come from the Admin panel (encrypted, shared by every instance); with nothing
-            # configured there they are the server settings, exactly as before.
-            try:
-                rzp = get_razorpay_config()
-            except ConfigError:
-                return Response({"status": 0, "msg": "Payment gateway configuration is unavailable"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-            if not rzp["enabled"] or not rzp["key_id"] or not rzp["key_secret"]:
-                return Response({"status": 0, "msg": "Online payments are currently disabled"}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-
-            client = razorpay.Client(auth=(rzp["key_id"], rzp["key_secret"]))
-            data = {
-                "amount": amount,
-                "currency": rzp["currency"],
-                "payment_capture": 1
-            }
-            order = client.order.create(data=data)
-
-            return Response({
-                "status": 1,
-                "msg": "Razorpay order created",
-                "order": order,
-                "key_id": rzp["key_id"]
-            }, status=status.HTTP_200_OK)
-
-        except ValueError:
-            return Response({"status": 0, "msg": "Invalid plan price"}, status=status.HTTP_400_BAD_REQUEST)
-        except SubscriptionPlan.DoesNotExist:
-            return Response({"status": 0, "msg": "Invalid plan"}, status=status.HTTP_400_BAD_REQUEST)
+            # amount, availability and credentials are all decided on the server (see subscriptions.create_order)
+            created = subscriptions.create_order(user_id, plan_auto_id, request.data.get("coupon_code") or '')
+            created.pop('quote', None)
+            return Response({"status": 1, "msg": "Razorpay order created", **created}, status=status.HTTP_200_OK)
+        except subscriptions.Refused as e:
+            return Response({"status": 0, "msg": e.message, "code": e.code}, status=e.status)
+        except Exception:
+            logger.exception("razorpay order failed")
+            return Response({"status": 0, "msg": "The payment could not be started."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class VerifyPaymentAPIView(APIView):
     def post(self, request):
@@ -4283,7 +4171,8 @@ class VerifyPaymentAPIView(APIView):
             if verify_payment_signature(razorpay_order_id, razorpay_payment_id, razorpay_signature) is None:
                 raise razorpay.errors.SignatureVerificationError("Signature verification failed")
 
-            # ✅ Verified successfully
+            # ✅ Verified successfully: activate the subscription for the order we created (once, even if repeated)
+            subscriptions.confirm_payment(str(razorpay_order_id), str(razorpay_payment_id))
             return Response({
                 "status": 1,
                 "msg": "Payment verified successfully",
@@ -4294,6 +4183,8 @@ class VerifyPaymentAPIView(APIView):
 
         except razorpay.errors.SignatureVerificationError:
             return Response({"status": 0, "msg": "Payment verification failed"}, status=status.HTTP_400_BAD_REQUEST)
+        except subscriptions.Refused as e:
+            return Response({"status": 0, "msg": e.message}, status=e.status)
         except Exception as e:
             return Response({"status": 0, "msg": f"Error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -4376,7 +4267,7 @@ class GetViewPropertyAPIView(APIView):
                 }, status=status.HTTP_404_NOT_FOUND)
             
             # Fetch all properties based on recent search property IDs
-            vproperties = Property.objects.filter(_id__in=[ObjectId(prop_id) for prop_id in viewproperty],deleted_at__isnull=True)
+            vproperties = Property.objects.filter(_id__in=[ObjectId(prop_id) for prop_id in viewproperty],deleted_at__isnull=True,admin_approval__in=['Approved','Pending'])
             
             adjusted_properties = []
 
@@ -4426,6 +4317,7 @@ class GetFeaturedPropertyAPIView(APIView):
             # If user_id is not defined or evaluated as False
             if not owner_id:
                 # Fetch all featured properties
+                __import__('RealEstateApp_Api.property_admin', fromlist=['x']).expire_featured()
                 featured_property = Property.objects.filter(mark_as_featured='Yes', admin_approval__in=['Approved', 'Pending'], available_status='Available',deleted_at__isnull=True).order_by('-_id')
 
                    # Applying filters
@@ -4434,6 +4326,7 @@ class GetFeaturedPropertyAPIView(APIView):
 
             else:
                 # Fetch featured properties for a specific user
+                __import__('RealEstateApp_Api.property_admin', fromlist=['x']).expire_featured()
                 featured_property = Property.objects.filter(user_id=owner_id, mark_as_featured='Yes', admin_approval__in=['Approved', 'Pending'],deleted_at__isnull=True).order_by('-_id')
                 
                 # Applying filters
@@ -4484,7 +4377,7 @@ class GetOfferPropertyAPIView(APIView):
             # Check if offer_id is valid and cast to ObjectId if needed
             offer = Offer.objects.filter(_id=ObjectId(offer_id),deleted_at__isnull=True).first()
 
-            if not offer:
+            if not offer or (str(offer.user_id) != str(user_id) and not promotions.is_open(offer_id)):
                 return Response({
                     "status": 0,
                     "msg": "No offer properties found"
@@ -4619,6 +4512,13 @@ class GetContactAPIView(APIView):
 #add setting
 class AddSettingAPIView(APIView):
     def post(self, request):
+        from rest_framework.authentication import TokenAuthentication as _Token
+        try:
+            _found = _Token().authenticate(request)
+        except Exception:
+            _found = None
+        if not (_found and _found[0].is_active and _found[0].is_superuser):     # this endpoint used to accept changes from anyone
+            return Response({"status": 0, "msg": "A Super Admin login is required. Use Admin > General Settings."}, status=status.HTTP_401_UNAUTHORIZED)
         try:
             # Check if setting_id is present in the request data
             setting_id = request.data.get('setting_id')
@@ -4691,6 +4591,14 @@ class AddCountsAPIView(APIView):
 
         try:
             incoming_data = request.data
+
+            if not subscriptions.is_admin_request(request, need_manage=True):
+                if not subscriptions.lower_only_counts(user_id, incoming_data):
+                    return Response({"status": 0, "msg": "Unknown user."}, status=status.HTTP_400_BAD_REQUEST)
+                for _category in subscriptions.BENEFITS:
+                    check_and_expire_plan_if_needed(user_id, _category)
+                return Response({"status": 1, "msg": "Data updated successfully",
+                                 "data": CountsSerializer(Counts.objects.get(user_id=user_id)).data})
 
             try:
                 count_obj = Counts.objects.get(user_id=user_id)
@@ -5593,6 +5501,14 @@ class DeleteDescription(APIView):
 # --------------------------------- Virtual Tour property api's --------------------------------- #
 # ------------------------------------------------------------------------------------------------
 
+def build_agora_token(channel_name):
+    """Token for the in-app (Agora) virtual tour call, valid for one week. Also used when an admin schedules a tour."""
+    appId = "1cdbce7343934585a6708b001e064f5b"
+    appCertificate = "fe3543e1c3264479a94464338d3319d3"
+    privilegeExpiredTs = int(time.time()) + 604800
+    return RtcTokenBuilder.buildTokenWithAccount(appId, appCertificate, channel_name, 0, 0, privilegeExpiredTs)
+
+
 # Add Virtual Tour Schedule
 class AddVirtualTour(generics.CreateAPIView):
     serializer_class = VirtualTourSerializer
@@ -5608,31 +5524,24 @@ class AddVirtualTour(generics.CreateAPIView):
         tour_type=request.data.get('tour_type')
 
         try:
-            
-             # Agora credentials
-            appId = "1cdbce7343934585a6708b001e064f5b"
-            appCertificate = "fe3543e1c3264479a94464338d3319d3"
-            channelName = channel_name
-            account = 0  
-            expireTimeInSeconds = 604800  # 1 week in seconds
-            role = 0
+            problem = tour_admin.check_customer_booking(request.data)       # Admin > Virtual Tour Settings, availability and conflicts
+            if problem:
+                return Response({'status': '0', 'msg': problem}, status=status.HTTP_400_BAD_REQUEST)
 
-            # Generate token
-            currentTimestamp = int(time.time())
-            privilegeExpiredTs = currentTimestamp + expireTimeInSeconds
-
-            token = RtcTokenBuilder.buildTokenWithAccount(appId, appCertificate, channelName, account, role, privilegeExpiredTs)
+            token = build_agora_token(channel_name)
 
             # Make a mutable copy of request.data and add the token
             request_data = request.data.copy()  # This makes a mutable copy
             request_data['agora_token'] = token
+            request_data['status'] = 'Pending'          # a customer cannot book a tour that is already confirmed / completed
 
             # Create and validate the serializer
             serializer = self.get_serializer(data=request_data)
 
             if serializer.is_valid():
                 # Save the VirtualTour instance
-                serializer.save()
+                saved = serializer.save()
+                tour_admin.after_customer_booking(saved._id)
 
 
                  # Send push notification to the property owner
@@ -5683,41 +5592,22 @@ class GetVirtualTour(APIView):
             page_size = int(request.data.get('page_size', self.pagination_class.page_size))
             status_filter = request.data.get('status')
 
-            # Fetch tours based on filters or fetch all tours
+            # Fetch tours based on filters; the complete list (every customer's contact details) is for admins only
             if not user_id and not property_owner_id:
-                tours = VirtualTour.objects.order_by('-_id').all()
+                if not tour_admin.is_admin_request(request):
+                    return Response({"status": 0, "msg": "Please log in to see your virtual tours."}, status=status.HTTP_401_UNAUTHORIZED)
+                scope = {}
             elif user_id:
-                tours = VirtualTour.objects.filter(user_id=user_id).order_by('-_id')
-            elif property_owner_id:
-                tours = VirtualTour.objects.filter(property_owner_id=property_owner_id).order_by('-_id')
+                scope = {'user_id': user_id}
             else:
-                tours = VirtualTour.objects.none()
+                scope = {'property_owner_id': property_owner_id}
+
+            # Persist 'Expired' for tours whose time has passed (rule shared with the Admin panel)
+            tour_admin.expire_due(scope)
+            tours = VirtualTour.objects.filter(deleted_at__isnull=True, **scope).order_by('-_id')
 
             if status_filter:
                 tours = tours.filter(status=status_filter).order_by('-_id')
-
-            # ---------- AUTO EXPIRE UPDATE IN BACKEND ----------
-            ist = pytz_timezone("Asia/Kolkata")
-            current_time = timezone.now().astimezone(ist)
-
-            expired_ids = []
-            for t in tours.filter(Q(status="Pending") | Q(status="Accepted")):
-                try:
-                    datetime_str = f"{t.schedule_date} {t.timeslot} {t.time_unit}"
-                    scheduled_dt = datetime.strptime(datetime_str, "%Y-%m-%d %I:%M %p")
-                    scheduled_dt = ist.localize(scheduled_dt)
-
-                    # Add 30-minute grace period before expiring
-                    expiry_dt = scheduled_dt + timedelta(minutes=30)
-
-                    if current_time > expiry_dt:
-                        expired_ids.append(t._id)
-                except Exception as e:
-                    print("Expire check error:", e)
-
-            # Bulk update all expired tours in DB
-            if expired_ids:
-                VirtualTour.objects.filter(_id__in=expired_ids).update(status="Expired")
 
             # ---------- Pagination ----------
             paginator = Paginator(tours, page_size)
@@ -5790,8 +5680,8 @@ class UpdateTourStatus(APIView):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         
-        # Check if the new status is valid
-        valid_statuses = [choice[0] for choice in VirtualTour.STATUS_CHOICES]
+        # Check if the new status is valid (the other statuses are set only from the Admin panel)
+        valid_statuses = ['Pending', 'Accepted', 'Rejected', 'Expired']
         if new_status not in valid_statuses:
             return Response({
                 "status": 0,
@@ -5820,9 +5710,14 @@ class UpdateTourStatus(APIView):
                 "msg": "Tour schedule not found"
             }, status=status.HTTP_404_NOT_FOUND)
         
+        blocked = tour_admin.customer_change_problem(tour_schedule_id, new_status=new_status)
+        if blocked:
+            return Response({"status": 0, "msg": blocked[0]}, status=blocked[1])
+
         # Update the status
         tour.status = new_status
         tour.save()
+        tour_admin.after_customer_change(tour_schedule_id, 'status', f'Status set to {new_status}.')
 
          # Send notifications
         try:
@@ -5892,6 +5787,11 @@ class RescheduleVirtualTour(APIView):
                 "msg": "Tour schedule not found"
             }, status=status.HTTP_404_NOT_FOUND)
         
+        blocked = tour_admin.customer_change_problem(
+            tour_schedule_id, new_when={'schedule_date': schedule_date, 'timeslot': timeslot, 'time_unit': time_unit})
+        if blocked:
+            return Response({"status": 0, "msg": blocked[0]}, status=blocked[1])
+
         # Update the status
         tour.status = 'Pending'
         if schedule_date:
@@ -5901,6 +5801,7 @@ class RescheduleVirtualTour(APIView):
         if time_unit:
             tour.time_unit = time_unit
         tour.save()
+        tour_admin.after_customer_change(tour_schedule_id, 'reschedule', f'Moved to {tour.schedule_date} {tour.timeslot} {tour.time_unit}.', count_reschedule=True)
 
         # Send notifications
         try:
@@ -5943,6 +5844,12 @@ class PostProjectView(generics.CreateAPIView):
         
         if serializer.is_valid():
             postproject = serializer.save()
+            try:        # Admin > Project Settings > 'Require Admin Approval for New Projects' (default off = previous behaviour)
+                _pm = __import__('RealEstateApp_Api.project_admin', fromlist=['x'])
+                if _pm.get_settings()['require_approval'] and (postproject.posted_by_admin or 'No') != 'Yes':
+                    Project.objects.filter(_id=postproject._id).update(admin_approval='Pending')
+            except Exception:
+                pass
 
             user = User.objects.get(_id=ObjectId(user_id))
             # Create an entry in the Activity model
@@ -5976,18 +5883,14 @@ class PostProjectView(generics.CreateAPIView):
                 if count_obj:
 
                     count_obj.upcoming_project_count = max(count_obj.upcoming_project_count - 1, 0)
-
-                    
+                    featured = request.data.get('mark_as_featured') == 'Yes'
+                    if featured:        # Reduce feature count if marked as featured
+                        count_obj.mark_as_developer_count = max(count_obj.mark_as_developer_count - 1, 0)
+                    count_obj.save()
 
                     check_and_expire_plan_if_needed(user_id, 'Upcoming Projects')
-
-                     # Reduce feature count if marked as featured
-                    if request.data.get('mark_as_featured') == 'Yes':
-                        count_obj.mark_as_developer_count = max(count_obj.mark_as_developer_count - 1, 0)
-
+                    if featured:
                         check_and_expire_plan_if_needed(user_id, 'Top Developers')
-
-                    count_obj.save()
 
             except Counts.DoesNotExist:
                 # No count object, skip updates
@@ -6085,6 +5988,10 @@ class GetProjectDetailsView(APIView):
         except Project.DoesNotExist:
             return Response({"status": 0, "error": "project not found"}, status=status.HTTP_404_NOT_FOUND)
 
+        # Only approved + published projects are public. Rejected / pending / unpublished ones stay visible to their owner only.
+        if (project_instance.admin_approval or '') != 'Approved' and str(project_instance.user_id) != str(user_id or ''):
+            return Response({"status": 0, "error": "project not found"}, status=status.HTTP_404_NOT_FOUND)
+
         # Serialize property details
         serializer = ProjectSerializer(project_instance, context={'request': request, 'user_id': user_id})
 
@@ -6108,7 +6015,7 @@ class GetProjectDetailsView(APIView):
         project_properties = ProjectProperty.objects.filter(project_id=ObjectId(project_id))
         project_properties_data = ProjectPropertySerializer(project_properties, many=True, context={'request': request}).data
 
-        tour_schedule = VirtualTour.objects.filter(user_id=user_id, property_id=project_id).order_by("-_id")
+        tour_schedule = VirtualTour.objects.filter(user_id=user_id, property_id=project_id, deleted_at__isnull=True).order_by("-_id")
         tour_schedule_data = VirtualTourSerializer(tour_schedule, many=True, context={'request': request}).data
 
         user_details = User.objects.filter(_id=ObjectId(project_instance.user_id), deleted_at__isnull=True)
@@ -6148,6 +6055,7 @@ class GetProjectListView(APIView):
         
 
         # Separate featured and non-featured
+        __import__('RealEstateApp_Api.project_admin', fromlist=['x']).expire_featured()
         featured_projects = Project.objects.filter(**base_filter, mark_as_featured='Yes')
         non_featured_projects = Project.objects.filter(**base_filter).exclude(mark_as_featured='Yes')
 
@@ -6234,6 +6142,8 @@ class GetProjectListView(APIView):
                 "deleted_at__isnull": True,
                 "admin_approval": "Approved",
             }
+
+        __import__('RealEstateApp_Api.project_admin', fromlist=['x']).expire_featured()
 
         featured_projects = Project.objects.filter(
             **base_filter, mark_as_featured="Yes"
@@ -6402,6 +6312,7 @@ class GetProjectListAdminView(APIView):
         
 
         # Separate featured and non-featured
+        __import__('RealEstateApp_Api.project_admin', fromlist=['x']).expire_featured()
         featured_projects = Project.objects.filter(**base_filter, mark_as_featured='Yes')
         non_featured_projects = Project.objects.filter(**base_filter).exclude(mark_as_featured='Yes')
 
@@ -6488,11 +6399,19 @@ class AllProjectListView(APIView):
         
 
         # Separate featured and non-featured
+        __import__('RealEstateApp_Api.project_admin', fromlist=['x']).expire_featured()
         featured_projects = Project.objects.filter(**base_filter, mark_as_featured='Yes')
         non_featured_projects = Project.objects.filter(**base_filter).exclude(mark_as_featured='Yes')
 
         # Combine: featured first, then non-featured
         all_projects = list(featured_projects) + list(non_featured_projects)
+
+        # optional homepage / results-page search fields (none sent = the full public list, as before)
+        from .search_options import SearchInputError, filter_projects
+        try:
+            all_projects = filter_projects(all_projects, request.data)
+        except SearchInputError as e:
+            return Response({"status": 0, "msg": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         def extract_price(project):
             try:
@@ -8032,7 +7951,8 @@ class GetUserToursAPIView(APIView):
         # Fetch all tours for this user in range
         tours = VirtualTour.objects.filter(
             user_id=user_id,
-            timestamp__range=(start_datetime, end_datetime)
+            timestamp__range=(start_datetime, end_datetime),
+            deleted_at__isnull=True
         )
 
         # Group by IST date
@@ -8102,9 +8022,10 @@ class GetDashboardCombinedAPIView(APIView):
 
 
                 # --- NEW: Filter out offers if the user's Offers plan is expired ---
+                shown_offers = promotions.live_ids()         # approved, in its validity window, active, homepage offers on
                 valid_offers = []
                 for offer in offer_searches:
-                    if offer.property_id not in property_map:
+                    if offer.property_id not in property_map or str(offer._id) not in shown_offers:
                         continue
                     prop = property_map[offer.property_id]
 
@@ -8182,17 +8103,8 @@ class GetDashboardCombinedAPIView(APIView):
                         'user_id': user_id
                     }
                 ).data
-
-                # Get BHK / Unit + Price data
-                project_properties = ProjectProperty.objects.filter(
-                    project_id=ObjectId(project._id)
-                )
-
-                serialized_data['project_properties'] = ProjectPropertySerializer(
-                    project_properties,
-                    many=True,
-                    context={'request': request}
-                ).data
+                # 'project_properties' (BHK / unit + price) is already produced by ProjectListSerializer.get_project_properties
+                # with the same request context; re-querying and re-serializing it here returned identical data (perf audit 2026-11-24).
 
                 serialized_projects.append(serialized_data)
 
@@ -8203,6 +8115,7 @@ class GetDashboardCombinedAPIView(APIView):
             ).data
 
             # 4. Featured Properties
+            __import__('RealEstateApp_Api.property_admin', fromlist=['x']).expire_featured()
             featured_property = Property.objects.filter(
                 mark_as_featured='Yes',
                 admin_approval__in=['Approved', 'Pending'],
@@ -8310,15 +8223,7 @@ def check_and_expire_plan_if_needed(user_id, category_type):
         if next_plan:
             now = timezone.now()
             now_str = now.strftime('%Y-%m-%d')
-            validity = int(next_plan.no_of_units)
-
-            # Default to 'Days' if not found
-            plan_obj = SubscriptionPlan.objects.filter(_id=next_plan.plan_auto_id).first()
-            if plan_obj:
-                unit = plan_obj.validity_unit
-                validity = int(plan_obj.validity)
-            else:
-                unit = 'Days'
+            validity, unit = subscriptions.validity_for(next_plan._id)      # the agreed terms of that purchase
 
             # Calculate new expiry date
             start_date = now
@@ -8353,6 +8258,7 @@ def check_and_expire_plan_if_needed(user_id, category_type):
                 count_obj.mark_as_developer_count = no_of_units
 
             count_obj.save()
+            subscriptions.grant_extras(next_plan._id)
 
 
 #view project
@@ -9112,11 +9018,11 @@ _orig_get_offer_post = GetOfferAPIView.post
 def _cached_get_offer_post(self, request, *args, **kwargs):
     d = request.data
     # Cache only the anonymous/public listing; owner-specific lists (user_id) always hit the database.
-    if d.get('user_id'):
+    if d.get('user_id') or d.get('viewer_id'):
         return _orig_get_offer_post(self, request, *args, **kwargs)
     ttl = int(_os.environ.get('OFFERS_CACHE_TTL_SECONDS') or 30)
     key = 'ag:offers:list:v%s:%s' % (_rc.version('offers'), _json.dumps(
-        [d.get('search') or '', str(d.get('page', 1)), str(d.get('page_size', ''))]))
+        [d.get('search') or '', str(d.get('page', 1)), str(d.get('page_size', '')), str(d.get('placement') or '')]))
     hit = _rc.get_json(key)
     if hit is not None:
         return Response(hit)
@@ -9141,3 +9047,72 @@ def _bump_offers_after(fn):
 
 for _cls, _m in ((AddOfferAPIView, 'post'), (UpdateOfferAPIView, 'post'), (DeleteOfferAPIView, 'delete'), (DeletePropertyView, 'delete')):
     setattr(_cls, _m, _bump_offers_after(getattr(_cls, _m)))
+
+
+# ------------------------------------------------------------------------------------------------
+# Redis cache for the two slow public listing endpoints (get_home_data, filter_property).
+# Perf audit 2026-11-24: each call issued 160 / 43 djongo queries (every ORM call is SQL->Mongo translated, ~15-35 ms each).
+# Additive and fail-open like the offers cache above: the original view code still produces every response; no Redis = old behaviour.
+#  * The key contains the whole request body (so user_id, city, page, filters are all part of it): one user never sees another's
+#    is_favorite / recommendations, and nothing authorization-dependent is shared (these endpoints take user_id from the body).
+#  * Only HTTP 200 responses are stored. Stored JSON is produced with DRF's own encoder, so a cache hit renders exactly like a miss.
+#  * Invalidation: any save/delete of the models these responses are built from bumps the shared 'catalog' version (works across
+#    every process that shares Redis); the TTL (CATALOG_CACHE_TTL_SECONDS, default 60) bounds anything written outside the ORM.
+#  * Stampede guard: one worker computes a missing key while the others in that process wait, then read the stored value.
+# ------------------------------------------------------------------------------------------------
+import hashlib as _hashlib
+import threading as _threading
+
+from django.db.models.signals import post_delete as _post_delete, post_save as _post_save
+from rest_framework.utils.encoders import JSONEncoder as _DRFJSONEncoder
+
+_catalog_locks = {}
+_catalog_locks_guard = _threading.Lock()
+
+
+def _catalog_lock(key):
+    with _catalog_locks_guard:
+        if len(_catalog_locks) > 2000:
+            _catalog_locks.clear()
+        return _catalog_locks.setdefault(key, _threading.Lock())
+
+
+def _catalog_cached(endpoint, original):
+    def wrapper(self, request, *args, **kwargs):
+        try:
+            body = _json.dumps(request.data, sort_keys=True, default=str)
+        except Exception:
+            return original(self, request, *args, **kwargs)
+        ttl = int(_os.environ.get('CATALOG_CACHE_TTL_SECONDS') or 60)
+        key = 'ag:catalog:%s:v%s:%s' % (endpoint, _rc.version('catalog'), _hashlib.sha1(body.encode('utf-8')).hexdigest())
+        hit = _rc.get_json(key)
+        if hit is not None:
+            return Response(hit)
+        with _catalog_lock(key):
+            hit = _rc.get_json(key)
+            if hit is not None:
+                return Response(hit)
+            resp = original(self, request, *args, **kwargs)
+            if resp.status_code == 200:
+                try:
+                    _rc.set_json(key, _json.loads(_json.dumps(resp.data, cls=_DRFJSONEncoder)), ttl)
+                except Exception:
+                    pass
+            return resp
+    wrapper.__name__ = original.__name__
+    return wrapper
+
+
+GetDashboardCombinedAPIView.post = _catalog_cached('home', GetDashboardCombinedAPIView.post)
+FilterPropertyView.post = _catalog_cached('filter', FilterPropertyView.post)
+
+
+def _bump_catalog(sender=None, **kwargs):
+    _rc.bump('catalog')
+
+
+for _m in (Property, Project, ProjectProperty, PropertyImage, ProjectImage, Offer, PlanPurchase, User,
+           Favorite, FavoriteProjects, UserSearch):
+    _post_save.connect(_bump_catalog, sender=_m, weak=False, dispatch_uid='ag_catalog_save_%s' % _m.__name__)
+    _post_delete.connect(_bump_catalog, sender=_m, weak=False, dispatch_uid='ag_catalog_del_%s' % _m.__name__)
+SearchLocationView.post = _catalog_cached('searchloc', SearchLocationView.post)

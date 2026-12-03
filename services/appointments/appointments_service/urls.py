@@ -18,6 +18,7 @@ from RealEstateApp_Api.offer_appointments import (
     RescheduleOfferAppointmentAPIView,
     RespondOfferRescheduleAPIView,
 )
+from RealEstateApp_Api.tour_admin import ROUTES as TOUR_ADMIN_ROUTES
 from RealEstateApp_Api.views import (
     AddVirtualTour,
     GetUserToursAPIView,
@@ -45,6 +46,8 @@ cust_api_patterns = [
     path('get_appointment_notifications', GetAppointmentNotificationsAPIView.as_view(), name='get_appointment_notifications'),   # RealEstateApp_Api/urls.py:221
     path('mark_appointment_notifications_read', MarkAppointmentNotificationsReadAPIView.as_view(), name='mark_appointment_notifications_read'),   # RealEstateApp_Api/urls.py:222
 ]
+# Admin > Virtual Tour Management (hand-added: registered in the monolith's urls.py from the same ROUTES table)
+cust_api_patterns += [path('admin_tours/' + route, view.as_view(), name='admin_tours_' + route.replace('/', '_')) for route, view in TOUR_ADMIN_ROUTES]
 
 urlpatterns = [
     path('health/live', health.live),

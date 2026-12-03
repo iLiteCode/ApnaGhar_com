@@ -866,6 +866,9 @@
 
 
 import { useState, useEffect, useRef } from "react";
+import { useLocation, Link } from "react-router-dom";
+import { budgetLabel, fromQuery, projectParams } from "../utils/searchQuery";
+import { TYPES, extraLabel } from "../utils/propertyTypes";
 import { useHistory } from "react-router-dom";
 import axios from "axios";
 import Slider from "react-slick";
@@ -1025,6 +1028,8 @@ const ConfigCarousel = ({
   );
 };
 
+const NO_IMAGE = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240"><rect width="400" height="240" fill="#f1f5f9"/><text x="200" y="126" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#64748b">No image</text></svg>');
+
 const ProjectList = () => {
   const history = useHistory();
   const [projects, setProjects] = useState([]);
@@ -1032,6 +1037,11 @@ const ProjectList = () => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
   const itemsPerPage = 8;
+  // a homepage "New Projects" search is described by the URL; without one this page lists every public project
+  const { search } = useLocation();
+  const criteria = fromQuery(search);
+  const [load, setLoad] = useState({ state: "loading", message: "" });
+  const latest = useRef(0);
 
   let userLocation = null;
   try {
@@ -1045,36 +1055,40 @@ const ProjectList = () => {
   };
 
   const fetchProjects = async () => {
+    const mine = ++latest.current;
     try {
       const token = sessionStorage.getItem("accessToken");
       const formData = new FormData();
       if (token) {
         formData.append("user_id", token);
       }
+      formData.append("page", 1);
+      formData.append("page_size", 200);
+      if (criteria) Object.entries(projectParams(criteria)).forEach(([k, v]) => formData.append(k, v));
 
       const response = await axios.post(
         `${process.env.REACT_APP_API_URL}/cust_api/all_project_list`,
         formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
+        { headers: { "Content-Type": "multipart/form-data" }, timeout: 45000 },
       );
-
-      const list = Array.isArray(response.data.data) ? response.data.data : [];
-      setProjects(list);
+      if (mine !== latest.current) return;
+      setProjects(Array.isArray(response.data.data) ? response.data.data : []);       // 204 = nothing matched
+      setLoad({ state: "ready", message: "" });
     } catch (error) {
+      if (mine !== latest.current) return;
       console.error("Error fetching projects:", error);
       setProjects([]);
+      setLoad({ state: "failed", message: error.response?.status === 400 ? error.response.data?.msg : "" });
     }
   };
 
   useEffect(() => {
+    setLoad({ state: "loading", message: "" });
+    setProjects([]);
+    setCurrentPage(1);
     fetchProjects();
-  }, []);
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Pagination logic
   const totalPages = Math.ceil(projects.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const visibleProjects = projects.slice(startIndex, startIndex + itemsPerPage);
@@ -1241,7 +1255,30 @@ const ProjectList = () => {
         <div className="bg-transparent rounded-2xl">
           <div className="bg-transparent py-4 ml-10 mr-10 rounded-2xl">
             <div className="ml-4">
-              <p className="text-2xl font-bold text-black">All Projects</p>
+              <h1 className="text-2xl font-bold text-black">{criteria ? "New Projects" : "All Projects"}</h1>
+              {criteria && (
+                <div className="flex flex-wrap items-center gap-2 mt-2" data-testid="project-criteria">
+                  {load.state === "ready" && <p className="mr-2 text-sm font-semibold text-gray-700"><span className="text-[#D61F45]" data-no-translate="">{projects.length}</span> <span>Results</span></p>}
+                  {[criteria.city, criteria.q].filter(Boolean).map((v) => <span key={v} className="px-3 py-1 text-xs font-semibold rounded-full bg-[#FDE8EC] text-[#BE123C]" data-no-translate="">{v}</span>)}
+                  {[...criteria.sel.types.map((k) => TYPES[k].label), ...criteria.sel.status.map((v) => extraLabel("status", v)), budgetLabel("Projects", "", criteria.min, criteria.max)].filter(Boolean).map((v) => (
+                    <span key={v} className="px-3 py-1 text-xs font-semibold rounded-full bg-[#FDE8EC] text-[#BE123C]">{v}</span>
+                  ))}
+                  <Link to="/" className="text-sm font-semibold text-[#D61F45]">Change Search</Link>
+                </div>
+              )}
+              {load.state === "loading" && <p className="py-14 text-center text-gray-600" role="status">Loading projects...</p>}
+              {load.state === "failed" && (
+                <div className="py-14 text-center text-black" role="alert">
+                  <p className="font-semibold">{load.message || "Could not load projects. Please check your connection and try again."}</p>
+                  <button type="button" className="px-6 py-2 mt-3 font-semibold text-white rounded-full bg-[#D61F45]" onClick={() => { setLoad({ state: "loading", message: "" }); fetchProjects(); }}>Retry</button>
+                </div>
+              )}
+              {load.state === "ready" && !projects.length && (
+                <div className="py-14 text-center text-black">
+                  <p className="text-lg font-semibold">{criteria ? "No matching projects found. Try another city or budget." : "No projects are listed yet."}</p>
+                  <Link to="/" className="inline-block px-6 py-2 mt-3 font-semibold text-white no-underline rounded-full bg-[#D61F45]">Change Search</Link>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 px-6 mt-4">
@@ -1371,7 +1408,8 @@ const ProjectList = () => {
                       {/* ==================== IMAGE SECTION ==================== */}
                       <div className="relative overflow-hidden flex-shrink-0 h-[150px] sm:h-[165px] lg:h-[180px]">
                         <img
-                          src={project.cover_image}
+                          src={project.cover_image || project.project_images?.[0]?.project_image || NO_IMAGE}
+                          onError={(e) => { if (e.currentTarget.src !== NO_IMAGE) e.currentTarget.src = NO_IMAGE; }}
                           alt={project.project_name || ""}
                           className="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition-transform duration-500 ease-out"
                           onClick={() => handleProjectClick(project._id)}
@@ -1387,12 +1425,12 @@ const ProjectList = () => {
                             <span>New Booking</span>
                           </div>
 
-                          {/* NOTE: always shown. If your API sends a RERA flag/number,
-                              wrap this in e.g. {project.rera_number && ( ... )} */}
-                          <div className="bg-gradient-to-r from-[#F5B800] to-[#D4A72C] text-[#172033] px-2.5 py-1 rounded-full flex items-center gap-1 text-[9px] font-semibold shadow-[0_2px_10px_rgba(212,167,44,0.45)]">
-                            <FaStar size={9} className="text-[#172033]" />
-                            <span>RERA Approved</span>
-                          </div>
+                          {project.rera_id && (
+                            <div className="bg-gradient-to-r from-[#F5B800] to-[#D4A72C] text-[#172033] px-2.5 py-1 rounded-full flex items-center gap-1 text-[9px] font-semibold shadow-[0_2px_10px_rgba(212,167,44,0.45)]">
+                              <FaStar size={9} className="text-[#172033]" />
+                              <span>RERA Registered</span>
+                            </div>
+                          )}
                         </div>
 
                         {/* Wishlist heart - top right */}

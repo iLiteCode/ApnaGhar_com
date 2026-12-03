@@ -5004,6 +5004,7 @@ import {
 import { MdErrorOutline } from "react-icons/md";
 import { Country, State } from "country-state-city";
 import { FaRupeeSign } from "react-icons/fa";
+import { groupAmenities, amenityImageUrl } from "../utils/amenityGroups";
 
 // ==========================================================
 // UI helpers — brand #D61F45 (kept outside the component so
@@ -5622,8 +5623,10 @@ Make it engaging, attractive, and human-like.
   useEffect(() => {
     const fetchAmenities = async () => {
       try {
+        // category-wise catalog; only active amenities that apply to projects
         const response = await axios.post(
-          `${process.env.REACT_APP_API_URL}/cust_api/get_amenities`,
+          `${process.env.REACT_APP_API_URL}/cust_api/amenity_catalog`,
+          { only_active: 1, applies_to: "project" },
         );
         if (response.data.status === 1) {
           setAmenitiesList(response.data.data);
@@ -9568,8 +9571,11 @@ Make it engaging, attractive, and human-like.
                 )}
 
                 {/* Amenities List */}
+                {groupAmenities(amenitiesList).map((group) => (
+                <div key={group.slug} className="mb-5">
+                <h4 className="mb-2 text-sm font-bold tracking-wide text-gray-800 uppercase">{group.label}</h4>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-                  {amenitiesList.map((amenity, index) => (
+                  {group.items.map((amenity, index) => (
                     <label
                       key={index}
                       className={`flex items-center gap-3 px-3 py-3 transition border cursor-pointer rounded-xl ${selectedAmenities.includes(amenity._id)
@@ -9583,6 +9589,14 @@ Make it engaging, attractive, and human-like.
                         onChange={() => toggleAmenity(amenity._id)}
                         className="w-5 h-5 text-[#D61F45] border-gray-200 form-checkbox focus:ring-[#FDE8EC]"
                       />
+                      {amenity.amenity_icon && (
+                        <img
+                          src={amenityImageUrl(amenity)}
+                          alt=""
+                          loading="lazy"
+                          style={{ width: 30, height: 30, objectFit: "contain", flexShrink: 0 }}
+                        />
+                      )}
                       <span
                         className={`text-gray-700 ${selectedAmenities.includes(amenity._id) ? "text-[#D61F45] font-semibold" : ""}`}
                       >
@@ -9592,6 +9606,8 @@ Make it engaging, attractive, and human-like.
                   ))}
 
                 </div>
+                </div>
+                ))}
               </div>
             </>
           )}

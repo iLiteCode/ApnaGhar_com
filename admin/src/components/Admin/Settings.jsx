@@ -5,7 +5,7 @@ import {
   faIndianRupeeSign,
   faCog,
   faVideo,
-  faMobileScreenButton, faWandMagicSparkles,
+  faMobileScreenButton, faWandMagicSparkles, faEnvelopeCircleCheck,
 } from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
 
@@ -79,6 +79,13 @@ const Settings = () => {
           >
             <FontAwesomeIcon icon={faWandMagicSparkles} className="text-3xl text-indigo-600 mb-2" />
             <span className="text-sm font-semibold text-gray-800 text-center">AI API Key Settings</span>
+          </div>
+          <div
+            className="flex flex-col items-center justify-center w-40 h-40 p-4 transition-all cursor-pointer bg-orange-50 hover:bg-orange-200 rounded shadow-lg"
+            onClick={() => handleClick("email-setting")}
+          >
+            <FontAwesomeIcon icon={faEnvelopeCircleCheck} className="text-3xl text-orange-600 mb-2" />
+            <span className="text-sm font-semibold text-gray-800 text-center">Email &amp; Authentication Settings</span>
           </div>
           {/*
           <div

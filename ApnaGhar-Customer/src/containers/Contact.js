@@ -1218,36 +1218,14 @@
 // =====================================================================================
 
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { Helmet } from "react-helmet";
 import { Link } from "react-router-dom";
-import axios from "axios";
-import { connect } from "react-redux";
-import setAlert from "../store/actions/alert";
-import Loader from "react-loader-spinner";
 import Email from "@mui/icons-material/Email";
 import LocationOn from "@mui/icons-material/LocationOn";
 import Phone from "@mui/icons-material/Phone";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faStar } from "@fortawesome/free-solid-svg-icons";
-
-const EMPTY_FORM = {
-  name: "",
-  contact_number: "",
-  email: "",
-  property_name: "",
-  rating: 1,
-  feedback_msg: "",
-};
-
-// ApnaGhar contact details shown on this page (always used, whatever the API returns).
-const APNAGHAR_EMAIL = "apnaghar@gmail.com";
-const APNAGHAR_PHONE = "+91 8127288127";
-
-const RATING_LABELS = ["", "Poor", "Fair", "Good", "Very Good", "Excellent"];
-
-const inputClass =
-  "w-full px-3 py-2.5 text-[14.5px] text-gray-700 bg-white border border-gray-300 rounded-lg outline-none transition focus:border-[#D61F45] focus:ring-2 focus:ring-[#D61F45]/20";
+import { useSite } from "../site/siteConfig";
+import FeedbackForm from "../site/FeedbackForm";
 
 const Label = ({ children }) => (
   <strong className="font-bold text-gray-800">
@@ -1255,105 +1233,21 @@ const Label = ({ children }) => (
   </strong>
 );
 
-const FieldLabel = ({ htmlFor, children }) => (
-  <label className="block mb-1.5 text-sm font-semibold text-gray-700" htmlFor={htmlFor}>
-    {children} <span className="text-red-500">*</span>
-  </label>
-);
-
-const Contact = ({ setAlert }) => {
-  const [formData, setFormData] = useState(EMPTY_FORM);
-  const { name, contact_number, email, property_name, rating, feedback_msg } = formData;
-
-  const [loading, setLoading] = useState(false);
-  const [alert, setLocalAlert] = useState(null);
-
-  // Contact information from the Admin Panel settings
-  const [contactInfo, setContactInfo] = useState({
-    address: "",
-    email: APNAGHAR_EMAIL,
-    phone: APNAGHAR_PHONE,
-    latitude: "",
-    longitude: "",
-  });
+const Contact = () => {
+  // Contact details from Admin > General Settings
+  const { config } = useSite();
+  const contact = config?.contact || {};
+  const contactInfo = {
+    address: contact.office_address || config?.business?.address || "",
+    email: contact.emaild_id || "",
+    phone: [contact.contact, contact.secondary_phone].filter(Boolean).join(", "),
+    latitude: contact.latitude || "",
+    longitude: contact.longitude || "",
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
-
-    const fetchContactInfo = async () => {
-      try {
-        const response = await axios.get(`${process.env.REACT_APP_API_URL}/cust_api/get_setting`);
-        const { data } = response.data; // "data" array from the response
-        if (data && data.length > 0) {
-          const { address, latitude, longitude } = data[0];
-          setContactInfo({
-            address: address || "",
-            email: APNAGHAR_EMAIL,
-            phone: APNAGHAR_PHONE,
-            latitude: latitude || "",
-            longitude: longitude || "",
-          });
-        }
-      } catch (error) {
-        setAlert("Error fetching contact information", "error");
-      }
-    };
-
-    fetchContactInfo();
-  }, [setAlert]);
-
-  const showLocalAlert = (msg, type) => {
-    setLocalAlert({ msg, type });
-    window.scrollTo(0, 0);
-    setTimeout(() => setLocalAlert(null), 3000);
-  };
-
-  const onChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
-
-  const handleStarClick = (newRating) => setFormData({ ...formData, rating: newRating });
-
-  const onSubmit = (e) => {
-    e.preventDefault();
-    const config = { headers: { "Content-Type": "application/json" } };
-
-    setLoading(true);
-    axios
-      .post(
-        `${process.env.REACT_APP_API_URL}/cust_api/give_us_feedback`,
-        { name, contact_number, email, property_name, rating, feedback_msg },
-        config,
-      )
-      .then(() => {
-        setAlert("Feedback Submitted", "success");
-        showLocalAlert("Thank you! Your feedback has been submitted successfully.", "success");
-        setLoading(false);
-        setFormData(EMPTY_FORM);
-      })
-      .catch(() => {
-        setAlert("Error Submitting Feedback", "error");
-        showLocalAlert("Sorry, we couldn't submit your feedback. Please try again.", "danger");
-        setLoading(false);
-      });
-  };
-
-  const renderStars = () =>
-    [...Array(5)].map((_, index) => {
-      const starValue = index + 1;
-      return (
-        <button
-          key={starValue}
-          type="button"
-          onClick={() => handleStarClick(starValue)}
-          aria-label={`${starValue} star${starValue > 1 ? "s" : ""}`}
-          className="p-0.5 bg-transparent border-0"
-        >
-          <FontAwesomeIcon
-            icon={faStar}
-            className={`text-2xl transition-colors ${starValue <= rating ? "text-yellow-500" : "text-gray-300"}`}
-          />
-        </button>
-      );
-    });
+  }, []);
 
   // Map: exact coordinates if the admin saved them, otherwise the address.
   const mapQuery =
@@ -1375,7 +1269,7 @@ const Contact = ({ setAlert }) => {
       Icon: Phone,
       title: "Phone",
       value: contactInfo.phone,
-      href: contactInfo.phone ? `tel:${contactInfo.phone.replace(/\s/g, "")}` : null,
+      href: contactInfo.phone ? `tel:${contactInfo.phone.split(",")[0].replace(/\s/g, "")}` : null,
     },
   ];
 
@@ -1406,18 +1300,6 @@ const Contact = ({ setAlert }) => {
           you visited. Your feedback helps us improve our platform and serve you better.
         </p>
 
-        {alert && (
-          <div
-            className={`mb-5 px-4 py-3 text-[14.5px] font-medium rounded-lg border ${alert.type === "success"
-                ? "bg-green-50 text-green-700 border-green-200"
-                : "bg-red-50 text-red-700 border-red-200"
-              }`}
-            role="alert"
-          >
-            {alert.msg}
-          </div>
-        )}
-
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           {/* ---------- Contact details + map ---------- */}
           <div>
@@ -1442,7 +1324,7 @@ const Contact = ({ setAlert }) => {
                         <p className="m-0 text-gray-600 break-words">{value}</p>
                       )
                     ) : (
-                      <div className="w-40 h-4 mt-1.5 rounded bg-gray-100 animate-pulse" />
+                      <p className="m-0 text-gray-400">{config ? "Not published yet" : "Loading…"}</p>
                     )}
                   </div>
                 </div>
@@ -1468,114 +1350,7 @@ const Contact = ({ setAlert }) => {
             <p className="mb-4">
               <Label>Feedback Form:-</Label>
             </p>
-
-            <form className="p-5 border border-gray-200 rounded-xl md:p-6" onSubmit={onSubmit}>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <FieldLabel htmlFor="name">Name</FieldLabel>
-                  <input
-                    id="name"
-                    className={inputClass}
-                    name="name"
-                    type="text"
-                    placeholder="Full Name"
-                    onChange={onChange}
-                    value={name}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <FieldLabel htmlFor="contact_number">Phone Number</FieldLabel>
-                  <input
-                    id="contact_number"
-                    className={inputClass}
-                    name="contact_number"
-                    type="tel"
-                    placeholder="+91 9876543210"
-                    value={contact_number}
-                    required
-                    title="Please enter a valid phone number"
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, "");
-                      e.target.setCustomValidity(
-                        digits.length < 7 || digits.length > 15 ? "Phone number must be between 7 and 15 digits" : "",
-                      );
-                      onChange(e);
-                    }}
-                    onKeyPress={(e) => {
-                      const digits = e.target.value.replace(/\D/g, "");
-                      if (!/[0-9\s+]/.test(e.key)) e.preventDefault();
-                      if (digits.length >= 15 && /[0-9]/.test(e.key)) e.preventDefault();
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <FieldLabel htmlFor="email">Email</FieldLabel>
-                <input
-                  id="email"
-                  className={inputClass}
-                  name="email"
-                  type="email"
-                  placeholder="example@gmail.com"
-                  onChange={onChange}
-                  value={email}
-                  required
-                />
-              </div>
-
-              <div className="mt-4">
-                <FieldLabel htmlFor="property_name">Property/Project Name</FieldLabel>
-                <input
-                  id="property_name"
-                  className={inputClass}
-                  name="property_name"
-                  type="text"
-                  placeholder="Property Name"
-                  onChange={onChange}
-                  value={property_name}
-                  required
-                />
-              </div>
-
-              <div className="mt-4">
-                <FieldLabel htmlFor="feedback_msg">Feedback</FieldLabel>
-                <div className="relative">
-                  <textarea
-                    id="feedback_msg"
-                    name="feedback_msg"
-                    placeholder="Your feedback here..."
-                    value={feedback_msg}
-                    maxLength={555}
-                    onChange={onChange}
-                    className={`${inputClass} block h-32 pb-7 resize-none`}
-                    required
-                  />
-                  <span className="absolute text-xs text-gray-400 pointer-events-none select-none bottom-2 right-3">
-                    {(feedback_msg || "").length}/555
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <FieldLabel htmlFor="rating">Rating</FieldLabel>
-                <div className="flex items-center gap-1" id="rating">
-                  {renderStars()}
-                  <span className="ml-2 text-sm font-medium text-gray-600">{RATING_LABELS[rating]}</span>
-                </div>
-              </div>
-
-              <button
-                className={`flex items-center justify-center w-full mt-6 px-6 py-2.5 text-[15px] font-semibold text-white rounded-lg bg-[#D61F45] hover:bg-[#B91C3C] focus:outline-none sm:w-auto ${loading ? "opacity-60 cursor-not-allowed" : ""
-                  }`}
-                type="submit"
-                disabled={loading}
-              >
-                {loading ? <Loader type="ThreeDots" color="#fff" height={15} width={30} /> : "Submit Feedback"}
-              </button>
-            </form>
+            <FeedbackForm />
           </div>
         </div>
       </div>
@@ -1583,4 +1358,4 @@ const Contact = ({ setAlert }) => {
   );
 };
 
-export default connect(null, { setAlert })(Contact);
+export default Contact;

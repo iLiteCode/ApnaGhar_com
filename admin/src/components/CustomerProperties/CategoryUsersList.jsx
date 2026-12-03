@@ -24,7 +24,8 @@ const CategoryUsersList = () => {
         user_type: user, 
       }, {
         headers: {
-          "Content-Type": "application/json", 
+          "Content-Type": "application/json",
+          Authorization: `Token ${sessionStorage.getItem("token")}`,
         },
       });
   

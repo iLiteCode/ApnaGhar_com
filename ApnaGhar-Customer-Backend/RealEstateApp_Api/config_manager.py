@@ -751,6 +751,14 @@ class RazorpayWebhookAPIView(APIView):
         event_id = request.META.get('HTTP_X_RAZORPAY_EVENT_ID') or hashlib.sha256(raw).hexdigest()[:32]
         if RazorpayWebhookEvent.objects.filter(event_id=event_id).exists():
             return Response({'status': 1, 'message': 'Already processed.'})
+        from . import subscriptions                      # imported here: subscriptions builds on this module
+        try:
+            subscriptions.handle_webhook(payload)         # idempotent; done before recording so a failure is retried by Razorpay
+        except subscriptions.Refused as e:
+            log.warning('razorpay webhook ignored: %s', e.code)
+        except Exception:     # noqa: BLE001
+            log.exception('razorpay webhook processing failed')
+            return Response({'status': 0, 'message': 'Processing failed.'}, status=http.HTTP_500_INTERNAL_SERVER_ERROR)
         RazorpayWebhookEvent.objects.create(event_id=event_id[:100], event=str(payload.get('event', ''))[:100], environment=matched)
         return Response({'status': 1, 'message': 'Received.'})
 

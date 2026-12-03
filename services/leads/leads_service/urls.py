@@ -42,6 +42,11 @@ Inquiry_router.register(r'Inquiry', InquiryViewSet, basename='Inquiry')
 feedbk_router = DefaultRouter()
 feedbk_router.register(r'feedback', FeedbackViewSet, basename='feedback')
 
+# hand-added: registered in the monolith's urls.py from the same route tables
+from RealEstateApp_Api.feedback_center import ADMIN_ROUTES as FEEDBACK_ADMIN_ROUTES, CUSTOMER_ROUTES as FEEDBACK_ROUTES  # noqa: E402
+cust_api_patterns += [path('admin_feedback/' + route, view.as_view(), name='admin_feedback_' + route.replace('/', '_')) for route, view in FEEDBACK_ADMIN_ROUTES]
+cust_api_patterns += [path(route, view.as_view(), name=route) for route, view in FEEDBACK_ROUTES]
+
 urlpatterns = [
     path('health/live', health.live),
     path('health/ready', health.ready),

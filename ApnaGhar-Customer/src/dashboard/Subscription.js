@@ -655,6 +655,7 @@
 import React, { useEffect, useState } from "react";
 import moment from "moment";
 import axios from "axios";
+import CheckoutSummary from "./CheckoutSummary";
 import { toast } from "react-toastify";
 import {
   Crown,
@@ -684,7 +685,7 @@ import {
 // (Before, `${BASE_URL}${img} || img` always took the first part,
 // so the fallback never ran and some images broke.)
 const planImageSrc = (img) => {
-  if (!img) return "https://via.placeholder.com/400x300?text=Plan";
+  if (!img) return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#FFF1F4"/><path d="M130 195l-18-80 48 32 40-62 40 62 48-32-18 80z" fill="#D61F45"/></svg>');
   if (img.startsWith("http")) return img;
   const base = (process.env.REACT_APP_API_URL || "").replace(/\/$/, "");
   return `${base}/${img.replace(/^\//, "")}`;
@@ -818,6 +819,7 @@ const Subscription = () => {
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const [isAllPlanModalOpen, setIsAllPlanModalOpen] = useState(false);
   const [payingPlanId, setPayingPlanId] = useState(null);
+  const [checkoutPlan, setCheckoutPlan] = useState(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -895,9 +897,24 @@ const Subscription = () => {
       document.body.appendChild(script);
     });
 
-  const handlePlanPurchase = async (plan, user_id) => {
+  // couponCode === undefined: a paid plan first shows the checkout summary (server price, offers, coupon box)
+  const handlePlanPurchase = async (plan, user_id, couponCode) => {
+    if (!plan.is_free && couponCode === undefined) {
+      setCheckoutPlan(plan);
+      return;
+    }
     setPayingPlanId(plan._id);
     try {
+      // Free plans need no payment: the server activates them directly
+      if (plan.is_free) {
+        const free = await axios.post(`${BASE_URL}/cust_api/purchase_plan`, { user_id, plan_auto_id: plan._id });
+        if (free.data.status === 1) {
+          toast.success("Free plan activated!");
+          fetchMyPlans();
+        } else toast.error(free.data.msg || "The plan could not be activated.");
+        return;
+      }
+
       // Step 0: Load Razorpay SDK
       const loaded = await loadRazorpayScript();
       if (!loaded) {
@@ -911,15 +928,21 @@ const Subscription = () => {
         {
           user_id,
           plan_auto_id: plan._id,
+          coupon_code: couponCode || "",
         },
       );
 
       if (orderResponse.data.status !== 1) {
-        toast.error("Failed to create Razorpay order");
+        toast.error(orderResponse.data.msg || "Failed to create Razorpay order");
         return;
       }
 
       const { order, key_id } = orderResponse.data;
+      if (orderResponse.data.zero_payable) {      // a discount covered the whole price: already activated by the server
+        toast.success("Plan activated!");
+        fetchMyPlans();
+        return;
+      }
 
       // Step 2: Open Razorpay payment modal
       const options = {
@@ -929,6 +952,12 @@ const Subscription = () => {
         name: "ApnaGhar",
         description: plan.plan_name,
         order_id: order.id,
+        modal: {
+          // payment window closed without paying: free the coupon straight away
+          ondismiss: () => {
+            axios.post(`${BASE_URL}/cust_api/coupon_release`, { user_id, order_id: order.id }).catch(() => {});
+          },
+        },
         handler: async function (response) {
           try {
             // Step 3: Verify payment
@@ -998,7 +1027,7 @@ const Subscription = () => {
       rzp1.open();
     } catch (error) {
       console.error("Error initiating payment:", error);
-      toast.error("Payment initiation failed. Try again.");
+      toast.error(error.response?.data?.msg || "Payment initiation failed. Try again.");
     } finally {
       setPayingPlanId(null);
     }
@@ -1112,6 +1141,9 @@ const Subscription = () => {
         <div className={`relative flex flex-col flex-1 min-w-0 ${isExpired ? "opacity-70" : ""}`}>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="m-0 text-[18px] font-bold text-[#17253a]">{plan.plan_name}</h3>
+            {!isMy && plan.is_recommended && (
+              <span className="px-2.5 py-0.5 text-[11px] font-bold text-white rounded-md bg-[#17253a]">★ Recommended</span>
+            )}
             {isMy && (
               <span
                 className={`px-2.5 py-0.5 text-[11px] font-bold rounded-md ${isExpired ? "bg-gray-200 text-gray-600" : "bg-green-100 text-green-700"
@@ -1166,7 +1198,7 @@ const Subscription = () => {
                 className="flex items-center justify-center flex-1 gap-2 px-6 py-2.5 text-[14px] font-semibold text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] shadow-[0_6px_16px_rgba(214,31,69,0.3)] hover:shadow-[0_10px_22px_rgba(214,31,69,0.4)] disabled:opacity-60 disabled:cursor-wait sm:flex-none"
               >
                 <Crown size={16} weight="fill" />
-                {payingPlanId === plan._id ? "Opening..." : "Pay Now"}
+                {payingPlanId === plan._id ? "Opening..." : plan.is_free ? "Activate Free Plan" : "Pay Now"}
               </button>
             )}
             <button
@@ -1252,7 +1284,7 @@ const Subscription = () => {
               <ListChecks size={17} weight="fill" className="text-[#D61F45]" />
               Features
             </p>
-            <p className="m-0 mt-1 text-[14px] text-gray-600 whitespace-pre-line">{plan.features}</p>
+            <p className="m-0 mt-1 text-[14px] text-gray-600 whitespace-pre-line">{plan.feature_list ? plan.feature_list.join(String.fromCharCode(10)) : plan.features}</p>
           </div>
         )}
 
@@ -1278,7 +1310,7 @@ const Subscription = () => {
             className="flex items-center justify-center w-full gap-2 py-2.5 text-[15px] font-semibold text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] shadow-[0_6px_18px_rgba(214,31,69,0.35)]"
           >
             <Crown size={17} weight="fill" />
-            Pay Now · {rupee(plan.final_price)}
+            {plan.is_free ? "Activate Free Plan" : `Pay Now · ${rupee(plan.final_price)}`}
           </button>
         </div>
       )}
@@ -1454,6 +1486,18 @@ const Subscription = () => {
             </div>
           </div>
         </ModalShell>
+      )}
+
+      {checkoutPlan && (
+        <CheckoutSummary
+          plan={checkoutPlan}
+          userId={user_id}
+          onClose={() => setCheckoutPlan(null)}
+          onPay={(code) => {
+            setCheckoutPlan(null);
+            handlePlanPurchase(checkoutPlan, user_id, code);
+          }}
+        />
       )}
 
       {isPlanModalOpen && selectedPlan && (

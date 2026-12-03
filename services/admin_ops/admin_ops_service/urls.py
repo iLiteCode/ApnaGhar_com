@@ -24,6 +24,7 @@ from RealEstateApp_Api.config_manager import (
     RazorpayTestAPIView,
     RazorpayVerifyAPIView,
 )
+from RealEstateApp_Api.email_admin import (EmailConfigAPIView, EmailSaveAPIView, EmailVerifyAPIView, EmailTestConnectionAPIView, EmailSendTestAPIView, EmailStateAPIView, AuthSettingsAPIView, AuthSettingsSaveAPIView, TemplatesAPIView, TemplateSaveAPIView, TemplatePreviewAPIView, TemplateRestoreAPIView, DeliveryLogsAPIView, DeliveryLogDetailAPIView, EmailAuditAPIView, AuthEventsAPIView)
 from RealEstateApp_Api.views import (
     AboutUsRetrieveAPIView,
     AddDescription,
@@ -51,6 +52,22 @@ cust_api_patterns = [
     path('admin_config/razorpay/test', RazorpayTestAPIView.as_view(), name='admin_config_razorpay_test'),   # RealEstateApp_Api/urls.py:239
     path('admin_config/razorpay/state', RazorpayStateAPIView.as_view(), name='admin_config_razorpay_state'),   # RealEstateApp_Api/urls.py:240
     path('admin_config/razorpay/verify', RazorpayVerifyAPIView.as_view(), name='admin_config_razorpay_verify'),   # RealEstateApp_Api/urls.py:241
+    path('admin_config/email', EmailConfigAPIView.as_view(), name='admin_config_email'),
+    path('admin_config/email/save', EmailSaveAPIView.as_view(), name='admin_config_email_save'),
+    path('admin_config/email/verify', EmailVerifyAPIView.as_view(), name='admin_config_email_verify'),
+    path('admin_config/email/test-connection', EmailTestConnectionAPIView.as_view(), name='admin_config_email_test_connection'),
+    path('admin_config/email/send-test', EmailSendTestAPIView.as_view(), name='admin_config_email_send_test'),
+    path('admin_config/email/state', EmailStateAPIView.as_view(), name='admin_config_email_state'),
+    path('admin_config/email/auth-settings', AuthSettingsAPIView.as_view(), name='admin_config_email_auth_settings'),
+    path('admin_config/email/auth-settings/save', AuthSettingsSaveAPIView.as_view(), name='admin_config_email_auth_settings_save'),
+    path('admin_config/email/templates', TemplatesAPIView.as_view(), name='admin_config_email_templates'),
+    path('admin_config/email/templates/save', TemplateSaveAPIView.as_view(), name='admin_config_email_templates_save'),
+    path('admin_config/email/templates/preview', TemplatePreviewAPIView.as_view(), name='admin_config_email_templates_preview'),
+    path('admin_config/email/templates/restore', TemplateRestoreAPIView.as_view(), name='admin_config_email_templates_restore'),
+    path('admin_config/email/logs', DeliveryLogsAPIView.as_view(), name='admin_config_email_logs'),
+    path('admin_config/email/logs/detail', DeliveryLogDetailAPIView.as_view(), name='admin_config_email_logs_detail'),
+    path('admin_config/email/audit', EmailAuditAPIView.as_view(), name='admin_config_email_audit'),
+    path('admin_config/email/auth-events', AuthEventsAPIView.as_view(), name='admin_config_email_auth_events'),
     path('admin_config/otp', OtpConfigAPIView.as_view(), name='admin_config_otp'),   # RealEstateApp_Api/urls.py:243
     path('admin_config/otp/save', OtpSaveAPIView.as_view(), name='admin_config_otp_save'),   # RealEstateApp_Api/urls.py:244
     path('admin_config/otp/test', OtpTestAPIView.as_view(), name='admin_config_otp_test'),   # RealEstateApp_Api/urls.py:245
@@ -64,6 +81,14 @@ cust_api_patterns = [
     path('admin_config/ai/state', AiStateAPIView.as_view(), name='admin_config_ai_state'),   # RealEstateApp_Api/urls.py:260
     path('generate_property_description', GeneratePropertyDescriptionAPIView.as_view(), name='generate_property_description'),   # RealEstateApp_Api/urls.py:261
 ]
+
+# hand-added: registered in the monolith's urls.py from the same route tables
+from RealEstateApp_Api.site_config import ADMIN_ROUTES as GENERAL_ADMIN_ROUTES, SiteConfigView  # noqa: E402
+cust_api_patterns += [path('admin_general/' + route, view.as_view(), name='admin_general_' + route) for route, view in GENERAL_ADMIN_ROUTES]
+cust_api_patterns += [path('site_config', SiteConfigView.as_view(), name='site_config')]
+from RealEstateApp_Api.app_download import ADMIN_ROUTES as APP_ADMIN_ROUTES, PUBLIC_ROUTES as APP_ROUTES  # noqa: E402
+cust_api_patterns += [path(route, view.as_view(), name=route.replace('/', '_')) for route, view in APP_ROUTES]
+cust_api_patterns += [path('admin_app_launch/' + route, view.as_view(), name='admin_app_launch_' + route) for route, view in APP_ADMIN_ROUTES]
 
 urlpatterns = [
     path('health/live', health.live),

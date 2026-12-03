@@ -1,5 +1,5 @@
 """
-Nearby Connectivity for the Property Details page.
+Nearby Connectivity for the Property Details page and (ProjectNearbyAPIView, bottom of file) the Project Details page.
 
 POST /cust_api/get_nearby_places  { property_id, category, radius_km [, latitude, longitude] }
 
@@ -13,6 +13,7 @@ POST /cust_api/get_nearby_places  { property_id, category, radius_km [, latitude
 * Distances are straight-line (haversine). No travel time / road distance is returned: no routing provider is configured.
 * Nothing is invented: a field the provider did not return is null.
 """
+import hashlib
 import json
 import logging
 import math
@@ -32,7 +33,7 @@ from rest_framework import status as http
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import NearbyCache, Property
+from .models import NearbyCache, Project, Property
 
 log = logging.getLogger('nearby')
 
@@ -661,4 +662,157 @@ class GetNearbyPlacesAPIView(APIView):
             'total_found': meta['total_found'], 'has_more': meta['total_found'] > len(results), 'results': results,
             'source': meta['source'], 'cache': meta['cache'], 'fetched_at': meta['fetched_at'], 'total_ms': total_ms,
             'distance_type': 'straight_line', 'travel_time_available': False, 'client_coordinates_ignored': coords_ignored,
+        })
+
+
+# --------------------------------------------------------------------------------------------------
+# Project Details page
+# --------------------------------------------------------------------------------------------------
+GEOCODE_TTL_S = 30 * 86400
+
+
+def _valid_coords(lat, lon):
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180) or lat == 0 or lon == 0:
+        return None
+    return lat, lon
+
+
+GEOCODE_CITY_GUARD_KM = 30      # a geocoded point further than this from the project's city centre is rejected
+
+
+def _geocode_one(params):
+    """One geocoding lookup -> (lat, lon) | None. Google Geocoding when a key is configured, else Nominatim."""
+    q = params.get('q') or params.get('postalcode')
+    if GOOGLE_KEY:
+        try:
+            r = requests.get('https://maps.googleapis.com/maps/api/geocode/json',
+                             params={'address': q, 'components': 'country:IN', 'key': GOOGLE_KEY},
+                             timeout=(CONNECT_TIMEOUT_S, 6))
+            res = r.json().get('results') or []
+            if res:
+                loc = res[0]['geometry']['location']
+                return _valid_coords(loc['lat'], loc['lng'])
+        except Exception as e:     # noqa: BLE001
+            log.warning('google geocode failed: %s', e)
+    time.sleep(1.1)   # Nominatim usage policy: at most 1 request per second
+    try:
+        r = requests.get('https://nominatim.openstreetmap.org/search',
+                         params={**params, 'format': 'jsonv2', 'limit': 1, 'countrycodes': 'in'},
+                         headers={'User-Agent': USER_AGENT}, timeout=(CONNECT_TIMEOUT_S, 6))
+        res = r.json() if r.status_code == 200 else []
+        if res:
+            return _valid_coords(res[0]['lat'], res[0]['lon'])
+    except Exception as e:     # noqa: BLE001
+        log.warning('nominatim geocode failed: %s', e)
+    return None
+
+
+def _geocode_project(project):
+    """Resolve the project's own address. Candidates, most precise first; each one must land within
+    GEOCODE_CITY_GUARD_KM of the project's city centre, because a loose query such as "Narhe, Pune" can match a
+    same-named village in another taluka. Returns (lat, lon, precision) or None."""
+    city = ', '.join(str(x).strip() for x in (project.city_name, project.state) if x and str(x).strip())
+    centre = _geocode_one({'q': city}) if city else None
+    addr = ', '.join(str(x).strip() for x in (project.address, project.city_name, project.state) if x and str(x).strip())
+    area = ', '.join(str(x).strip() for x in (project.address_area, project.city_name, project.state) if x and str(x).strip())
+    pin = re.search(r'\b[1-9]\d{5}\b', f'{project.address or ""} {project.address_area or ""}')
+    candidates = [({'q': addr}, 'address'), ({'q': area}, 'area')]
+    if pin:
+        candidates.append(({'postalcode': pin.group(0)}, 'postcode'))
+    for params, precision in candidates:
+        if not (params.get('q') or params.get('postalcode')) or (precision == 'area' and not project.address_area):
+            continue
+        c = _geocode_one(params)
+        if not c:
+            continue
+        if centre and haversine_m(c[0], c[1], centre[0], centre[1]) > GEOCODE_CITY_GUARD_KM * 1000:
+            log.info('geocode candidate rejected (outside city guard) project=%s precision=%s', project._id, precision)
+            continue
+        if not centre and precision != 'address':
+            continue          # without a city to check against, only a full-address match is trusted
+        return c[0], c[1], precision
+    return None
+
+
+def _project_coords(project):
+    """-> (lat, lon, source, precision) | None. Stored coordinates first; otherwise the project's own address is
+    geocoded (result cached; the project record itself is never modified)."""
+    c = _valid_coords(project.latitude, project.longitude)
+    if c:
+        return c[0], c[1], 'project', 'exact'
+    if not ((project.address or '').strip() or (project.address_area or '').strip()):
+        return None
+    sig = f'{project.address}|{project.address_area}|{project.city_name}|{project.state}'
+    key = f'geo2|{project._id}|{hashlib.md5(sig.encode()).hexdigest()[:12]}'
+    hit, _ = _cache_get(key)
+    if hit is None:
+        g = _geocode_project(project)
+        hit = {'lat': g[0] if g else None, 'lon': g[1] if g else None, 'precision': g[2] if g else None,
+               'source': 'geocode', 'places': [], 'radius_km': 0}
+        _cache_put(key, hit, GEOCODE_TTL_S if g else 120)
+    return (hit['lat'], hit['lon'], 'geocoded', hit['precision']) if hit.get('lat') else None
+
+
+def _perr(code, message, status, **extra):
+    return Response({'success': False, 'status': 0, 'error': {'code': code, 'message': message, **extra}}, status=status)
+
+
+class ProjectNearbyAPIView(APIView):
+    """GET/POST nearby places around a PROJECT. Reuses search() (providers, L1/L2 cache, in-flight sharing)."""
+
+    def get(self, request, project_id=None):
+        return self._handle(request.query_params, project_id)
+
+    def post(self, request, project_id=None):
+        return self._handle(request.data, project_id)
+
+    def _handle(self, d, project_id):
+        t0 = time.time()
+        pid = str(project_id or d.get('project_id') or '').strip()
+        category = str(d.get('category') or '').strip()
+        if category not in CATEGORIES:
+            return _perr('invalid_category', 'Unknown category.', 400, allowed=sorted(CATEGORIES))
+        try:
+            radius = int(float(d.get('radius_km', 5)))
+        except (TypeError, ValueError):
+            radius = 0
+        if radius not in RADIUS_OPTIONS:
+            return _perr('invalid_radius', 'radius_km must be one of %s.' % list(RADIUS_OPTIONS), 400)
+        if not ObjectId.is_valid(pid):
+            return _perr('invalid_project', 'A valid project id is required.', 400)
+        project = Project.objects.filter(_id=ObjectId(pid), deleted_at__isnull=True).first()
+        if not project:
+            return _perr('project_not_found', 'Project not found.', 404)
+        loc = _project_coords(project)
+        if not loc:
+            log.warning('project nearby: no usable location project=%s', pid)
+            return _perr('no_coordinates', 'This project has no usable map location.', 422)
+        lat, lon, loc_src, loc_prec = loc
+        loc_payload = {'latitude': lat, 'longitude': lon, 'address': project.address or project.address_area,
+                       'city': project.city_name, 'source': loc_src, 'precision': loc_prec}
+        if str(d.get('resolve_only') or '').lower() in ('1', 'true', 'yes'):
+            # location only (no provider call): lets the page learn the project's coordinates before it asks for places
+            return Response({'success': True, 'status': 1, 'project_id': pid, 'project_name': project.project_name,
+                             'project_location': loc_payload})
+        try:
+            results, meta = search(category, lat, lon, radius)
+        except ProviderError as e:
+            log.error('project nearby failed project=%s category=%s radius=%s: %s', pid, category, radius, e)
+            return _perr('provider_unavailable', 'The places service did not answer in time. Please try again.', 503, retryable=True)
+        total_ms = int((time.time() - t0) * 1000)
+        log.info('project nearby project=%s category=%s radius=%s cache=%s source=%s results=%s total_ms=%s',
+                 pid, category, radius, meta['cache'], meta['source'], len(results), total_ms)
+        results = [{**it, 'road_distance_km': None, 'travel_time_minutes': None} for it in results]
+        return Response({
+            'success': True, 'status': 1, 'project_id': pid, 'project_name': project.project_name,
+            'project_location': loc_payload,
+            'category': category, 'category_label': CATEGORIES[category]['label'],
+            'requested_radius_km': radius, 'radius_km': meta['radius_km'], 'total_results': len(results),
+            'total_found': meta['total_found'], 'has_more': meta['total_found'] > len(results), 'results': results,
+            'source': meta['source'], 'cache': meta['cache'], 'fetched_at': meta['fetched_at'], 'total_ms': total_ms,
+            'distance_type': 'straight_line', 'travel_time_available': False,
         })

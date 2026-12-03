@@ -2797,6 +2797,17 @@ import {
 import { BsBuildings } from "react-icons/bs";
 import { HiOutlineOfficeBuilding } from "react-icons/hi";
 import { MdOutlineStoreMallDirectory } from "react-icons/md";
+import ProjectNearbyConnectivity from "./ProjectNearbyConnectivity";
+import {
+  ArrowLeft as PhArrowLeft, ArrowRight as PhArrowRight, ArrowSquareOut as PhArrowSquareOut, ArrowsOut as PhArrowsOut,
+  ArrowsVertical as PhArrowsVertical, Bed as PhBed, Buildings as PhBuildings, CalendarBlank as PhCalendarBlank,
+  CaretDown as PhCaretDown, CaretLeft as PhCaretLeft, CaretRight as PhCaretRight, Car as PhCar,
+  ChatCircleText as PhChatCircleText, CheckCircle as PhCheckCircle, Crown as PhCrown, Diamond as PhDiamond,
+  DownloadSimple as PhDownloadSimple, Hammer as PhHammer, Heart as PhHeart, Images as PhImages, Info as PhInfo,
+  ListChecks as PhListChecks, MapPin as PhMapPin, MapTrifold as PhMapTrifold, PaperPlaneTilt as PhPaperPlaneTilt,
+  Phone as PhPhone, SealCheck as PhSealCheck, ShareNetwork as PhShareNetwork, SquaresFour as PhSquaresFour,
+  User as PhUser, VideoCamera as PhVideoCamera, X as PhX,
+} from "@phosphor-icons/react";
 
 function calculateDistance(lat1, lon1, lat2, lon2) {
   const R = 6371; // Earth radius in km
@@ -2925,6 +2936,205 @@ const ConfigCarousel = ({
     </div>
   );
 };
+
+/* ---------------------------------------------------------------------------------------------
+   Nearby Connectivity for THIS project.
+   The list / map / cards / radius UI is the ProjectNearbyConnectivity component (ProjectNearbyConnectivity.js); this
+   wrapper only (1) waits until the section is near the viewport, (2) asks the backend for the project's own
+   location (stored coordinates, else its geocoded address) and (3) isolates failures from the rest of the page.
+--------------------------------------------------------------------------------------------- */
+
+class ProjectNearbyBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(err) {
+    console.error("[ProjectNearby]", err);
+  }
+  render() {
+    return this.state.failed ? (
+      <p className="py-6 text-sm text-center text-gray-500">
+        Nearby connectivity is unavailable right now. The rest of the page is not affected.
+      </p>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+const ProjectNearbySection = ({ projectId, scrollMargin }) => {
+  const holderRef = useRef(null);
+  const [visible, setVisible] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [loc, setLoc] = useState({ status: "idle" });
+  const apiBase = `${process.env.REACT_APP_API_URL}/cust_api`;
+
+  // 1) lazy: nothing is requested until the section is within ~400px of the viewport
+  useEffect(() => {
+    if (visible) return undefined;
+    const el = holderRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "400px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+
+  // 2) the project's real location from the backend (cancelled when the project changes / the page is left)
+  useEffect(() => {
+    if (!visible || !projectId) return undefined;
+    const source = axios.CancelToken.source();
+    setLoc({ status: "loading" });
+    axios
+      .get(`${apiBase}/projects/${encodeURIComponent(projectId)}/nearby-connectivity/`, {
+        params: { resolve_only: 1, category: "metro" },
+        cancelToken: source.token,
+        timeout: 20000,
+      })
+      .then((res) => {
+        const l = res.data && res.data.project_location;
+        if (!res.data || !res.data.success || !l) throw new Error("no location");
+        setLoc({ status: "ok", lat: Number(l.latitude), lon: Number(l.longitude), name: res.data.project_name, address: l.address, precision: l.precision, source: l.source });
+      })
+      .catch((err) => {
+        if (axios.isCancel(err)) return;
+        const code = err?.response?.data?.error?.code;
+        setLoc({
+          status: "error",
+          kind: code === "invalid_project" || code === "project_not_found" ? "invalid" : code === "no_coordinates" ? "nolocation" : "failed",
+        });
+      });
+    return () => source.cancel("project changed");
+  }, [visible, projectId, attempt, apiBase]);
+
+  const note =
+    loc.status === "ok" && loc.source === "geocoded"
+      ? "This project's exact pin is not recorded, so the search is centred on the area of its address; distances are approximate."
+      : null;
+
+  return (
+    <PdSectionCard
+      id="nearby-connectivity"
+      sectionRef={holderRef}
+      scrollMargin={scrollMargin}
+      icon={PhMapTrifold}
+      first="Nearby"
+      accent="Connectivity"
+      subtitle="Explore important places and facilities near this project."
+    >
+      <ProjectNearbyBoundary>
+        {loc.status === "ok" ? (
+          <ProjectNearbyConnectivity
+            projectId={projectId}
+            baseUrl={apiBase}
+            latitude={loc.lat}
+            longitude={loc.lon}
+            projectName={loc.name}
+            locationNote={note}
+          />
+        ) : loc.status === "error" ? (
+          <div className="py-8 text-center">
+            <p className="font-semibold text-gray-800">
+              {loc.kind === "invalid"
+                ? "We couldn't find this project."
+                : loc.kind === "nolocation"
+                  ? "Location details aren't available for this project yet."
+                  : "We couldn't load nearby places."}
+            </p>
+            {loc.kind === "failed" && (
+              <button
+                type="button"
+                onClick={() => setAttempt((n) => n + 1)}
+                className="px-4 py-2 mt-3 text-sm font-semibold text-[#D61F45] bg-white border-[1.5px] border-[#D61F45] rounded-xl hover:bg-[#FDE8EC]"
+              >
+                Try again
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-3 animate-pulse" aria-busy="true" aria-label="Loading nearby places">
+            <div className="h-10 bg-gray-100 rounded-xl" />
+            <div className="h-72 bg-gray-100 rounded-2xl" />
+          </div>
+        )}
+      </ProjectNearbyBoundary>
+    </PdSectionCard>
+  );
+};
+
+
+/* ---------------------------------------------------------------------------------------------
+   Project Details page: building blocks of the redesign. They follow the Property Details design system
+   (Detail.js is the read-only reference; nothing from it is imported or modified).
+--------------------------------------------------------------------------------------------- */
+// Height of the site's fixed navbar (it marks itself with data-fixed-header), so sticky bars sit below it.
+const usePdHeaderHeight = () => {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const el = document.querySelector("[data-fixed-header]");
+    if (!el) return undefined;
+    const update = () => setHeight(el.offsetHeight);
+    update();
+    let observer;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(update);
+      observer.observe(el);
+    }
+    window.addEventListener("resize", update);
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  return height;
+};
+
+// White section card with an icon, a two-tone title and an optional subtitle / right-hand action.
+const PdSectionCard = ({ id, sectionRef, scrollMargin, icon: Icon, first, accent, subtitle, right, children }) => (
+  <section
+    id={id}
+    ref={sectionRef}
+    style={{ scrollMarginTop: scrollMargin }}
+    className="relative w-full p-4 mt-5 overflow-hidden bg-white border border-[#FDE8EC] md:p-6 rounded-3xl shadow-[0_10px_30px_rgba(214,31,69,0.06)]"
+  >
+    <div
+      aria-hidden="true"
+      className="absolute top-0 right-0 hidden w-72 h-24 pointer-events-none md:block bg-gradient-to-l from-[#FDE8EC] to-transparent opacity-70"
+    />
+    <div className="relative flex items-center gap-4 mb-5">
+      <span className="flex items-center justify-center flex-shrink-0 w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-[#FDE8EC] text-[#D61F45]">
+        <Icon size={26} weight="fill" />
+      </span>
+      <div className="flex-1 min-w-0">
+        <h3 className="m-0 text-xl font-bold md:text-2xl text-[#17253a]">
+          {first} {accent && <span className="text-[#D61F45]">{accent}</span>}
+        </h3>
+        {subtitle && <p className="m-0 mt-0.5 text-[13px] md:text-[14px] text-gray-500">{subtitle}</p>}
+      </div>
+      {right}
+    </div>
+    <div className="relative">{children}</div>
+  </section>
+);
+
+// Faint "ApnaGhar" watermark over project photos (same as the previous design).
+const PdWatermark = ({ size = "text-3xl" }) => (
+  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+    <span className={`${size} font-extrabold text-white rotate-[-30deg] opacity-40 select-none`}>ApnaGhar</span>
+  </div>
+);
+
 
 const ProjectDetail = () => {
   // const [showAllImages, setShowAllImages] = useState(false);
@@ -3637,35 +3847,63 @@ const ProjectDetail = () => {
     };
   }, [projects]);
 
-  // Tabs shown right below the image gallery (Overview / Amenities / About Property / Location)
+  // Section tabs (Property-Details look). A tab is hidden when its section is not rendered for this project.
+  const headerHeight = usePdHeaderHeight();
+  const tabsTop = headerHeight + 10;
+  const sectionScrollMargin = headerHeight + 96;
+  const nearbySectionRef = {
+    get current() {
+      return document.getElementById("nearby-connectivity");
+    },
+  };
   const detailTabs = [
-    {
-      key: "configurations",
-      label: "Configurations",
-      ref: configurationRef,
-    },
-    {
-      key: "statusTimeline",
-      label: "Status & Timeline",
-      ref: statusTimelineRef,
-    },
-    {
-      key: "amenities",
-      label: "Amenities",
-      ref: amenitiesRef,
-    },
+    { key: "configurations", label: "Configurations", icon: PhSquaresFour, ref: configurationRef },
+    { key: "statusTimeline", label: "Status & Timeline", icon: PhCalendarBlank, ref: statusTimelineRef },
+    { key: "amenities", label: "Amenities", icon: PhDiamond, ref: amenitiesRef, show: amenitiesList.length > 0 },
     {
       key: "aboutProject",
       label: "About the Project",
+      icon: PhInfo,
       ref: aboutPropertyRef,
+      show: !!projects[0]?.project_details?.project_description,
     },
-    {
-      key: "location",
-      label: "Location",
-      ref: locationRef,
-    },
-  ];
-  const [activeDetailTab, setActiveDetailTab] = useState("project_location");
+    { key: "location", label: "Location", icon: PhMapPin, ref: locationRef },
+    { key: "nearbyConnectivity", label: "Nearby Connectivity", icon: PhMapTrifold, ref: nearbySectionRef },
+  ].filter((t) => t.show !== false);
+  const [activeDetailTab, setActiveDetailTab] = useState("configurations");
+  const [galleryIndex, setGalleryIndex] = useState(0);
+  const [aboutOpen, setAboutOpen] = useState(false);
+
+  // Highlight the tab of the section being read while scrolling.
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length) {
+          const hit = detailTabs.find((t) => t.ref.current === visible[0].target);
+          if (hit) setActiveDetailTab(hit.key);
+        }
+      },
+      { rootMargin: `-${headerHeight + 110}px 0px -55% 0px` },
+    );
+    detailTabs.forEach((t) => t.ref.current && observer.observe(t.ref.current));
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projects.length, amenitiesList.length, headerHeight, projectId]);
+
+  // On narrow bars the tab row scrolls sideways: keep the active tab visible (horizontal only, the page does not move).
+  useEffect(() => {
+    const btn = document.querySelector(`[data-detail-tab="${activeDetailTab}"]`);
+    const bar = btn && btn.parentElement;
+    if (!bar || bar.scrollWidth <= bar.clientWidth) return;
+    bar.scrollTo({
+      left: btn.offsetLeft - (bar.clientWidth - btn.offsetWidth) / 2,
+      behavior: "smooth",
+    });
+  }, [activeDetailTab]);
   // Hero Section Data
   const project = projects?.[0]?.project_details || {};
   const projectProperties = projects?.[0]?.project_properties || [];
@@ -3720,772 +3958,438 @@ const ProjectDetail = () => {
   console.log("sliderImages:", sliderImages);
   const handleDetailTabClick = (tab) => {
     setActiveDetailTab(tab.key);
-    scrollToSection(tab.ref);
+    const el = tab.ref.current;
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  // ---- presentation data (all derived from the project's own data) ----
+  const pdGallery = [...new Set((sliderImages || []).filter(Boolean))];
+  const pdGalleryTotal = pdGallery.length;
+  const pdCurrentImage = pdGalleryTotal ? pdGallery[galleryIndex % pdGalleryTotal] : null;
+  const pdThumbs = pdGallery.slice(1, 4);
+  const pdHiddenCount = Math.max(0, pdGalleryTotal - 4) + (project.property_video ? 1 : 0);
+
+  const pdCarpetNums = projectProperties.map((p) => Number(p.carpet_area)).filter((n) => n > 0);
+  const pdCarpetUnit = (projectProperties.find((p) => p.carpet_area_in) || {}).carpet_area_in || "";
+  const pdCarpetText = pdCarpetNums.length
+    ? `${Math.min(...pdCarpetNums) === Math.max(...pdCarpetNums)
+      ? Math.min(...pdCarpetNums)
+      : `${Math.min(...pdCarpetNums)} - ${Math.max(...pdCarpetNums)}`}${pdCarpetUnit ? ` ${pdCarpetUnit}` : ""}`
+    : "";
+  const pdConfigText =
+    project.building_type === "Residential"
+      ? residentialConfigurations
+        ? `${residentialConfigurations} BHK`
+        : ""
+      : commercialConfigurations;
+  const pdStats = [
+    pdConfigText && { icon: PhBed, value: pdConfigText, label: "Configuration" },
+    pdCarpetText && { icon: PhArrowsOut, value: pdCarpetText, label: "Carpet Area" },
+    project.building_type && { icon: PhBuildings, value: project.building_type, label: "Project Type" },
+    project.possession_status && { icon: PhCheckCircle, value: project.possession_status, label: "Project Status" },
+  ].filter(Boolean);
+
+  const pdIconBtn =
+    "flex items-center justify-center gap-2 flex-shrink-0 w-full sm:w-12 h-12 text-[14px] font-semibold bg-white border-[1.5px] border-[#FAD3DB] rounded-xl text-[#D61F45] transition-colors hover:bg-[#FDE8EC] hover:border-[#D61F45]";
+  const pdIsFav = !!projects[0]?.project_details?.is_favorite;
+
   return (
-    <div className="max-w-full px-4 mx-auto md:px-16">
-      {/* Property Details Section */}
-      <div className="relative p-4 mb-4 rounded-lg shadow-sm bg-rose-50">
-        {project?.rera_id && (
-          <div className="absolute top-4 right-4 z-10 flex items-center gap-2 px-3 py-1.5 bg-white border border-green-200 rounded-md shadow-sm">
-            <span className="text-[10px] font-semibold uppercase text-green-700">
-              RERA ID
-            </span>
-            <span className="text-sm font-bold text-gray-800">
-              {project.rera_id}
-            </span>
-          </div>
-        )}
-        {/* Price Section - Moved to top on mobile */}
-        {/* <div className="flex flex-col items-start mb-4 space-y-1 sm:absolute sm:top-4 sm:right-4 sm:items-end sm:mb-0">
-          {loading ? (
-            <p className="text-xl font-bold my-text sm:text-2xl">Loading...</p>
-          ) : (
-            <>
-              {projects[0]?.project_properties?.length > 0 &&
-                (() => {
-                  const prices = projects[0].project_properties.map((p) =>
-                    Number(p.price),
-                  );
-                  const minPrice = Math.min(...prices);
-                  const maxPrice = Math.max(...prices);
-
-                  return (
-                    <p className="flex items-center mb-0 text-xl font-bold my-text sm:text-2xl">
-                      {minPrice === maxPrice ? (
-                        <>
-                          <FaRupeeSign className="mr-1" />
-                          {formatPrice(minPrice)}
-                        </>
-                      ) : (
-                        <>
-                          <FaRupeeSign className="mr-1" />
-                          {formatPrice(minPrice)}
-                          {" - "}
-                          <FaRupeeSign className="mx-1" />
-                          {formatPrice(maxPrice)}
-                        </>
-                      )}
-                    </p>
-                  );
-                })()}
-
-              {projects[0]?.project_properties?.length > 0 &&
-                (() => { */}
-        {/* Calculate price per sqft for each property */}
-        {/* const pricePerSqftList = projects[0].project_properties
-                    .map((p) => {
-                      const price = Number(p.price);
-                      const area = Number(p.area);
-                      return area > 0 ? price / area : null;
-                    })
-                    .filter((v) => v !== null);
-
-                  if (pricePerSqftList.length === 0) return null;
-
-                  const minPrice = Math.min(...pricePerSqftList);
-                  const maxPrice = Math.max(...pricePerSqftList);
-
-                  return (
-                    <p className="flex items-center text-base font-bold text-black sm:text-xs sm:-mt-2">
-                      {minPrice === maxPrice ? (
-                        <>
-                          <FaRupeeSign className="mr-1" />
-                          {formatPrice(Math.round(minPrice))} per sqft
-                        </>
-                      ) : (
-                        <>
-                          <FaRupeeSign className="mr-1" />
-                          {formatPrice(Math.round(minPrice))}
-                          {" - "}
-                          <FaRupeeSign className="mx-1" />
-                          {formatPrice(Math.round(maxPrice))} per sqft
-                        </>
-                      )}
-                    </p>
-                  );
-                })()}
-            </>
-          )}
-        </div> */}
-
-        {/* Property Title and Info */}
-        {/* <div className="mt-0 ml-0 sm:ml-2 sm:mt-2">
-          <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-normal sm:text-3xl">
-              {projects[0]?.project_details?.project_name || "Project Name"}
-            </h2> */}
-
-        {/* RERA badge  */}
-        {/* {projects[0]?.project_details?.rera_id &&
-              projects[0]?.project_details?.rera_id !== "" && (
-                <div className="flex items-center gap-1 px-2 py-1 bg-white shadow-sm">
-                  <div className="flex items-center justify-center w-6 h-6 bg-green-400 rounded-full">
-                    <svg
-                      className="w-4 h-4 text-white"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2.5}
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M5 13l4 4L19 7"
-                      />
-                    </svg>
-                  </div>
-                  <span className="text-sm font-medium text-gray-700">
-                    RERA
-                  </span>
-                </div>
-              )}
-          </div>
-
-          {(projects[0]?.project_details?.address ||
-            projects[0]?.project_details?.city_name ||
-            projects[0]?.project_details?.state) && (
-              <>
-                <p className="text-xl font-bold text-gray-700 sm:text-xl">
-                  By{" "}
-                  <span className="my-text">
-                    {projects[0]?.project_details?.connect_to_name}
-                  </span>
-                </p>
-
-                <p className="mt-1 text-base text-gray-600 sm:text-lg">
-                  {projects[0]?.project_details?.address && (
-                    <>
-                      <img
-                        src="/image/address_icon.png"
-                        alt="Address Icon"
-                        className="inline-block w-5 h-5 mr-2"
-                      />
-                      {projects[0].project_details.address}
-                      <br className="hidden sm:block" />
-                    </>
-                  )}
-
-                  {(projects[0]?.project_details?.city_name ||
-                    projects[0]?.project_details?.state) && (
-                      <>
-                        {projects[0]?.project_details?.city_name || ""}
-                        {projects[0]?.project_details?.city_name &&
-                          projects[0]?.project_details?.state
-                          ? ", "
-                          : ""}
-                        {projects[0]?.project_details?.state || ""}
-                      </>
-                    )}
-                </p>
-              </>
-            )}
-        </div> */}
-        <div className="mt-1">
-          {/* Project Name */}
-          <h1 className="text-3xl font-bold text-gray-900">
-            {project.project_name}
-          </h1>
-
-          {/* Residential / Commercial */}
-          <p className="mt-2 text-xl font-semibold my-text">{heroTitle}</p>
-          <div className="flex items-start gap-2 mt-2 text-gray-600">
-            <FaMapMarkerAlt className="mt-1 text-red-500 flex-shrink-0" />
-
-            <p className="text-sm leading-6">
-              {projects[0]?.project_details?.address}
-            </p>
-          </div>
+    <div className="w-full px-3 pt-4 pb-10 mx-auto max-w-[1440px] sm:px-6 lg:px-10 bg-[#FFF7F9] pd-page">
+      {/* ==================================================
+          HERO: name, configuration, address, RERA, price
+      ================================================== */}
+      <div className="relative overflow-hidden border border-[#FDE8EC] rounded-3xl bg-gradient-to-r from-white via-[#FFF1F4] to-[#FDE8EC]">
+        <div aria-hidden="true" className="absolute bottom-0 items-end hidden gap-1 pointer-events-none right-56 lg:flex text-[#D61F45] opacity-[0.12]">
+          <PhBuildings size={90} weight="fill" />
+          <PhBuildings size={140} weight="fill" />
+          <PhBuildings size={110} weight="fill" />
         </div>
 
-        {/* Property Features */}
-        <div className="flex flex-col items-start justify-between w-full  md:flex-row md:items-center">
-          <div className="flex flex-wrap justify-between w-full gap-3 sm:gap-4 sm:w-auto sm:justify-start">
-            {/* Price */}
-            {/* {projects[0]?.project_details?.average_project_price && (
-              <div className="flex flex-col items-start pr-3 border-r-2 border-rose-100 sm:items-center">
-                <p className="flex items-center text-base sm:text-lg">
-                  <FaRupeeSign className="mr-1 text-lg text-rose-700 sm:text-xl" />
+        <div className="relative p-4 md:p-7">
+          <button
+            type="button"
+            onClick={handleViewAll}
+            className="inline-flex items-center gap-2 px-4 py-2 mb-4 text-[14px] font-semibold text-[#D61F45] bg-white border border-[#FAD3DB] rounded-full shadow-sm hover:bg-[#FDE8EC] transition-colors"
+          >
+            <PhArrowLeft size={16} weight="bold" />
+            Back to Listings
+          </button>
 
-                  {formatAverageProjectPrice(
-                    projects[0]?.project_details?.average_project_price,
-                  )}
-                </p>
-
-                <span className="text-base leading-none text-gray-600 sm:text-lg">
-                  Price
-                </span>
-              </div>
-            )} */}
-            <div className="flex items-center mt-1 text-2xl font-bold my-text">
-              <span className="mr-2 text-3xl font-semibold text-gray-700">
-                Price Range :
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex items-start min-w-0 gap-4">
+              <span className="flex items-center justify-center flex-shrink-0 text-white rounded-full w-14 h-14 md:w-16 md:h-16 bg-gradient-to-br from-[#D61F45] to-[#B91C3C] shadow-[0_8px_20px_rgba(214,31,69,0.35)]">
+                <PhBuildings size={30} weight="fill" />
               </span>
-
-              {minPrice === maxPrice ? (
-                <>
-                  <FaRupeeSign className="mr-1" />
-                  {formatPrice(minPrice)}
-                </>
-              ) : (
-                <>
-                  <FaRupeeSign className="mr-1" />
-                  {formatPrice(minPrice)}
-                  <span className="mx-2">-</span>
-                  <FaRupeeSign className="mr-1" />
-                  {formatPrice(maxPrice)}
-                </>
-              )}
-            </div>
-
-            {/* BHK */}
-            {/* {projects[0]?.project_details?.bhk_type && (
-              <div className="flex flex-col items-start pr-3 border-r-2 border-rose-100 sm:items-center">
-                <p className="flex items-center text-base sm:text-lg">
-                  <AiFillHome className="mt-1 mr-1 text-lg text-rose-700 sm:text-xl" />
-
-                  {projects[0]?.project_details?.bhk_type}
-                </p>
-
-                <span className="text-base leading-none text-gray-600 sm:text-lg">
-                  BHK
-                </span>
-              </div>
-            )} */}
-
-            {/* Area */}
-            {/* {projects[0]?.project_details?.area && (
-              <div className="flex flex-col items-start px-3 border-r-2 border-rose-100 sm:items-center">
-                <p className="flex items-center text-base sm:text-lg">
-                  <BiShapeSquare className="text-lg text-rose-700 sm:text-xl" />
-
-                  <span className="ml-1">
-                    {projects[0]?.project_details?.area}{" "}
-                    {projects[0]?.project_details?.area_in
-                      ? projects[0]?.project_details?.area_in
-                        .charAt(0)
-                        .toUpperCase() +
-                      projects[0]?.project_details?.area_in
-                        .slice(1)
-                        .toLowerCase()
-                      : ""}
-                  </span>
-                </p>
-
-                <span className="text-base leading-none text-gray-600 sm:text-lg">
-                  Area
-                </span>
-              </div>
-            )} */}
-
-            {/* Carpet Area */}
-            {/* {projects[0]?.project_details?.carpet_area && (
-              <div className="flex flex-col items-start px-3 border-r-2 border-rose-100 sm:items-center">
-                <p className="flex items-center text-base sm:text-lg">
-                  <BiShapeSquare className="text-lg text-rose-700 sm:text-xl" />
-
-                  <span className="ml-1">
-                    {projects[0]?.project_details?.carpet_area}{" "}
-                    {projects[0]?.project_details?.carpet_area_unit
-                      ? projects[0]?.project_details?.carpet_area_unit
-                        .charAt(0)
-                        .toUpperCase() +
-                      projects[0]?.project_details?.carpet_area_unit
-                        .slice(1)
-                        .toLowerCase()
-                      : ""}
-                  </span>
-                </p>
-
-                <span className="text-base leading-none text-gray-600 sm:text-lg">
-                  Carpet Area
-                </span>
-              </div>
-            )} */}
-
-            {/* Possession */}
-            {/* {projects[0]?.project_details?.possession_date && (
-              <div className="flex flex-col items-start pl-2 sm:pl-3 sm:items-center">
-                <p className="flex items-center text-base sm:text-lg">
-                  <MdDateRange className="text-lg text-rose-700 sm:text-xl" />
-
-                  <span className="ml-1">
-                    {new Date(
-                      projects[0]?.project_details?.possession_date,
-                    ).toLocaleDateString("en-GB", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </span>
-                </p>
-
-                <span className="text-base leading-none text-gray-600 sm:text-lg">
-                  Possession
-                </span>
-              </div>
-            )} */}
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap w-full gap-2 mt-4 sm:gap-4 md:mt-0 sm:w-auto">
-            {projects[0]?.project_details?.virtual_tour_availability ===
-              "Yes" && (
-                <button
-                  className={`px-6 py-2 text-lg flex items-center gap-2 w-full sm:w-auto justify-center 
-                ${scheduledDateLabel === "Virtual Tour"
-                      ? "bg-white border my-text rounded-lg"
-                      : projects[0]?.tour_schedule?.[0]?.status === "Accepted"
-                        ? "bg-green-500 text-white rounded-full"
-                        : "bg-[#FFD700] text-black rounded-full"
-                    }`}
-                  onClick={() => {
-                    const token = sessionStorage.getItem("accessToken");
-
-                    if (scheduledDateLabel !== "Virtual Tour") {
-                      history.push({
-                        pathname: "/dashboard",
-                        state: { page: "myVirtualtour" },
-                      });
-                    } else {
-                      if (token) {
-                        setIsModalOpen(true);
-                      } else {
-                        setOpenVirtualTourAfterLogin(true);
-                        setIsLoginModalOpen(true);
-                      }
-                    }
-                  }}
-                >
-                  <PiCubeFocus size={20} />
-
-                  {scheduledDateLabel}
-
-                  {scheduledDateLabel !== "Virtual Tour" && (
-                    <HiOutlineArrowRight size={16} />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="m-0 text-2xl font-extrabold leading-tight md:text-[38px] text-[#17253a] break-words">
+                    {project.project_name}
+                  </h1>
+                  {project.mark_as_featured === "Yes" && (
+                    <span className="flex items-center gap-1.5 px-3 py-1 text-[13px] font-bold rounded-lg bg-[#FDE8EC] text-[#D61F45]">
+                      <PhCrown size={15} weight="fill" />
+                      Featured
+                    </span>
                   )}
-                </button>
-              )}
-
-            {isModalOpen && (
-              <GetScheduleModal
-                onClose={() => setIsModalOpen(false)}
-                projectDetails={projectDetails}
-                setScheduledDateLabel={setScheduledDateLabel}
-                setIsModalOpen={setIsModalOpen}
-              />
-            )}
-
-            {/* Login Modal */}
-            <Login1
-              isOpen={isLoginModalOpen}
-              onClose={() => setIsLoginModalOpen(false)}
-              onSwitchToSignUp={() => {
-                setIsLoginModalOpen(false);
-                setIsSignUpModalOpen(true);
-              }}
-              onLoginSuccess={handleLoginSuccess}
-            />
-
-            {/* Signup Modal */}
-            <SignUp1
-              isOpen={isSignUpModalOpen}
-              onClose={() => setIsSignUpModalOpen(false)}
-              onSwitchToLogin={() => {
-                setIsSignUpModalOpen(false);
-                setIsLoginModalOpen(true);
-              }}
-            />
-
-            {/* Download Brochure */}
-            <button
-              className="w-full px-3 py-1 text-sm text-black bg-white border rounded-lg sm:px-4 sm:py-2 sm:text-lg sm:w-auto"
-              onClick={() => {
-                if (!userId) {
-                  setIsLoginModalOpen(true);
-                  return;
-                }
-
-                const filePath = projects[0]?.project_details?.brochure_doc;
-
-                if (filePath) {
-                  const isFullUrl = filePath.startsWith("http");
-
-                  const fileUrl = isFullUrl
-                    ? filePath
-                    : `${process.env.REACT_APP_API_URL}/media/${filePath}`;
-
-                  const link = document.createElement("a");
-
-                  link.href = fileUrl;
-                  link.target = "_blank";
-                  link.rel = "noopener noreferrer";
-                  link.download = filePath.split("/").pop();
-
-                  document.body.appendChild(link);
-                  link.click();
-                  document.body.removeChild(link);
-                } else {
-                  alert("No brochure found.");
-                }
-              }}
-            >
-              Download Brochure
-            </button>
-
-            {/* Contact Details */}
-            <div
-              className="w-full px-3 py-1 text-sm text-white my-bg rounded-lg cursor-pointer sm:px-4 sm:py-2 sm:text-lg sm:w-auto"
-              onClick={() => {
-                const token = sessionStorage.getItem("accessToken");
-
-                if (token) {
-                  if (freeViewCount > 0) {
-                    const updatedCount = -1;
-                    setFreeViewCount(updatedCount);
-                    handleAddCount(updatedCount);
-                  } else if (paidViewCount > 0) {
-                    const updatedCount = -1;
-                    setPaidViewCount(updatedCount);
-                    handleAddCount(updatedCount);
-                  }
-
-                  setIsContactModalOpen(true);
-                } else {
-                  setOpenContactModalAfterLogin(true);
-                  setIsLoginModalOpen(true);
-                }
-              }}
-            >
-              Contact Details
+                  {project.rera_id && (
+                    <span className="flex items-center gap-1.5 px-3 py-1 text-[13px] font-bold rounded-lg bg-green-50 text-green-700 border border-green-200">
+                      <PhSealCheck size={15} weight="fill" />
+                      RERA ID {project.rera_id}
+                    </span>
+                  )}
+                </div>
+                {heroTitle && heroLocation && (
+                  <p className="m-0 mt-1.5 text-[15px] md:text-[18px] font-semibold text-[#D61F45] break-words">{heroTitle}</p>
+                )}
+                {project.address && (
+                  <p className="flex items-start gap-1.5 m-0 mt-2 text-[14px] md:text-[16px] text-gray-600 max-w-[80ch]">
+                    <PhMapPin size={20} weight="fill" className="flex-shrink-0 mt-0.5 text-[#D61F45]" />
+                    <span className="break-words">{project.address}</span>
+                  </p>
+                )}
+              </div>
             </div>
 
-            {isContactModalOpen && (
-              <ContactDetails
-                onClose={() => setIsContactModalOpen(false)}
-                fullName={
-                  freeViewCount <= 0 && paidViewCount <= 0
-                    ? `****${userDetails.full_name.slice(-1)}`
-                    : userDetails.full_name
-                }
-                mobile={
-                  freeViewCount <= 0 && paidViewCount <= 0
-                    ? `********${userDetails.mobile_number.slice(-3)}`
-                    : userDetails.mobile_number
-                }
-                showUpgradePrompt={freeViewCount <= 0 && paidViewCount <= 0}
-              />
+            {minPrice > 0 && (
+              <div className="flex-shrink-0 pl-[4.5rem] lg:pl-0 lg:text-right">
+                <p className="m-0 text-[12px] font-semibold tracking-wide text-gray-500 uppercase">Price Range</p>
+                <p className="m-0 mt-1 text-3xl font-extrabold md:text-[36px] leading-none text-[#D61F45]">
+                  ₹ {formatPrice(minPrice)}
+                  {minPrice !== maxPrice && <> - ₹ {formatPrice(maxPrice)}</>}
+                </p>
+              </div>
             )}
-
-            {/* Favorite + Share */}
-            <div className="flex justify-between w-full gap-2 sm:gap-4 sm:w-auto sm:justify-start">
-              {/* Favorite */}
-              <button
-                type="button"
-                className="p-2 text-xs font-normal text-white bg-white bg-opacity-50 backdrop-blur-sm"
-                onClick={() => {
-                  if (projects[0]?.project_details?.is_favorite) {
-                    removeFromFavoritesRecommendedProperty(
-                      projects[0]?.project_details?.favorite_id,
-                    );
-                  } else {
-                    addToFavoritesRecommendedProperty(
-                      projects[0]?.project_details?._id,
-                    );
-                  }
-                }}
-              >
-                <Heart
-                  size={22}
-                  color={
-                    projects[0]?.project_details?.is_favorite ? "red" : "gray"
-                  }
-                  fill={
-                    projects[0]?.project_details?.is_favorite
-                      ? "red"
-                      : "transparent"
-                  }
-                  stroke={
-                    projects[0]?.project_details?.is_favorite ? "red" : "gray"
-                  }
-                />
-              </button>
-
-              {/* Share */}
-              <button
-                type="button"
-                className="flex items-center justify-center w-8 h-8 bg-white rounded-md cursor-pointer sm:w-10 sm:h-10"
-                onClick={() => setIsShareModalOpen(true)}
-              >
-                <FiShare2 className="text-xl text-gray-600 sm:text-2xl" />
-              </button>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* Image Section & Contact Form */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 h-auto md:h-[550px]">
-        <div className="grid grid-cols-1 col-span-2 gap-1 md:grid-cols-1">
-          <div className="flex flex-col gap-2 mt-6 md:flex-row">
-            {images.length === 0 ? (
-              // Case: No images → Cover takes full width
-              <div className="w-full">
-                <img
-                  src={sliderImages[1] || sliderImages[0]}
-                  alt="Main"
-                  className="rounded-2xl w-full h-64 md:h-[400px] object-cover"
-                />
+      {/* ==================================================
+          Quick stats + actions
+      ================================================== */}
+      <div className="flex flex-col gap-4 p-3 mt-4 bg-white border border-[#FDE8EC] md:p-4 lg:flex-row lg:items-center lg:justify-between rounded-2xl shadow-[0_8px_24px_rgba(214,31,69,0.06)]">
+        {pdStats.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:flex lg:gap-0">
+            {pdStats.map(({ icon: Icon, value, label }, i) => (
+              <div
+                key={label}
+                className={`flex items-center gap-3 lg:px-5 ${i === 0 ? "lg:pl-1" : "lg:border-l lg:border-[#FDE8EC]"}`}
+              >
+                <span className="flex items-center justify-center flex-shrink-0 w-11 h-11 rounded-full bg-[#FDE8EC] text-[#D61F45]">
+                  <Icon size={22} weight="fill" />
+                </span>
+                <div className="leading-tight min-w-0">
+                  <p className="m-0 text-[14px] sm:text-[15px] font-bold text-[#17253a] break-words">{value}</p>
+                  <p className="m-0 text-[12px] text-gray-500">{label}</p>
+                </div>
               </div>
-            ) : (
-              <>
-                {/* Left Side - Main Image (Always shown) */}
-                {/* <div className="md:basis-[60%]">
-                  <div className="relative">
-                    <img
-                      src={projects[0]?.project_details?.cover_image}
-                      alt="Main"
-                      className="rounded-2xl w-full h-64 md:h-[400px] object-cover"
-                    />
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      <span className="text-2xl font-bold text-white rotate-[-30deg] opacity-60">
-                        NoWayBroker
-                      </span>
-                    </div>
-                  </div>
-                </div> */}
-                <div className="md:basis-[60%] w-full overflow-hidden border border-red-500">
-                  <Slider {...sliderSettings}>
-                    {sliderImages.map((image, index) => (
-                      <div key={index}>
-                        <img
-                          src={image}
-                          alt={`Project ${index + 1}`}
-                          className="w-full h-[400px] object-cover rounded-2xl"
-                        />
-                      </div>
-                    ))}
-                  </Slider>
-                </div>
+            ))}
+          </div>
+        )}
 
-                {/* Right Side - Video and Other Images */}
-                <div className="md:basis-[40%] flex flex-col justify-start gap-2 px-2">
-                  {/* Property Video Section (if available) */}
-                  <div
-                    className="relative cursor-pointer"
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          {projects[0]?.project_details?.virtual_tour_availability === "Yes" && (
+            <button
+              type="button"
+              className={`flex items-center justify-center gap-2 px-3 sm:px-5 h-12 text-[14px] sm:text-[15px] font-semibold whitespace-nowrap border-[1.5px] rounded-xl transition-colors ${scheduledDateLabel === "Virtual Tour"
+                ? "bg-white border-[#D61F45] text-[#D61F45] hover:bg-[#FDE8EC]"
+                : projects[0]?.tour_schedule?.[0]?.status === "Accepted"
+                  ? "bg-green-500 border-green-500 text-white hover:bg-green-600"
+                  : "bg-amber-400 border-amber-400 text-[#17253a] hover:bg-amber-500"
+                }`}
+              onClick={() => {
+                const token = sessionStorage.getItem("accessToken");
+
+                if (scheduledDateLabel !== "Virtual Tour") {
+                  history.push({
+                    pathname: "/dashboard",
+                    state: { page: "myVirtualtour" },
+                  });
+                } else {
+                  if (token) {
+                    setIsModalOpen(true);
+                  } else {
+                    setOpenVirtualTourAfterLogin(true);
+                    setIsLoginModalOpen(true);
+                  }
+                }
+              }}
+            >
+              <PhVideoCamera size={20} weight="fill" />
+              {scheduledDateLabel}
+              {scheduledDateLabel !== "Virtual Tour" && <PhArrowRight size={16} weight="bold" />}
+            </button>
+          )}
+
+          {isModalOpen && (
+            <GetScheduleModal
+              onClose={() => setIsModalOpen(false)}
+              projectDetails={projectDetails}
+              setScheduledDateLabel={setScheduledDateLabel}
+              setIsModalOpen={setIsModalOpen}
+            />
+          )}
+
+          {/* Login Modal */}
+          <Login1
+            isOpen={isLoginModalOpen}
+            onClose={() => setIsLoginModalOpen(false)}
+            onSwitchToSignUp={() => {
+              setIsLoginModalOpen(false);
+              setIsSignUpModalOpen(true);
+            }}
+            onLoginSuccess={handleLoginSuccess}
+          />
+
+          {/* Signup Modal */}
+          <SignUp1
+            isOpen={isSignUpModalOpen}
+            onClose={() => setIsSignUpModalOpen(false)}
+            onSwitchToLogin={() => {
+              setIsSignUpModalOpen(false);
+              setIsLoginModalOpen(true);
+            }}
+          />
+
+          {/* Download Brochure */}
+          <button
+            type="button"
+            className="flex items-center justify-center gap-2 px-3 sm:px-5 h-12 text-[14px] sm:text-[15px] font-semibold whitespace-nowrap text-[#D61F45] bg-white border-[1.5px] border-[#D61F45] rounded-xl hover:bg-[#FDE8EC] transition-colors"
+            onClick={() => {
+              if (!userId) {
+                setIsLoginModalOpen(true);
+                return;
+              }
+
+              const filePath = projects[0]?.project_details?.brochure_doc;
+
+              if (filePath) {
+                const isFullUrl = filePath.startsWith("http");
+
+                const fileUrl = isFullUrl
+                  ? filePath
+                  : `${process.env.REACT_APP_API_URL}/media/${filePath}`;
+
+                const link = document.createElement("a");
+
+                link.href = fileUrl;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.download = filePath.split("/").pop();
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+              } else {
+                alert("No brochure found.");
+              }
+            }}
+          >
+            <PhDownloadSimple size={19} weight="bold" />
+            Download Brochure
+          </button>
+
+          {/* Contact Details */}
+          <button
+            type="button"
+            className="flex items-center justify-center gap-2 px-3 sm:px-6 h-12 text-[14px] sm:text-[15px] font-semibold whitespace-nowrap text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] shadow-[0_6px_18px_rgba(214,31,69,0.35)] hover:shadow-[0_10px_24px_rgba(214,31,69,0.45)] transition-shadow"
+            onClick={() => {
+              const token = sessionStorage.getItem("accessToken");
+
+              if (token) {
+                if (freeViewCount > 0) {
+                  const updatedCount = -1;
+                  setFreeViewCount(updatedCount);
+                  handleAddCount(updatedCount);
+                } else if (paidViewCount > 0) {
+                  const updatedCount = -1;
+                  setPaidViewCount(updatedCount);
+                  handleAddCount(updatedCount);
+                }
+
+                setIsContactModalOpen(true);
+              } else {
+                setOpenContactModalAfterLogin(true);
+                setIsLoginModalOpen(true);
+              }
+            }}
+          >
+            <PhPhone size={19} weight="fill" />
+            Contact Details
+          </button>
+
+          {isContactModalOpen && (
+            <ContactDetails
+              onClose={() => setIsContactModalOpen(false)}
+              fullName={
+                freeViewCount <= 0 && paidViewCount <= 0
+                  ? `****${userDetails.full_name.slice(-1)}`
+                  : userDetails.full_name
+              }
+              mobile={
+                freeViewCount <= 0 && paidViewCount <= 0
+                  ? `********${userDetails.mobile_number.slice(-3)}`
+                  : userDetails.mobile_number
+              }
+              showUpgradePrompt={freeViewCount <= 0 && paidViewCount <= 0}
+            />
+          )}
+
+          {/* Favorite */}
+          <button
+            type="button"
+            title={pdIsFav ? "Remove from favourites" : "Save to favourites"}
+            aria-label={pdIsFav ? "Remove from favourites" : "Save to favourites"}
+            className={pdIconBtn}
+            onClick={() => {
+              if (projects[0]?.project_details?.is_favorite) {
+                removeFromFavoritesRecommendedProperty(
+                  projects[0]?.project_details?.favorite_id,
+                );
+              } else {
+                addToFavoritesRecommendedProperty(
+                  projects[0]?.project_details?._id,
+                );
+              }
+            }}
+          >
+            <PhHeart size={22} weight={pdIsFav ? "fill" : "bold"} />
+            <span className="sm:hidden">{pdIsFav ? "Saved" : "Save"}</span>
+          </button>
+
+          {/* Share */}
+          <button
+            type="button"
+            title="Share"
+            aria-label="Share project"
+            className={pdIconBtn}
+            onClick={() => setIsShareModalOpen(true)}
+          >
+            <PhShareNetwork size={22} weight="bold" />
+            <span className="sm:hidden">Share</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ==================================================
+          Main grid: content (left) + enquiry (right)
+      ================================================== */}
+      <div className="grid grid-cols-1 gap-5 mt-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0">
+          {/* ---------- Gallery ---------- */}
+          <div className="p-3 bg-white border border-[#FDE8EC] rounded-3xl shadow-[0_10px_30px_rgba(214,31,69,0.06)]">
+            <div className={`grid gap-3 ${pdThumbs.length ? "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]" : ""}`}>
+              {/* Main photo */}
+              <div className="relative overflow-hidden rounded-2xl bg-[#FFF1F4] h-64 sm:h-80 md:h-[420px]">
+                {pdCurrentImage ? (
+                  <img
+                    src={pdCurrentImage}
+                    alt={project.project_name || "Project"}
+                    className="object-cover w-full h-full cursor-pointer"
                     onClick={() => setShowAllImages(true)}
-                  >
-                    {/* {images.length > 0 ? (
-                      <div className="relative">
-                        <img
-                          src={images[0].image}
-                          alt="Preview"
-                          className="rounded-2xl w-full h-48 md:h-[195px] object-cover"
-                        />
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <span className="text-2xl font-bold text-white rotate-[-30deg] opacity-60">
-                            NoWayBroker
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="mt-2 text-lg text-center text-gray-500">
-                        No images available for this project.
-                      </p>
-                    )} */}
-                    {/* <div className="w-full">
-                      <Slider {...sliderSettings}>
-                        {sliderImages.map((image, index) => (
-                      <div key={index}>
-                      <img
-                        src={image}
-                        alt={`Project ${index + 1}`}
-                        className="rounded-2xl w-full h-64 md:h-[400px] object-cover"
-                      />
-                      </div>
-                      ))}
-                      </Slider>
-                      </div> */}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center w-full h-full text-[#D61F45]">
+                    <PhImages size={48} />
                   </div>
+                )}
+                <PdWatermark size="text-4xl" />
 
-                  {/* Property Images Section */}
-                  <div className="grid grid-cols-1 gap-2 mt-2">
-                    {(() => {
-                      const filteredImages = images.filter(
-                        (img) =>
-                          img.image !==
-                          projects[0]?.project_details?.cover_image,
-                      );
-
-                      // Case 1: No images
-                      if (filteredImages.length === 0) {
-                        return (
-                          <p className="mt-4 text-lg text-center text-gray-500">
-                            No images available for this project.
-                          </p>
-                        );
-                      }
-
-                      //  Case 2: Only one image → Don't render anything
-                      if (filteredImages.length === 1) {
-                        return null;
-                      }
-
-                      // Case 3: More than one image → Render as usual
-                      return (
-                        <div
-                          className="relative cursor-pointer"
-                          onClick={() => setShowAllImages(true)}
-                        >
-                          <div className="relative">
-                            <img
-                              src={filteredImages[1]?.image}
-                              alt="Preview"
-                              className="rounded-2xl w-full h-48 md:h-[190px] object-cover"
-                            />
-                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                              <span className="text-2xl font-bold text-white rotate-[-30deg] opacity-60">
-                                ApnaGhar
-                              </span>
-                            </div>
-                          </div>
-                          {filteredImages.length > 1 && (
-                            <div className="absolute inset-0 flex items-center justify-center text-xl font-semibold text-white bg-black bg-opacity-50 rounded-2xl">
-                              {(() => {
-                                const count =
-                                  filteredImages.length -
-                                  1 +
-                                  (projects[0]?.project_details?.property_video
-                                    ? 1
-                                    : 0);
-
-                                return count > 0 ? (
-                                  <div className="absolute inset-0 flex items-center justify-center text-xl font-semibold text-white bg-black bg-opacity-50 rounded-2xl">
-                                    +{count} View All
-                                  </div>
-                                ) : null;
-                              })()}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-          {/* Sticky Tabs Section: Overview | Amenities | About Property | Location */}
-          <div className="sticky top-0 z-30 mt-4 bg-white border rounded-lg shadow-sm">
-            <div className="flex overflow-x-auto">
-              {detailTabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => handleDetailTabClick(tab)}
-                  className={`px-5 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${activeDetailTab === tab.key
-                    ? "border-rose-600 text-rose-600"
-                    : "border-transparent text-gray-600 hover:text-rose-600"
-                    }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {showAllImages && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-75">
-              <div className="relative w-11/12 p-6 overflow-auto bg-white rounded-lg h-5/6">
-                {/* <button
-                  className="absolute text-3xl text-black top-4 right-4"
-                  onClick={() => setShowAllImages(false)}
-                ></button> */}
-                <button
-                  className="absolute z-10 text-3xl text-black top-4 right-4 hover:text-red-600"
-                  onClick={() => setShowAllImages(false)}
-                >
-                  <IoMdClose size={28} />
-                </button>
-
-                {/* <div className="sticky top-0 z-50 bg-white border rounded-lg shadow mt-4">
-                  <div className="flex">
-                    <button
-                      onClick={() =>
-                        document
-                          .getElementById("project-location")
-                          ?.scrollIntoView({ behavior: "smooth" })
-                      }
-                      className="px-5 py-3 text-sm font-medium hover:text-red-600"
-                    >
-                      Configurations
-                    </button>
-
-                    <button
-                      onClick={() =>
-                        document
-                          .getElementById("overview")
-                          ?.scrollIntoView({ behavior: "smooth" })
-                      }
-                      className="px-5 py-3 text-sm font-medium hover:text-red-600"
-                    >
-                      Overview
-                    </button>
-
-                    <button
-                      onClick={() =>
-                        document
-                          .getElementById("amenities")
-                          ?.scrollIntoView({ behavior: "smooth" })
-                      }
-                      className="px-5 py-3 text-sm font-medium hover:text-red-600"
-                    >
-                      Amenities
-                    </button>
-
-                    <button
-                      onClick={() =>
-                        document
-                          .getElementById("location")
-                          ?.scrollIntoView({ behavior: "smooth" })
-                      }
-                      className="px-5 py-3 text-sm font-medium hover:text-red-600"
-                    >
-                      Location
-                    </button>
-                  </div>
-                </div> */}
-                <h2 className="mb-4 text-2xl font-semibold">Gallery</h2>
-                <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                  {/* All Images */}
-                  {images.map((img, index) => (
-                    <div className="relative">
-                      <img
-                        key={img._id || index}
-                        src={img.image}
-                        alt={`Gallery ${index}`}
-                        className="object-cover w-full h-48 rounded-lg"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <span className="text-2xl font-bold text-white rotate-[-30deg] opacity-60">
-                          ApnaGhar
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-
-                  {/* Video inside gallery if available */}
-                  {projects[0]?.project_details?.property_video && (
-                    <video
-                      src={projects[0].project_details.property_video}
-                      controls
-                      className="object-cover w-full h-48 rounded-lg"
-                    />
+                <div className="absolute flex flex-wrap gap-2 top-3 left-3">
+                  {project.building_type && (
+                    <span className="px-3 py-1.5 text-[13px] font-semibold text-white rounded-lg shadow bg-[#17253a]/80 backdrop-blur-sm">
+                      {project.building_type}
+                    </span>
+                  )}
+                  {project.mark_as_featured === "Yes" && (
+                    <span className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold text-white rounded-lg shadow bg-[#D61F45]">
+                      <PhCrown size={15} weight="fill" />
+                      Featured
+                    </span>
                   )}
                 </div>
+
+                {pdGalleryTotal > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous photo"
+                      onClick={() => setGalleryIndex((i) => (i - 1 + pdGalleryTotal) % pdGalleryTotal)}
+                      className="absolute flex items-center justify-center -translate-y-1/2 bg-white rounded-full shadow-lg w-11 h-11 left-3 top-1/2 text-[#D61F45] hover:scale-105 transition-transform"
+                    >
+                      <PhCaretLeft size={20} weight="bold" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next photo"
+                      onClick={() => setGalleryIndex((i) => (i + 1) % pdGalleryTotal)}
+                      className="absolute flex items-center justify-center -translate-y-1/2 bg-white rounded-full shadow-lg w-11 h-11 right-3 top-1/2 text-[#D61F45] hover:scale-105 transition-transform"
+                    >
+                      <PhCaretRight size={20} weight="bold" />
+                    </button>
+                    <span className="absolute flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold text-white rounded-lg bottom-3 left-3 bg-black/60 backdrop-blur-sm">
+                      <PhImages size={15} />
+                      {(galleryIndex % pdGalleryTotal) + 1}/{pdGalleryTotal}
+                    </span>
+                  </>
+                )}
               </div>
+
+              {/* Thumbnails */}
+              {pdThumbs.length > 0 && (
+                <div
+                  className="grid gap-3 grid-cols-[repeat(var(--pd-n),minmax(0,1fr))] md:grid-cols-1 md:[grid-template-rows:repeat(var(--pd-n),minmax(0,1fr))] md:h-[420px]"
+                  style={{ "--pd-n": pdThumbs.length }}
+                >
+                  {pdThumbs.map((src, i) => {
+                    const isLast = i === pdThumbs.length - 1 && pdHiddenCount > 0;
+                    return (
+                      <button
+                        type="button"
+                        key={src}
+                        onClick={() => (isLast ? setShowAllImages(true) : setGalleryIndex(i + 1))}
+                        className={`relative h-24 overflow-hidden sm:h-28 md:h-auto rounded-2xl ring-offset-2 transition-shadow ${galleryIndex % pdGalleryTotal === i + 1 ? "ring-2 ring-[#D61F45]" : ""}`}
+                      >
+                        <img src={src} alt={`Photo ${i + 2}`} className="object-cover w-full h-full" />
+                        <PdWatermark size="text-lg" />
+                        {isLast && (
+                          <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-white bg-black/55">
+                            <PhImages size={26} />
+                            <span className="text-[15px] font-bold">+{pdHiddenCount} Photos</span>
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          )}
+          </div>
+
+          {/* ---------- Section tabs (sticky) ---------- */}
+          <div className="sticky z-20 pt-2 pb-1 mt-2 -mx-1 px-1 bg-[#FFF7F9]" style={{ top: tabsTop }}>
+            <div className="flex gap-1 p-2 overflow-x-auto bg-white border border-[#FDE8EC] rounded-2xl shadow-[0_8px_24px_rgba(214,31,69,0.08)] [scrollbar-width:thin]">
+              {detailTabs.map((tab) => {
+                const active = activeDetailTab === tab.key;
+                const TabIcon = tab.icon;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    data-detail-tab={tab.key}
+                    onClick={() => handleDetailTabClick(tab)}
+                    className={`flex items-center flex-shrink-0 gap-2 px-4 py-2.5 text-[14px] font-semibold rounded-xl transition-all ${active
+                      ? "bg-gradient-to-r from-[#D61F45] to-[#B91C3C] text-white shadow-[0_6px_16px_rgba(214,31,69,0.3)]"
+                      : "text-gray-600 hover:text-[#D61F45] hover:bg-[#FFF1F4]"
+                      }`}
+                  >
+                    <TabIcon size={18} weight={active ? "fill" : "regular"} />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {isShareModalOpen && (
             <ShareModal
               currentShareUrl={currentShareUrl}
@@ -4494,428 +4398,228 @@ const ProjectDetail = () => {
             />
           )}
 
+          {/* ---------- Configurations ---------- */}
+          <PdSectionCard
+            sectionRef={configurationRef}
+            scrollMargin={sectionScrollMargin}
+            icon={PhSquaresFour}
+            first="Project"
+            accent="Configurations"
+            subtitle="Available unit types, prices and specifications."
+          >
+            {(() => {
+              const cfgProject = projects[0]?.project_details || {};
+              const cfgProperties = projects[0]?.project_properties || [];
+              const hiddenPropertyFields = [
+                "_id",
+                "project",
+                "image",
+                "created_at",
+                "updated_at",
+                "price",
+                "bhk",
+                "carpet_area_in",
+                "area_in",
+                "project_type",
+              ];
+              const fieldLabel = (key, property) => {
+                let label = key
+                  .replace(/_/g, " ")
+                  .replace(/([A-Z])/g, " $1")
+                  .replace(/\b\w/g, (c) => c.toUpperCase());
+                if (key === "bhk_type") label = "Configuration";
+                if (key === "project_floor") label = "Floor";
+                if (key === "bathroom") label = "Bathrooms";
+                if (key === "balcony") label = "Balconies";
+                if (key === "furnished_type") label = "Furnishing";
+                if (key === "age_of_property") label = "Property Age";
+                if (key === "no_of_open_sides") label = "No. of Open Sides";
+                if (key === "property_dimensions_length") label = "Length of Plot";
+                if (key === "property_dimensions_breadth") label = "Breadth of Plot";
+                if (key === "parking_types") label = "Parking Type";
+                if (key === "number_of_seats_available") label = "Seats Available";
+                if (key === "purchase_type") label = "Purchase Type";
+                if (key === "sub_project_type") {
+                  if (property.project_type === "Plot/Land") label = "Land Type";
+                  else if (property.project_type === "Retail") label = "Retail Type";
+                  else if (property.project_type === "Office") label = "Office Type";
+                  else if (property.project_type === "Storage") label = "Storage Type";
+                  else if (property.project_type === "Industry") label = "Industry Type";
+                  else if (property.project_type === "Hospitality") label = "Hospitality Type";
+                  else label = "Sub Project Type";
+                }
+                return label;
+              };
 
-          {/* Property Location Section */}
-          {/* {projects[0]?.project_details?.address && (
-            <div
-              ref={projectLocationSectionRef} // 👈 NEW (purvi projectLocationRef hota, to already top-level var sobat conflict karat hota)
-              className="p-3 mt-6 bg-white rounded-lg shadow-sm"
-            >
-              <h3 className="text-xl font-bold">Project Location</h3>
-              <p className="mt-1 text-lg text-black">
-                <img
-                  src="/image/address_icon.png"
-                  alt="Address Icon"
-                  className="inline-block w-5 h-5 mr-2"
-                />
-                {projects[0].project_details.address}
-              </p>
-            </div>
-          )} */}
-
-          {/* Configurations Section */}
-
-          <div ref={configurationRef}>
-            <h3 className="mb-6 text-3xl font-bold text-gray-900">
-              Configurations
-            </h3>
-            <div className="p-4 mt-2 bg-white rounded-lg shadow-sm">
-              {(() => {
-                const project = projects[0]?.project_details || {};
-                const projectProperties = projects[0]?.project_properties || [];
-                const equalizeCardHeights = () => {
-                  const cards = document.querySelectorAll(".configuration-card");
-
-                  let maxHeight = 0;
-
-                  cards.forEach((card) => {
-                    card.style.height = "auto";
-                    maxHeight = Math.max(maxHeight, card.offsetHeight);
-                  });
-
-                  cards.forEach((card) => {
-                    card.style.height = `${maxHeight}px`;
-                  });
-                };
-                const configurationSliderSettings = {
-                  dots: false,
-                  infinite: projectProperties.length > 3,
-                  speed: 500,
-                  slidesToShow: Math.min(3, projectProperties.length),
-                  slidesToScroll: 1,
-                  arrows: true,
-                  onInit: () => {
-                    setTimeout(equalizeCardHeights, 300);
-                  },
-
-                  afterChange: () => {
-                    setTimeout(equalizeCardHeights, 100);
-                  },
-                  responsive: [
-                    {
-                      breakpoint: 1024,
-                      settings: {
-                        slidesToShow: Math.min(2, projectProperties.length),
-                      },
-                    },
-                    {
-                      breakpoint: 768,
-                      settings: {
-                        slidesToShow: 1,
-                      },
-                    },
-                  ],
-                };
-                const hiddenPropertyFields = [
-                  "_id",
-                  "project",
-                  "image",
-                  "created_at",
-                  "updated_at",
-                  "price",
-                  "bhk",
-                  "carpet_area_in",
-                  "area_in",
-                  "project_type",
-                ];
-
-                // 🔥 Add / Remove anything from here manually
-                // Whatever is here will show in UI
-                // const overviewFields = {
-                //   mark_as_featured: "Featured",
-                //   project_type: "Project Type",
-                //   furnished_type: "Furnishing",
-                //   total_floor: "Total Floors",
-                //   project_floor: "Project Floor",
-                //   bathroom: "Bathrooms",
-                //   balcony: "Balconies",
-                //   additional_rooms: "Additional Rooms",
-                //   number_of_minimum_bathrooms: "Minimum Bathrooms",
-                //   parking_availability: "Parking Availability",
-                //   total_number_parking: "Total Parking",
-                //   covered_parking: "Covered Parking",
-                //   uncovered_parking: "Open Parking",
-                //   pantry_option: "Pantry Option",
-                //   possession_status: "Possession Status",
-                //   possession_date: "Possession Date",
-                //   possession_start: "Possession Start",
-                //   age_of_property: "Property Age",
-                //   available_status: "Availability",
-                //   all_inclusive_price: "All Inclusive Price",
-                //   price_onwards: "Price Onwards",
-                //   price_negotiable: "Price Negotiable",
-                //   tax_and_goverment_charges: "Tax & Government Charges",
-                //   maintenance_cost: "Maintenance Cost",
-                //   maintenance_frequency: "Maintenance Frequency",
-                //   maintenance_included: "Maintenance Included",
-                //   facing: "Facing",
-                //   view: "View",
-                //   flooring: "Flooring",
-                //   lift_availability: "Lift Availability",
-                //   water_source: "Water Source",
-                //   power_backup: "Power Backup",
-                //   security_system: "Security System",
-                //   construction_status: "Construction Status",
-                //   constructionOnLand: "Construction On Land",
-                //   launch_date: "Launch Date",
-                //   near_landmark: "Nearby Landmark",
-                //   property_no: "Property Number",
-                //   plot_no: "Plot Number",
-                //   block: "Block",
-                //   land_type: "Land Type",
-                //   breadthOfLand: "Land Breadth",
-                //   length_of_land: "Land Length",
-                //   area_type: "Area Type",
-                //   type_of_construction: "Construction ",
-                //   quality_rating: "Quality Rating",
-                //   central_AC: "Central AC",
-                //   office_type: "Office Type",
-                //   office_space_type: "Office Space ",
-                //   washroom_Check: "Washroom Available",
-                //   washroom: "Washroom",
-                //   commercial_washroom: "Commercial Washroom",
-                //   personal_washroom: "Personal Washroom",
-                //   selectedConstructionOnLand: "Construction On Land",
-                //   openSidesOfLand: "Open Sides Of Land",
-                //   no_of_open_sides: "Number Of Open Sides",
-                //   property_dimensions_breadth: "Property Breadth",
-                //   property_dimensions_length: "Property Length",
-                //   room_type: "Room Type",
-                //   attached_bathroom: "AttachedBathroom",
-                //   attached_balcony: "Attached Balcony",
-                //   transaction_type: "Transaction Type",
-                //   suited_for: "Suited For",
-                //   available_for: "Available For",
-                //   available_from: "Available From",
-                //   available_on: "Available On",
-                //   rent_duration: "Rent Duration",
-                //   available_for_company_lease: "Company Lease",
-                //   loan_availability: "Loan Availability",
-                //   virtual_tour_availability: "Virtual Tour",
-                //   video_url: "Video URL",
-                //   ups: "UPS",
-                //   oxygenDuct: "Oxygen Duct",
-                //   pantry: "Pantry",
-                //   conferenceRoom: "Conference Room",
-                // };
-
-                // const hiddenFields = [
-                //   "_id",
-                //   "favorite_id",
-                //   "is_favorite",
-                //   "user_id",
-                //   "cover_image",
-                //   "logo",
-                //   "brochure_doc",
-                //   "property_video",
-                //   "latitude",
-                //   "longitude",
-                //   "deleted_at",
-                //   "property_owner_image",
-                // ];
-
-                return (
-                  <Slider {...configurationSliderSettings}>
-                    {projectProperties.map((property, index) => (
-                      <div key={index} className="px-2 h-full">
-                        <div
-                          className="configuration-card flex flex-col p-5 bg-white border border-gray-200 rounded-xl shadow-sm"
-                        >
-                          <h3 className="min-h-[56px] text-xl font-bold leading-7 text-gray-900">
-                            {project.building_type === "Residential"
+              if (cfgProperties.length === 0) {
+                return <p className="m-0 text-[14px] text-gray-500">No configurations have been added for this project yet.</p>;
+              }
+              const single = cfgProperties.length === 1;
+              return (
+                <div className={`grid grid-cols-1 gap-4 ${single ? "" : "md:grid-cols-2 2xl:grid-cols-3"}`}>
+                  {cfgProperties.map((property, index) => {
+                    const rows = Object.entries(property).filter(([key, value]) => {
+                      if (hiddenPropertyFields.includes(key)) return false;
+                      return !(
+                        value === null ||
+                        value === undefined ||
+                        value === "" ||
+                        value === "NA" ||
+                        value === "N/A" ||
+                        value === false ||
+                        value === "No"
+                      );
+                    });
+                    return (
+                      <div key={index} className="flex flex-col p-4 md:p-5 bg-white border border-[#FDE8EC] rounded-2xl hover:border-[#FAD3DB] transition-colors">
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                          <h4 className="m-0 text-[18px] font-bold text-[#17253a]">
+                            {cfgProject.building_type === "Residential"
                               ? `${property.bhk_type || ""} ${property.project_type || ""}`.trim()
                               : property.project_type}
-                          </h3>
-
-                          <p className="mt-1 text-3xl font-bold my-text">
-                            {formatPrice(property.price)}
-                          </p>
-
-                          <hr className="mt-3 mb-4 border-gray-200" />
-
-                          <div className="space-y-2">
-                            {Object.entries(property).map(([key, value]) => {
-                              if (hiddenPropertyFields.includes(key)) return null;
-
-                              if (
-                                value === null ||
-                                value === undefined ||
-                                value === "" ||
-                                value === "NA" ||
-                                value === "N/A" ||
-                                value === false ||
-                                value === "No"
-                              ) {
-                                return null;
-                              }
-
-                              let label = key
-                                .replace(/_/g, " ")
-                                .replace(/([A-Z])/g, " $1")
-                                .replace(/\b\w/g, (c) => c.toUpperCase());
-                              if (key === "bhk_type") label = "Configuration";
-                              if (key === "project_floor") label = "Floor";
-                              if (key === "bathroom") label = "Bathrooms";
-                              if (key === "balcony") label = "Balconies";
-                              if (key === "furnished_type") label = "Furnishing";
-                              if (key === "age_of_property") label = "Property Age";
-                              if (key === "no_of_open_sides") label = "No. of Open Sides";
-                              if (key === "property_dimensions_length") label = "Length of Plot";
-                              if (key === "property_dimensions_breadth") label = "Breadth of Plot";
-                              if (key === "parking_types") label = "Parking Type";
-                              if (key === "number_of_seats_available") label = "Seats Available";
-                              if (key === "purchase_type") label = "Purchase Type";
-                              if (key === "sub_project_type") { label = property.project_type === "Plot/Land" ? "Land Type" : "Sub Project Type"; }
-                              if (key === "sub_project_type") {
-                                if (property.project_type === "Plot/Land") {
-                                  label = "Land Type";
-                                } else if (property.project_type === "Retail") {
-                                  label = "Retail Type";
-                                } else if (property.project_type === "Office") {
-                                  label = "Office Type";
-                                } else if (property.project_type === "Storage") {
-                                  label = "Storage Type";
-                                } else if (property.project_type === "Industry") {
-                                  label = "Industry Type";
-                                } else if (property.project_type === "Hospitality") {
-                                  label = "Hospitality Type";
-                                } else {
-                                  label = "Sub Project Type";
-                                }
-                              }
-
-
-                              return (
-                                <div
-                                  key={key}
-                                  className="flex justify-between py-2 border-b border-gray-100"
-                                >
-                                  <span className="text-gray-500">{label}</span>
-
-                                  <span className="font-semibold text-right break-words">
-                                    {key === "carpet_area"
-                                      ? `${value} ${property.carpet_area_in || ""}`
-                                      : key === "area"
-                                        ? `${value} ${property.area_in || ""}`
-                                        : String(value)}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
+                          </h4>
+                          {property.price ? (
+                            <p className="m-0 text-[22px] font-extrabold text-[#D61F45]">₹ {formatPrice(property.price)}</p>
+                          ) : null}
+                        </div>
+                        <div className={`grid grid-cols-1 mt-2 ${single ? "sm:grid-cols-2 xl:grid-cols-3 gap-x-8" : ""}`}>
+                          {rows.map(([key, value]) => (
+                            <div key={key} className="flex items-start justify-between gap-3 py-2.5 border-b border-[#FDE8EC]">
+                              <span className="text-[14px] text-gray-500">{fieldLabel(key, property)}</span>
+                              <span className="text-[14px] font-semibold text-right text-[#17253a] break-words">
+                                {key === "carpet_area"
+                                  ? `${value} ${property.carpet_area_in || ""}`
+                                  : key === "area"
+                                    ? `${value} ${property.area_in || ""}`
+                                    : String(value)}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       </div>
-                    ))}
-                  </Slider>
-                );
-              })()}
-            </div>
-          </div>
-          {/* Status & Timeline */}
-          <div
-            ref={statusTimelineRef}
-            className="p-4 mt-4 bg-white rounded-lg shadow-sm"
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </PdSectionCard>
+
+          {/* ---------- Status & Timeline ---------- */}
+          <PdSectionCard
+            sectionRef={statusTimelineRef}
+            scrollMargin={sectionScrollMargin}
+            icon={PhCalendarBlank}
+            first="Status &"
+            accent="Timeline"
+            subtitle="Track the current status and important timeline details of this project."
           >
-            <h3 className="mb-4 text-2xl font-bold">Status & Timeline</h3>
-
             {(() => {
-              const project = projects[0]?.project_details || {};
-
-              const statusTimeline = [
-                {
+              const stProject = projects[0]?.project_details || {};
+              const ready = stProject.possession_status === "Ready To Move";
+              const items = [
+                stProject.building_type && {
                   label: "Project Type",
-                  value: project.building_type,
-                  icon: <Building2 className="w-5 h-5 text-blue-600" />,
-                  bg: "bg-blue-100",
+                  value: stProject.building_type,
+                  icon: <PhBuildings weight="fill" />,
+                  tint: "bg-blue-50",
+                  color: "text-blue-600",
                 },
-                {
+                stProject.possession_status && {
                   label: "Status",
-                  value: project.possession_status,
-                  icon:
-                    project.possession_status === "Ready To Move" ? (
-                      <CheckCircle className="w-5 h-5 text-white" />
-                    ) : (
-                      <Hammer className="w-5 h-5 text-orange-600" />
-                    ),
-                  bg:
-                    project.possession_status === "Ready To Move"
-                      ? "bg-[#8B1E3F]"
-                      : "bg-orange-100",
-                  textColor:
-                    project.possession_status === "Ready To Move"
-                      ? "text-white"
-                      : "text-orange-600",
+                  value: stProject.possession_status,
+                  icon: ready ? <PhCheckCircle weight="fill" /> : <PhHammer weight="fill" />,
+                  tint: ready ? "bg-green-50" : "bg-orange-50",
+                  color: ready ? "text-green-600" : "text-orange-600",
                 },
-
-                ...(project.possession_status === "Under Construction" &&
-                  project.possession_date
-                  ? [
-                    {
-                      label: "Possession",
-                      value: new Date(
-                        project.possession_date,
-                      ).toLocaleDateString("en-GB", {
-                        month: "short",
-                        year: "numeric",
-                      }),
-                      icon: (
-                        <CalendarDays className="w-5 h-5 text-purple-600" />
-                      ),
-                      bg: "bg-purple-100",
-                    },
-                  ]
-                  : []),
-
-                ...(project.lift_availability === "Yes"
-                  ? [
-                    {
-                      label: "Lift",
-                      value: "Available",
-                      icon: <ArrowUp className="w-5 h-5 text-indigo-600" />,
-                      bg: "bg-indigo-100",
-                    },
-                  ]
-                  : []),
-
-                ...(project.parking_availability === "Yes"
-                  ? [
-                    {
-                      label: "Parking",
-                      value: "Available",
-                      icon: <Car className="w-5 h-5 text-emerald-600" />,
-                      bg: "bg-emerald-100",
-                    },
-                  ]
-                  : []),
-              ];
-
+                stProject.possession_status === "Under Construction" && stProject.possession_date && {
+                  label: "Possession",
+                  value: new Date(stProject.possession_date).toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
+                  icon: <PhCalendarBlank weight="fill" />,
+                  tint: "bg-purple-50",
+                  color: "text-purple-600",
+                },
+                stProject.lift_availability === "Yes" && {
+                  label: "Lift",
+                  value: "Available",
+                  icon: <PhArrowsVertical weight="fill" />,
+                  tint: "bg-indigo-50",
+                  color: "text-indigo-600",
+                },
+                stProject.parking_availability === "Yes" && {
+                  label: "Parking",
+                  value: "Available",
+                  icon: <PhCar weight="fill" />,
+                  tint: "bg-emerald-50",
+                  color: "text-emerald-600",
+                },
+              ].filter(Boolean);
+              if (items.length === 0) {
+                return <p className="m-0 text-[14px] text-gray-500">No status information has been added for this project yet.</p>;
+              }
               return (
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                  {statusTimeline.map((item, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-3 p-4 transition-all bg-white border border-gray-200 shadow-sm rounded-xl hover:shadow-md"
-                    >
-                      <div
-                        className={`w-12 h-12 rounded-full flex items-center justify-center ${item.bg}`}
-                      >
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {items.map((item) => (
+                    <div key={item.label} className={`flex items-center gap-3 p-4 border border-black/5 rounded-2xl ${item.tint}`}>
+                      <span className={`flex items-center justify-center flex-shrink-0 w-12 h-12 bg-white rounded-full shadow-sm text-2xl ${item.color}`}>
                         {item.icon}
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-medium tracking-wide text-gray-500 uppercase">
-                          {item.label}
-                        </p>
-
-                        <p className="mt-1 text-base font-semibold text-gray-900">
-                          {item.value}
-                        </p>
+                      </span>
+                      <div className="min-w-0">
+                        <p className="m-0 text-[12px] text-gray-500">{item.label}</p>
+                        <p className="m-0 mt-0.5 text-[16px] font-bold text-[#17253a] break-words">{item.value}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               );
             })()}
-          </div>
-          {/* Amenities Section */}
+          </PdSectionCard>
+
+          {/* ---------- Amenities ---------- */}
           {amenitiesList.length > 0 && (
-            <div
-              ref={amenitiesRef}
-              className="p-4 mt-4 bg-white rounded-lg shadow-sm"
+            <PdSectionCard
+              sectionRef={amenitiesRef}
+              scrollMargin={sectionScrollMargin}
+              icon={PhDiamond}
+              first="Project"
+              accent="Amenities"
+              subtitle={`${amenitiesList.length} feature${amenitiesList.length === 1 ? "" : "s"} and facilities available in this project.`}
             >
-              <h3 className="text-xl font-bold">Amenities</h3>
-              <div className="grid grid-cols-1 gap-4 mt-4 text-lg md:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {displayedAmenities.map((amenity, index) => (
-                  // <p key={index} className="flex items-center text-lg">
-                  //   <PiCricketThin className="mr-2 text-lg text-black" />{" "}
-                  //   {amenity.name}
-                  // </p>
-                  <p key={index} className="flex items-center text-lg">
-                    {amenity.icon ? (
-                      <img
-                        src={`${process.env.REACT_APP_API_URL}/media/${amenity.icon}`}
-                        alt={amenity.name}
-                        className="w-10 h-10 mr-2"
-                      />
-                    ) : (
-                      <PiCricketThin className="mr-2 text-lg text-black" />
-                    )}
-                    {amenity.name}
-                  </p>
+                  <div
+                    key={amenity._id || amenity.name || index}
+                    className="flex items-center gap-3 px-3 py-3 bg-white border border-[#FDE8EC] rounded-2xl hover:border-[#FAD3DB] transition-colors"
+                  >
+                    <span className="flex items-center justify-center flex-shrink-0 overflow-hidden w-11 h-11 rounded-xl bg-[#FFF1F4] text-[#D61F45]">
+                      {amenity.icon ? (
+                        <img
+                          src={`${process.env.REACT_APP_API_URL}/media/${amenity.icon}`}
+                          alt={amenity.name}
+                          className="object-contain w-8 h-8"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <PhCheckCircle size={22} weight="fill" />
+                      )}
+                    </span>
+                    <span className="text-[15px] font-medium text-[#17253a]">{amenity.name}</span>
+                  </div>
                 ))}
               </div>
-              {amenitiesList.length > 8 && !showAllAmenities && (
-                <p
-                  className="mt-2 ml-4 text-lg font-bold my-text cursor-pointer"
+              {amenitiesList.length > 8 && (
+                <button
+                  type="button"
                   onClick={toggleAmenities}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 mt-4 text-[14px] font-semibold text-[#D61F45] bg-[#FFF1F4] rounded-xl hover:bg-[#FDE8EC]"
                 >
-                  +{amenitiesList.length - 8} More
-                </p>
+                  {showAllAmenities ? "Show less" : `+${amenitiesList.length - 8} More`}
+                  <PhCaretDown size={14} weight="bold" className={showAllAmenities ? "rotate-180" : ""} />
+                </button>
               )}
-            </div>
+            </PdSectionCard>
           )}
 
-          {/* Floors, Walls, Ceilings, Counters, Fittings/Fixtures, Door and Window, Electrical, Security System Sections */}
+          {/* ---------- Floors, Walls, Ceilings, Counters, Fittings/Fixtures, Door and Window, Electrical, Security System ---------- */}
           {[
             "Floors",
             "Walls",
@@ -4925,117 +4629,158 @@ const ProjectDetail = () => {
             "Door and Window",
             "Electrical",
             "Security System",
-          ].map((section, index) => {
-            const validItems = (
-              projects[0]?.finishingData[section] || []
-            ).filter(([_, value]) => value && value !== "N/A");
+          ].map((section) => {
+            const validItems = (projects[0]?.finishingData?.[section] || []).filter(([_, value]) => value && value !== "N/A");
 
             // If no valid items, skip rendering the whole section
             if (validItems.length === 0) return null;
 
             return (
-              <div
-                key={index}
-                className="p-4 mt-4 text-lg bg-white rounded-lg shadow-sm"
+              <PdSectionCard
+                key={section}
+                scrollMargin={sectionScrollMargin}
+                icon={PhListChecks}
+                first={section}
               >
-                <h3 className="text-xl font-bold">{section}</h3>
-                <div className="grid grid-cols-1 mt-4 text-gray-700 md:grid-cols-2 gap-y-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
                   {validItems.map(([key, value], i) => (
-                    <div
-                      key={i}
-                      className="flex justify-start p-2 border-gray-200"
-                    >
-                      <span className="w-1/2 text-gray-500">{key}</span>
-                      <span className="font-semibold">{value}</span>
+                    <div key={i} className="flex items-start justify-between gap-3 py-2.5 border-b border-[#FDE8EC]">
+                      <span className="text-[14px] text-gray-500">{key}</span>
+                      <span className="text-[14px] font-semibold text-right text-[#17253a] break-words">{value}</span>
                     </div>
                   ))}
                 </div>
-              </div>
+              </PdSectionCard>
             );
           })}
-          {/* About Property Section */}
+
+          {/* ---------- About the Project ---------- */}
           {projects[0]?.project_details?.project_description && (
-            <div
-              ref={aboutPropertyRef}
-              className="p-4 mt-4 bg-white shadow-md rounded-2xl"
+            <PdSectionCard
+              sectionRef={aboutPropertyRef}
+              scrollMargin={sectionScrollMargin}
+              icon={PhInfo}
+              first="About the"
+              accent="Project"
+              subtitle={`Detailed information and description about ${projects[0]?.project_details?.project_name || "this project"}.`}
             >
-              <h3 className="text-xl font-bold text-gray-700">
-                About{" "}
-                {projects[0]?.project_details?.project_name || "the Property"}
-              </h3>
-              <p className="mt-2 text-lg text-gray-600">
-                {projects[0]?.project_details?.project_description ||
-                  "No description available."}
+              <p
+                className={`m-0 text-[15px] leading-relaxed text-gray-700 whitespace-pre-line ${!aboutOpen && projects[0].project_details.project_description.length > 420 ? "line-clamp-6" : ""}`}
+              >
+                {projects[0].project_details.project_description}
               </p>
-            </div>
+              {projects[0].project_details.project_description.length > 420 && (
+                <button
+                  type="button"
+                  onClick={() => setAboutOpen((v) => !v)}
+                  aria-expanded={aboutOpen}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 mt-3 text-[14px] font-semibold text-[#D61F45] bg-[#FFF1F4] rounded-xl hover:bg-[#FDE8EC]"
+                >
+                  {aboutOpen ? "Read less" : "Read more"}
+                  <PhCaretDown size={14} weight="bold" className={aboutOpen ? "rotate-180" : ""} />
+                </button>
+              )}
+            </PdSectionCard>
           )}
 
-          {/* Location Section with Map */}
-          <div
-            ref={locationRef}
-            className="p-4 mt-4 bg-white shadow-sm rounded-2xl"
-          >
-            <h2 className="text-xl font-bold text-gray-900">Location</h2>
-            <div className="mt-4 overflow-hidden rounded-lg">
-              <iframe
-                className="w-full h-96 rounded-2xl"
-                src={`https://maps.google.com/maps?q=${latitude},${longitude}&z=15&output=embed`}
-                allowFullScreen
-                loading="lazy"
-              ></iframe>
-            </div>
-          </div>
-        </div>
-        {/* Right Side Contact Form with Increased Height */}
-        <div className="sticky top-0 flex flex-col max-h-screen pt-4 overflow-auto">
-          <div className="bg-white shadow-lg rounded-2xl p-4 min-h-[650px] flex flex-col justify-between">
-            <div>
-              <h3 className="mb-5 text-xl font-semibold">Make an Enquiry</h3>
-              <div className="flex items-center pb-3 mb-6 space-x-6 border-b-2 border-black">
-                <Link
-                  to={`/projectbuilder/${userDetails?._id}`}
-                  onClick={() =>
-                    window.scrollTo({ top: 0, behavior: "smooth" })
-                  }
-                  className="block overflow-hidden no-underline shadow-md rounded-2xl hover:no-underline"
+          {/* ---------- Location (the existing Google map embed is unchanged) ---------- */}
+          <PdSectionCard
+            sectionRef={locationRef}
+            scrollMargin={sectionScrollMargin}
+            icon={PhMapPin}
+            first="Project"
+            accent="Location"
+            subtitle={projects[0]?.project_details?.address || "View the location of this project on the map."}
+            right={
+              Number(latitude) && Number(longitude) ? (
+                <a
+                  href={`https://www.google.com/maps?q=${latitude},${longitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="items-center flex-shrink-0 hidden gap-1.5 px-4 py-2 text-[13px] font-semibold no-underline text-[#D61F45] bg-white border-[1.5px] border-[#D61F45] rounded-xl sm:flex hover:bg-[#FDE8EC] hover:no-underline"
                 >
-                  <img
-                    src={userDetails?.profile_image || "/image/app.png"}
-                    alt="Agent"
-                    className="object-contain w-16 h-16 rounded-full"
-                  />
-                </Link>
-                <div className="flex flex-col items-center">
-                  <span className="text-lg font-semibold">
-                    {userDetails?.full_name || ""}
-                  </span>
-                  <span className="text-sm font-semibold">
-                    {userDetails?.user_type || ""}
-                  </span>
+                  <PhArrowSquareOut size={16} weight="bold" />
+                  Open in Maps
+                </a>
+              ) : null
+            }
+          >
+            <iframe
+              title="Project location"
+              className="w-full h-64 md:h-[420px] rounded-2xl border border-[#FDE8EC]"
+              src={`https://maps.google.com/maps?q=${latitude},${longitude}&z=15&output=embed`}
+              allowFullScreen
+              loading="lazy"
+            ></iframe>
+          </PdSectionCard>
+
+          {/* Nearby Connectivity (own section; loads lazily and never blocks the page) */}
+          {projectId && <ProjectNearbySection key={projectId} projectId={projectId} scrollMargin={sectionScrollMargin} />}
+        </div>
+
+        {/* ==================================================
+            Enquiry card (sticky)
+        ================================================== */}
+        <aside>
+          <div className="lg:sticky" style={{ top: tabsTop }}>
+            <div className="p-5 bg-white border border-[#FDE8EC] rounded-3xl shadow-[0_14px_40px_rgba(214,31,69,0.1)]">
+              <div className="flex items-center gap-3">
+                <span className="flex items-center justify-center flex-shrink-0 w-12 h-12 text-white rounded-2xl bg-gradient-to-br from-[#D61F45] to-[#B91C3C] shadow-[0_6px_14px_rgba(214,31,69,0.35)]">
+                  <PhChatCircleText size={24} weight="fill" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="m-0 text-[20px] font-bold text-[#17253a]">
+                    Make an <span className="text-[#D61F45]">Enquiry</span>
+                  </h3>
+                  <p className="m-0 text-[13px] text-gray-500">Get in touch for more details about this project</p>
                 </div>
               </div>
 
-              <form onSubmit={handleEnquirySubmit} className="flex flex-col">
-                <input
-                  type="text"
-                  placeholder="Name"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    handleFieldChange();
-                  }}
-                  className="w-full p-3 mb-4 text-lg border rounded-md outline-none focus:ring-2 focus:ring-rose-500"
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Phone Number"
-                  value={contactNumber}
-                  readOnly
-                  className="w-full p-3 mb-4 text-lg border rounded-md outline-none focus:ring-2 focus:ring-rose-500"
-                />
-                {/* IMPORTANT: TextArea wrapper Div with 'relative' */}
-                <div className="relative w-full mb-4">
+              <div className="flex items-center gap-3 py-4 mt-4 border-y border-[#FDE8EC]">
+                <Link
+                  to={`/projectbuilder/${userDetails?._id}`}
+                  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                  className="flex-shrink-0 block overflow-hidden bg-white rounded-full shadow-md w-14 h-14 ring-2 ring-[#FDE8EC] no-underline hover:no-underline"
+                >
+                  <img
+                    src={userDetails?.profile_image || "/image/app.png"}
+                    alt={userDetails?.full_name || "Builder"}
+                    className="object-contain w-full h-full"
+                  />
+                </Link>
+                <div className="min-w-0 leading-tight">
+                  <p className="m-0 text-[16px] font-bold text-[#17253a] truncate">{userDetails?.full_name || ""}</p>
+                  <p className="m-0 mt-0.5 text-[13px] text-gray-500">{userDetails?.user_type || ""}</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleEnquirySubmit} className="flex flex-col gap-3 mt-4">
+                <label className="relative block">
+                  <PhUser size={18} className="absolute -translate-y-1/2 pointer-events-none left-3.5 top-1/2 text-[#D61F45]" />
+                  <input
+                    type="text"
+                    placeholder="Name"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      handleFieldChange();
+                    }}
+                    className="w-full h-12 pl-11 pr-3 text-[15px] text-[#17253a] bg-white border border-gray-200 rounded-xl outline-none focus:border-[#D61F45] focus:ring-2 focus:ring-[#FDE8EC]"
+                    required
+                  />
+                </label>
+                <label className="relative block">
+                  <PhPhone size={18} className="absolute -translate-y-1/2 pointer-events-none left-3.5 top-1/2 text-[#D61F45]" />
+                  <input
+                    type="text"
+                    placeholder="Phone Number"
+                    value={contactNumber}
+                    readOnly
+                    className="w-full h-12 pl-11 pr-3 text-[15px] text-gray-600 bg-[#FFF7F9] border border-gray-200 rounded-xl outline-none"
+                  />
+                </label>
+                <label className="relative block">
+                  <PhChatCircleText size={18} className="absolute pointer-events-none left-3.5 top-3.5 text-[#D61F45]" />
                   <textarea
                     placeholder="Message"
                     value={message}
@@ -5044,61 +4789,124 @@ const ProjectDetail = () => {
                       setMessage(e.target.value);
                       handleFieldChange();
                     }}
-                    className="w-full h-28 p-3 pb-7 pr-16 text-base border border-gray-300 rounded-md outline-none focus:ring-2 focus:ring-rose-500 resize-none block"
+                    className="block w-full h-28 py-3 pl-11 pr-3 pb-7 text-[15px] text-[#17253a] bg-white border border-gray-200 rounded-xl outline-none resize-none focus:border-[#D61F45] focus:ring-2 focus:ring-[#FDE8EC]"
                     required
                   ></textarea>
-                  {/* Counter inside the textarea box */}
-                  <span className="absolute bottom-2 right-3 text-xs text-gray-400 pointer-events-none select-none z-10">
+                  <span className="absolute text-[11px] text-gray-400 pointer-events-none select-none bottom-2 right-3">
                     {message.length}/255
                   </span>
-                </div>
+                </label>
+
                 <button
                   type="submit"
-                  className="w-full py-4 text-lg text-white my-bg rounded-lg"
+                  className="flex items-center justify-center w-full gap-2 h-12 mt-1 text-[16px] font-semibold text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] shadow-[0_6px_18px_rgba(214,31,69,0.35)] hover:shadow-[0_10px_24px_rgba(214,31,69,0.45)] transition-shadow"
                 >
-                  Send an Enquiry
+                  <PhPaperPlaneTilt size={19} weight="fill" />
+                  Send Enquiry
                 </button>
               </form>
+
+              {enquiryStatus && (
+                <div
+                  className={`flex items-center gap-2 px-3 py-2.5 mt-3 text-[14px] font-medium rounded-xl ${enquiryStatus.type === "success"
+                    ? "bg-green-50 text-green-700 border border-green-100"
+                    : "bg-[#FFF1F4] text-[#D61F45] border border-[#FAD3DB]"
+                    }`}
+                >
+                  {enquiryStatus.type === "success" ? (
+                    <PhCheckCircle size={18} weight="fill" />
+                  ) : (
+                    <PhInfo size={18} weight="fill" />
+                  )}
+                  {enquiryStatus.message}
+                </div>
+              )}
             </div>
 
-            {enquiryStatus && (
-              <div
-                className={`text-center mt-4 text-lg ${enquiryStatus.type === "success"
-                  ? "text-green-600"
-                  : "text-red-600"
-                  }`}
-              >
-                {enquiryStatus.message}
-              </div>
+            {/* Modals */}
+            {isLoggedIn ? (
+              <div>Welcome, {contactNumber}</div> // Display logged-in content
+            ) : (
+              <>
+                <Login1
+                  isOpen={isLoginModalOpen}
+                  onClose={() => setIsLoginModalOpen(false)}
+                  onSwitchToSignUp={() => {
+                    setIsLoginModalOpen(false);
+                    setIsSignUpModalOpen(true); // Open sign-up modal
+                  }}
+                  onLoginSuccess={handleLoginSuccess} // Pass the callback to Login1 component
+                />
+                <SignUp1
+                  isOpen={isSignUpModalOpen}
+                  onClose={() => setIsSignUpModalOpen(false)}
+                  onSwitchToLogin={() => {
+                    setIsSignUpModalOpen(false);
+                    setIsLoginModalOpen(true); // Open login modal
+                  }}
+                />
+              </>
             )}
           </div>
-
-          {/* Modals */}
-          {isLoggedIn ? (
-            <div>Welcome, {contactNumber}</div> // Display logged-in content
-          ) : (
-            <>
-              <Login1
-                isOpen={isLoginModalOpen}
-                onClose={() => setIsLoginModalOpen(false)}
-                onSwitchToSignUp={() => {
-                  setIsLoginModalOpen(false);
-                  setIsSignUpModalOpen(true); // Open sign-up modal
-                }}
-                onLoginSuccess={handleLoginSuccess} // Pass the callback to Login1 component
-              />
-              <SignUp1
-                isOpen={isSignUpModalOpen}
-                onClose={() => setIsSignUpModalOpen(false)}
-                onSwitchToLogin={() => {
-                  setIsSignUpModalOpen(false);
-                  setIsLoginModalOpen(true); // Open login modal
-                }}
-              />
-            </>
-          )}
-        </div>
+        </aside>
       </div>
+
+      {/* ==================================================
+          Gallery popup
+      ================================================== */}
+      {showAllImages && (
+        <div
+          className="fixed inset-0 z-[1100] flex items-center justify-center px-3 bg-black/75"
+          onMouseDown={(e) => e.target === e.currentTarget && setShowAllImages(false)}
+        >
+          <div className="relative flex flex-col w-full max-w-5xl max-h-[88vh] overflow-hidden bg-white rounded-3xl shadow-2xl">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#FDE8EC]">
+              <div className="flex items-center gap-3">
+                <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-[#FDE8EC] text-[#D61F45]">
+                  <PhImages size={22} weight="fill" />
+                </span>
+                <div>
+                  <h2 className="m-0 text-lg font-bold text-[#17253a]">
+                    Photo <span className="text-[#D61F45]">Gallery</span>
+                  </h2>
+                  <p className="m-0 text-[12px] text-gray-500">
+                    {pdGalleryTotal} photo{pdGalleryTotal === 1 ? "" : "s"}
+                    {project.property_video ? " · 1 video" : ""}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAllImages(false)}
+                aria-label="Close gallery"
+                className="flex items-center justify-center w-9 h-9 text-gray-500 rounded-full hover:bg-[#FDE8EC] hover:text-[#D61F45]"
+              >
+                <PhX size={18} weight="bold" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 p-4 overflow-y-auto sm:grid-cols-2 md:grid-cols-3">
+              {pdGallery.map((src, index) => (
+                <button
+                  type="button"
+                  key={src}
+                  onClick={() => {
+                    setGalleryIndex(index);
+                    setShowAllImages(false);
+                  }}
+                  className="relative overflow-hidden rounded-2xl"
+                >
+                  <img src={src} alt={`Photo ${index + 1}`} className="object-cover w-full h-48" />
+                  <PdWatermark />
+                </button>
+              ))}
+              {project.property_video && (
+                <video src={project.property_video} controls className="object-cover w-full h-48 rounded-2xl" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
 
       {/* Other Projects Section Start */}
       {/* ====================================================================

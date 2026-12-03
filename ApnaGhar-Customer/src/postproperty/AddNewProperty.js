@@ -9538,6 +9538,7 @@ import {
   MdInfoOutline,
 } from "react-icons/md";
 import "./AddNewProperty.css";
+import { groupAmenities, amenityImageUrl } from "../utils/amenityGroups";
 const GOOGLE_MAPS_LIBRARIES = ["places"];
 
 // ==========================================================
@@ -10162,8 +10163,10 @@ Make it engaging, attractive, and human-like.
   useEffect(() => {
     const fetchAmenities = async () => {
       try {
+        // category-wise catalog; only active amenities that apply to properties
         const response = await axios.post(
-          `${process.env.REACT_APP_API_URL}/cust_api/get_amenities`,
+          `${process.env.REACT_APP_API_URL}/cust_api/amenity_catalog`,
+          { only_active: 1, applies_to: "property" },
         );
 
         if (response.data.status === 1) {
@@ -18806,8 +18809,11 @@ fice Space") ||
                       </p>
                     )}
 
+                    {groupAmenities(amenitiesList).map((group) => (
+                    <div key={group.slug} className="mb-4">
+                    <h4 className="mb-2 text-sm font-bold tracking-wide text-gray-800 uppercase">{group.label}</h4>
                     <div className="pyp-amenity-grid">
-                      {amenitiesList.map((amenity, index) => (
+                      {group.items.map((amenity, index) => (
                         <label
                           key={index}
                           className={`pyp-amenity ${selectedAmenities.includes(amenity._id) ? "is-active" : ""}`}
@@ -18818,6 +18824,14 @@ fice Space") ||
                             onChange={() => toggleAmenity(amenity._id)}
                             className="w-5 h-5 my-text border-gray-300 form-checkbox focus:ring-rose-500"
                           />
+                          {amenity.amenity_icon && (
+                            <img
+                              src={amenityImageUrl(amenity)}
+                              alt=""
+                              loading="lazy"
+                              style={{ width: 30, height: 30, objectFit: "contain", flexShrink: 0 }}
+                            />
+                          )}
                           <span
                             className={`text-gray-700 ${selectedAmenities.includes(amenity._id)
                               ? "my-text font-medium"
@@ -18829,6 +18843,8 @@ fice Space") ||
                         </label>
                       ))}
                     </div>
+                    </div>
+                    ))}
                   </div>
                 )}
 

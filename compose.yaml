@@ -77,6 +77,7 @@ services:
       CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:3000,http://localhost:4000,http://localhost:8000}
       MONGO_URI: ${MONGO_URI:-mongodb://host.docker.internal:27017/}
       MONGO_DB: ${MONGO_DB:-ApnaGhar}
+      MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       MEDIA_ROOT: /app/media
@@ -103,6 +104,13 @@ services:
       OFFERS_CACHE_TTL_SECONDS: ${OFFERS_CACHE_TTL_SECONDS:-30}
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}   # was 3: the monolith is only the fallback for routes not yet extracted (~60-100 MB saved per worker)
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      AUTH_EMAIL_HOST: ${AUTH_EMAIL_HOST:-}                     # SMTP for verification / password-reset e-mails (empty = e-mail not configured)
+      AUTH_EMAIL_PORT: ${AUTH_EMAIL_PORT:-587}
+      AUTH_EMAIL_USER: ${AUTH_EMAIL_USER:-}
+      AUTH_EMAIL_PASSWORD: ${AUTH_EMAIL_PASSWORD:-}
+      AUTH_EMAIL_USE_TLS: ${AUTH_EMAIL_USE_TLS:-true}
+      AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
+      AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
     volumes:
       - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/app/media
       # Loaded at import time by Api/firebase_helper.py; mounted read-only, never baked into the image

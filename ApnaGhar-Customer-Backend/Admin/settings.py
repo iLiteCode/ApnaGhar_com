@@ -24,7 +24,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-7u==k!wz!2%4!3p3i!m%inm=8h3fb33l#vnxuoag_y20yp!mcq"
+# never commit a real key: set DJANGO_SECRET_KEY (.env for Docker). The fallback only suits throwaway local runs.
+SECRET_KEY = __import__('os').environ.get('DJANGO_SECRET_KEY') or 'dev-only-insecure-key-set-DJANGO_SECRET_KEY'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -82,7 +83,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     'django.middleware.common.CommonMiddleware',
-    
+    'RealEstateApp_Api.account_guard.AccountGuardMiddleware',
+    'RealEstateApp_Api.site_config.FeatureGateMiddleware',      # feature switches / maintenance mode from Admin > General Settings
 ]
 
 
@@ -125,7 +127,7 @@ REST_FRAMEWORK = {
 #         'NAME': 'mhouzza',
 #         'ENFORCE_SCHEMA': False,  # Optional: if you want to disable schema enforcement
 #         'CLIENT': {
-#             'host': 'mongodb://houzza-1:houzza983K497@localhost:27089/?authSource=admin&authMechanism=DEFAULT',
+#             'host': 'mongodb://<user>:<password>@localhost:27089/?authSource=admin&authMechanism=DEFAULT',
 #             'username': 'houzza-1',  # your MongoDB username
 #             'password': 'houzza983K497',  # your MongoDB password
 #             'authSource': 'admin',        # the database where your credentials are stored

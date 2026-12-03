@@ -25,6 +25,7 @@ from rest_framework import status as http
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import promotions
 from .models import AppointmentNotification, Offer, OfferAppointment, Property, User
 
 IST = pytz.timezone('Asia/Kolkata')
@@ -287,7 +288,7 @@ class GetOfferBookingInfoAPIView(APIView):
             return err
         offer_oid = _oid(request.data.get('offer_id'))
         offer = Offer.objects.filter(_id=offer_oid, deleted_at__isnull=True).first() if offer_oid else None
-        if not offer or offer.status != 'Approved':
+        if not offer or offer.status != 'Approved' or not promotions.is_open(offer._id):
             return _fail('This offer is no longer available.', http.HTTP_404_NOT_FOUND)
         owner = User.objects.filter(_id=_oid(offer.user_id), deleted_at__isnull=True).first()
         if not owner:
@@ -322,7 +323,7 @@ class CreateOfferAppointmentAPIView(APIView):
 
         offer_oid = _oid(d.get('offer_id'))
         offer = Offer.objects.filter(_id=offer_oid, deleted_at__isnull=True).first() if offer_oid else None
-        if not offer or offer.status != 'Approved':
+        if not offer or offer.status != 'Approved' or not promotions.is_open(offer._id):
             return _fail('This offer is no longer available.', http.HTTP_404_NOT_FOUND)
 
         offer_property_ids = [p.strip() for p in str(offer.property_id or '').split(',') if p.strip()]

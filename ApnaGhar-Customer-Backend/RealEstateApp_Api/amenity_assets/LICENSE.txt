@@ -1,0 +1,10 @@
+Amenity icons (amenity_assets/<category>/*.svg)
+
+All artwork in this folder is original work created for the ApnaGhar project by generate_icons.py (simple geometric
+shapes on a gradient tile). No third-party icon set, stock photo, emoji font or downloaded asset is used, so no
+third-party licence or attribution applies. The files are part of the ApnaGhar codebase and are covered by the
+project's own licence.
+
+Existing amenity images that were already in the database (media/amenity_icons/*) were uploaded by the administrator
+and are NOT part of this set. Two of them (Commercial Space - missing file, Park) reference iStock stock-photo file
+names; the Commercial Space file does not exist on disk and is replaced by commercial/commercial-space.svg.

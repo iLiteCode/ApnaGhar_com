@@ -1,0 +1,23 @@
+{
+ "Mobile Sign Up": "मोबाइल साइन अप",
+ "Email Sign Up": "ईमेल साइन अप",
+ "Sign up method": "साइन अप पद्धत",
+ "Mobile Number (optional)": "मोबाइल क्रमांक (ऐच्छिक)",
+ "Sending code...": "कोड पाठवत आहे...",
+ "OTP sent to your email address.": "तुमच्या ईमेल पत्त्यावर OTP पाठवला आहे.",
+ "Email OTP": "ईमेल OTP",
+ "Mobile OTP (optional)": "मोबाइल OTP (ऐच्छिक)",
+ "OTP method": "OTP पद्धत",
+ "Edit Email Address": "ईमेल पत्ता बदला",
+ "Enter the OTP sent to your email address": "तुमच्या ईमेल पत्त्यावर पाठवलेला OTP प्रविष्ट करा",
+ "We have sent a verification code to": "आम्ही पडताळणी कोड पाठवला आहे:",
+ "Code expires in": "कोड कालबाह्य होण्यास",
+ "Code expired": "कोड कालबाह्य झाला",
+ "The code has expired. Request a new one.": "कोड कालबाह्य झाला आहे. नवीन कोड मागवा.",
+ "Your sign up session has expired. Please start again.": "तुमचे साइन अप सत्र कालबाह्य झाले आहे. कृपया पुन्हा सुरू करा.",
+ "Email service is not available right now. Please try again later or sign up with your mobile number.": "ईमेल सेवा सध्या उपलब्ध नाही. कृपया नंतर प्रयत्न करा किंवा मोबाइल क्रमांकाने साइन अप करा.",
+ "A verification code has been sent to your email address.": "तुमच्या ईमेल पत्त्यावर पडताळणी कोड पाठवला आहे.",
+ "We have sent an OTP to your email address:": "आम्ही तुमच्या ईमेल पत्त्यावर OTP पाठवला आहे:",
+ "This mobile number is already registered. Please log in or use a different number.": "हा मोबाइल क्रमांक आधीच नोंदणीकृत आहे. कृपया लॉगिन करा किंवा वेगळा क्रमांक वापरा.",
+ "This sign up must be verified through the channel it was started with.": "हे साइन अप सुरू केलेल्याच माध्यमातून सत्यापित करावे लागेल."
+}

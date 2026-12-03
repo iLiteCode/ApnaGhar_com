@@ -14,6 +14,11 @@ cust_api_patterns = [
 Notification_router = DefaultRouter()
 Notification_router.register(r'notifications', NotificationViewSet, basename='notifications')
 
+# hand-added: registered in the monolith's urls.py from the same route tables
+from RealEstateApp_Api.notify_center import ADMIN_ROUTES as NOTIFY_ADMIN_ROUTES, CUSTOMER_ROUTES as NOTIFY_ROUTES  # noqa: E402
+cust_api_patterns += [path('admin_notifications/' + route, view.as_view(), name='admin_notifications_' + route.replace('/', '_')) for route, view in NOTIFY_ADMIN_ROUTES]
+cust_api_patterns += [path(route, view.as_view(), name=route.replace('/', '_')) for route, view in NOTIFY_ROUTES]
+
 urlpatterns = [
     path('health/live', health.live),
     path('health/ready', health.ready),

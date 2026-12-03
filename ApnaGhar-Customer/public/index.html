@@ -2,6 +2,18 @@
 <html lang="en">
 
 <head>
+    <script>
+        /* apply the saved theme before first paint (no white flash in Dark Mode) */
+        (function () {
+            try {
+                var m = localStorage.getItem("apnaghar_theme") || "light";
+                var dark = m === "dark" || (m === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+                var l = localStorage.getItem("apnaghar_lang");
+                if (l === "mr" || l === "hi") document.documentElement.setAttribute("lang", l);
+                if (dark) { document.documentElement.setAttribute("data-theme", "dark"); document.documentElement.style.colorScheme = "dark"; document.documentElement.style.backgroundColor = "#0f172a"; }
+            } catch (e) {}
+        })();
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />

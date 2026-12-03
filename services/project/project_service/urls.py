@@ -4,6 +4,7 @@ from django.urls import include, path
 
 from apnaghar_common import health
 
+from RealEstateApp_Api.project_admin import (ProjectListAPIView, ProjectStatsAPIView, ProjectDetailAPIView, ProjectEnquiriesAPIView, ProjectActivityAPIView, ProjectAnalyticsAPIView, ProjectApproveAPIView, ProjectRejectAPIView, ProjectReopenAPIView, ProjectPublishAPIView, ProjectUnpublishAPIView, ProjectFeatureAPIView, ProjectUnfeatureAPIView, ProjectDeleteAPIView, ProjectRestoreAPIView, ProjectUpdateAPIView, ProjectSettingsAPIView, ProjectSettingsSaveAPIView)
 from Api.views import (
     GetDevelopers,
     RecentlyPostedProject,
@@ -46,6 +47,24 @@ cust_api_patterns = [
     path('delete_project', DeleteProjectView.as_view(), name='delete-project'),   # RealEstateApp_Api/urls.py:122
     path('get_project_list', GetProjectListView.as_view(), name='project-list'),   # RealEstateApp_Api/urls.py:123
     path('get_project_list_admin', GetProjectListAdminView.as_view(), name='project-list'),   # RealEstateApp_Api/urls.py:124
+    path('admin_projects/list', ProjectListAPIView.as_view(), name='admin_projects_list'),
+    path('admin_projects/stats', ProjectStatsAPIView.as_view(), name='admin_projects_stats'),
+    path('admin_projects/detail', ProjectDetailAPIView.as_view(), name='admin_projects_detail'),
+    path('admin_projects/enquiries', ProjectEnquiriesAPIView.as_view(), name='admin_projects_enquiries'),
+    path('admin_projects/activity', ProjectActivityAPIView.as_view(), name='admin_projects_activity'),
+    path('admin_projects/analytics', ProjectAnalyticsAPIView.as_view(), name='admin_projects_analytics'),
+    path('admin_projects/approve', ProjectApproveAPIView.as_view(), name='admin_projects_approve'),
+    path('admin_projects/reject', ProjectRejectAPIView.as_view(), name='admin_projects_reject'),
+    path('admin_projects/reopen', ProjectReopenAPIView.as_view(), name='admin_projects_reopen'),
+    path('admin_projects/publish', ProjectPublishAPIView.as_view(), name='admin_projects_publish'),
+    path('admin_projects/unpublish', ProjectUnpublishAPIView.as_view(), name='admin_projects_unpublish'),
+    path('admin_projects/feature', ProjectFeatureAPIView.as_view(), name='admin_projects_feature'),
+    path('admin_projects/unfeature', ProjectUnfeatureAPIView.as_view(), name='admin_projects_unfeature'),
+    path('admin_projects/delete', ProjectDeleteAPIView.as_view(), name='admin_projects_delete'),
+    path('admin_projects/restore', ProjectRestoreAPIView.as_view(), name='admin_projects_restore'),
+    path('admin_projects/update', ProjectUpdateAPIView.as_view(), name='admin_projects_update'),
+    path('admin_projects/settings', ProjectSettingsAPIView.as_view(), name='admin_projects_settings'),
+    path('admin_projects/settings/save', ProjectSettingsSaveAPIView.as_view(), name='admin_projects_settings_save'),
     path('all_project_list', AllProjectListView.as_view(), name='all-project-list'),   # RealEstateApp_Api/urls.py:125
     path('add_project_property', AddProjectPropertiesView.as_view(), name='add-project-property'),   # RealEstateApp_Api/urls.py:129
     path('remove_project_property', DeleteProjectPropertyView.as_view(), name='remove-project-property'),   # RealEstateApp_Api/urls.py:130

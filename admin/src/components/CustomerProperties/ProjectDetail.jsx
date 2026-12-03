@@ -264,6 +264,7 @@ const ProjectDetail = () => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Token ${sessionStorage.getItem("token")}`,
           },
           body: JSON.stringify({
             project_id: projectId,

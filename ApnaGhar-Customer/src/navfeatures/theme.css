@@ -1,0 +1,247 @@
+/* Dark theme for the CUSTOMER site only (the admin panel is a separate app and is not affected).
+   Nothing here changes layout: only colours. Light mode is untouched because every rule is scoped to
+   html[data-theme="dark"]. Images / video / maps are never filtered or inverted.
+   Palette: bg #0F172A, card #1E293B, navbar #111827, text #F8FAFC, muted #94A3B8, border #334155, brand red kept. */
+
+html.theme-anim body, html.theme-anim body * {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.2s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-anim body, html.theme-anim body * { transition: none !important; }
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --dk-bg: #0f172a;
+  --dk-card: #1e293b;
+  --dk-card-2: #172033;
+  --dk-nav: #111827;
+  --dk-text: #f8fafc;
+  --dk-text-2: #cbd5e1;
+  --dk-muted: #94a3b8;
+  --dk-border: #334155;
+  --dk-tint: rgba(214, 31, 69, 0.16);
+  --dk-tint-2: rgba(214, 31, 69, 0.28);
+}
+html[data-theme="dark"] body { background-color: var(--dk-bg) !important; color: var(--dk-text); }
+html[data-theme="dark"] #root { background-color: var(--dk-bg); }
+
+/* ---------- Tailwind surface utilities ---------- */
+html[data-theme="dark"] [class~="bg-white"],
+html[data-theme="dark"] [class~="bg-gray-50"],
+html[data-theme="dark"] [class~="bg-gray-100"],
+html[data-theme="dark"] [class~="bg-slate-50"],
+html[data-theme="dark"] [class~="bg-slate-100"],
+html[data-theme="dark"] [class~="bg-neutral-50"],
+html[data-theme="dark"] [class~="bg-neutral-100"],
+html[data-theme="dark"] [class~="bg-zinc-50"] { background-color: var(--dk-card) !important; }
+html[data-theme="dark"] [class~="bg-gray-200"] { background-color: #334155 !important; }
+html[data-theme="dark"] [class~="bg-[#FFF7F9]"],
+html[data-theme="dark"] [class~="bg-[#FFF1F4]"],
+html[data-theme="dark"] [class~="bg-[#F5F7FA]"],
+html[data-theme="dark"] [class~="bg-[#FDF5F7]"],
+html[data-theme="dark"] [class~="bg-[#FDECEF]"],
+html[data-theme="dark"] [class~="bg-[#f8f9fa]"],
+html[data-theme="dark"] [class~="bg-[#FFF8FA]"],
+html[data-theme="dark"] [class~="bg-[#FFF5F7]"],
+html[data-theme="dark"] [class~="bg-[#FEF2F2]"],
+html[data-theme="dark"] [class~="bg-[#F8FAFC]"],
+html[data-theme="dark"] [class~="bg-[#EEF1F6]"],
+html[data-theme="dark"] [class~="bg-[#fff]"],
+html[data-theme="dark"] [class~="bg-[#FFF]"],
+html[data-theme="dark"] [class~="bg-[#ffffff]"],
+html[data-theme="dark"] [class~="bg-[#FFFFFF]"] { background-color: var(--dk-card) !important; }
+html[data-theme="dark"] [class~="bg-[#E2E8F0]"],
+html[data-theme="dark"] [class~="bg-[#CBD5E1]"] { background-color: #334155 !important; }
+html[data-theme="dark"] [class~="bg-[#ECFDF3]"],
+html[data-theme="dark"] [class~="bg-[#E6F6F1]"],
+html[data-theme="dark"] [class~="bg-[#e8f4f1]"] { background-color: rgba(34,197,94,.14) !important; }
+/* the pink "tint" surfaces keep a hint of brand colour */
+html[data-theme="dark"] [class~="bg-[#FDE8EC]"],
+html[data-theme="dark"] [class~="bg-[#FAD3DB]"],
+html[data-theme="dark"] [class~="bg-[#F4A7B6]"],
+html[data-theme="dark"] [class~="bg-red-50"],
+html[data-theme="dark"] [class~="bg-pink-50"] { background-color: var(--dk-tint) !important; }
+html[data-theme="dark"] [class~="min-h-screen"][class*="bg-["] { background-color: var(--dk-bg) !important; }
+
+/* gradients that fade to white */
+html[data-theme="dark"] [class*="to-white"], html[data-theme="dark"] [class*="from-white"] { --tw-gradient-to: var(--dk-card) !important; }
+
+/* hover surfaces */
+html[data-theme="dark"] [class~="hover:bg-gray-50"]:hover,
+html[data-theme="dark"] [class~="hover:bg-gray-100"]:hover,
+html[data-theme="dark"] [class~="hover:bg-white"]:hover,
+html[data-theme="dark"] [class~="hover:bg-[#FFF7F9]"]:hover,
+html[data-theme="dark"] [class~="hover:bg-[#FFF1F4]"]:hover,
+html[data-theme="dark"] [class~="hover:bg-[#FDE8EC]"]:hover,
+html[data-theme="dark"] [class~="hover:bg-[#FAD3DB]"]:hover { background-color: var(--dk-tint-2) !important; }
+
+
+/* ---------- gradients that start/end on light tints ---------- */
+html[data-theme="dark"] [class~="from-white"],
+html[data-theme="dark"] [class~="from-[#FDF5F7]"],
+html[data-theme="dark"] [class~="from-[#FFF1F4]"],
+html[data-theme="dark"] [class~="from-[#FDE8EC]"],
+html[data-theme="dark"] [class~="from-[#FFF7F9]"],
+html[data-theme="dark"] [class~="from-[#FDECEF]"] {
+  --tw-gradient-from: #1e293b var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(30 41 59 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+html[data-theme="dark"] [class~="to-[#FBEEF1]"],
+html[data-theme="dark"] [class~="to-[#FAD3DB]"],
+html[data-theme="dark"] [class~="to-white"],
+html[data-theme="dark"] [class~="to-[#FDE8EC]"],
+html[data-theme="dark"] [class~="to-[#FFF7F9]"] { --tw-gradient-to: #172033 var(--tw-gradient-to-position) !important; }
+html[data-theme="dark"] [class~="via-[#FDE8EC]"],
+html[data-theme="dark"] [class~="via-[#FFF1F4]"] { --tw-gradient-stops: var(--tw-gradient-from), #1b2438 var(--tw-gradient-via-position), var(--tw-gradient-to) !important; }
+
+/* ---------- text ---------- */
+html[data-theme="dark"] [class~="text-black"],
+html[data-theme="dark"] [class~="text-gray-900"],
+html[data-theme="dark"] [class~="text-gray-800"],
+html[data-theme="dark"] [class~="text-slate-900"],
+html[data-theme="dark"] [class~="text-slate-800"],
+html[data-theme="dark"] [class~="text-neutral-900"],
+html[data-theme="dark"] [class~="text-[#17253a]"],
+html[data-theme="dark"] [class~="text-[#172033]"],
+html[data-theme="dark"] [class~="text-[#16233B]"],
+html[data-theme="dark"] [class~="text-[#1E3A5F]"],
+html[data-theme="dark"] [class~="text-[#0F2747]"],
+html[data-theme="dark"] [class~="text-[#111827]"],
+html[data-theme="dark"] [class~="text-[#1e293b]"],
+html[data-theme="dark"] [class~="text-[#1E293B]"],
+html[data-theme="dark"] [class~="text-[#0f172a]"],
+html[data-theme="dark"] [class~="text-[#334155]"],
+html[data-theme="dark"] [class~="text-[#333333]"],
+html[data-theme="dark"] [class~="text-[#222222]"] { color: var(--dk-text) !important; }
+html[data-theme="dark"] [class~="text-gray-700"],
+html[data-theme="dark"] [class~="text-gray-600"],
+html[data-theme="dark"] [class~="text-slate-700"],
+html[data-theme="dark"] [class~="text-slate-600"],
+html[data-theme="dark"] [class~="text-[#475569]"] { color: var(--dk-text-2) !important; }
+html[data-theme="dark"] [class~="text-gray-500"],
+html[data-theme="dark"] [class~="text-gray-400"],
+html[data-theme="dark"] [class~="text-slate-500"],
+html[data-theme="dark"] [class~="text-slate-400"],
+html[data-theme="dark"] [class~="text-[#64748B]"],
+html[data-theme="dark"] [class~="text-[#6B7280]"] { color: var(--dk-muted) !important; }
+/* brand red text gets a lighter shade so it stays readable on dark surfaces */
+html[data-theme="dark"] [class~="text-[#D61F45]"],
+html[data-theme="dark"] [class~="text-[#A70D2A]"],
+html[data-theme="dark"] [class~="text-[#B91C3C]"],
+html[data-theme="dark"] [class~="text-[#8B1E3F]"] { color: #ff6b88 !important; }
+html[data-theme="dark"] [class*="hover:text-gray-"]:hover { color: var(--dk-text) !important; }
+
+/* ---------- borders ---------- */
+html[data-theme="dark"] [class~="border-gray-100"],
+html[data-theme="dark"] [class~="border-gray-200"],
+html[data-theme="dark"] [class~="border-gray-300"],
+html[data-theme="dark"] [class~="border-slate-200"],
+html[data-theme="dark"] [class~="border-slate-300"],
+html[data-theme="dark"] [class~="border-[#FDE8EC]"],
+html[data-theme="dark"] [class~="border-[#F1D9DF]"],
+html[data-theme="dark"] [class~="border-[#E2E8F0]"],
+html[data-theme="dark"] [class~="border-[#E5E7EB]"],
+html[data-theme="dark"] [class~="border-[#F7E3E9]"],
+html[data-theme="dark"] [class~="border-[#F3D7DD]"],
+html[data-theme="dark"] [class~="border-[#F1F5F9]"],
+html[data-theme="dark"] [class~="border-[#F1E4E8]"],
+html[data-theme="dark"] [class~="border-[#F1D5DC]"] { border-color: var(--dk-border) !important; }
+html[data-theme="dark"] [class*="divide-gray-"] > * + * { border-color: var(--dk-border) !important; }
+html[data-theme="dark"] [class~="ring-white"] { --tw-ring-color: var(--dk-card) !important; }
+
+/* ---------- Bootstrap 4 (loaded globally) ---------- */
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .modal-content,
+html[data-theme="dark"] .dropdown-menu,
+html[data-theme="dark"] .list-group-item,
+html[data-theme="dark"] .popover,
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-light,
+html[data-theme="dark"] .jumbotron { background-color: var(--dk-card) !important; color: var(--dk-text); border-color: var(--dk-border) !important; }
+html[data-theme="dark"] .card-header, html[data-theme="dark"] .card-footer, html[data-theme="dark"] .modal-header, html[data-theme="dark"] .modal-footer { background-color: var(--dk-card-2) !important; border-color: var(--dk-border) !important; }
+html[data-theme="dark"] .dropdown-item { color: var(--dk-text-2); }
+html[data-theme="dark"] .dropdown-item:hover, html[data-theme="dark"] .dropdown-item:focus { background: var(--dk-tint) !important; color: var(--dk-text); }
+html[data-theme="dark"] .text-muted { color: var(--dk-muted) !important; }
+html[data-theme="dark"] .text-dark, html[data-theme="dark"] .text-body, html[data-theme="dark"] h1, html[data-theme="dark"] h2, html[data-theme="dark"] h3,
+html[data-theme="dark"] h4, html[data-theme="dark"] h5, html[data-theme="dark"] h6 { color: var(--dk-text); }
+html[data-theme="dark"] .table { color: var(--dk-text); }
+html[data-theme="dark"] .table td, html[data-theme="dark"] .table th, html[data-theme="dark"] .table thead th { border-color: var(--dk-border) !important; }
+html[data-theme="dark"] .table-striped tbody tr:nth-of-type(odd) { background-color: rgba(255, 255, 255, 0.04); }
+html[data-theme="dark"] .table-hover tbody tr:hover { background-color: var(--dk-tint); color: var(--dk-text); }
+html[data-theme="dark"] .close { color: var(--dk-text); text-shadow: none; }
+html[data-theme="dark"] hr { border-color: var(--dk-border); }
+html[data-theme="dark"] .page-link { background-color: var(--dk-card); border-color: var(--dk-border); }
+
+/* ---------- table / form controls (any page) ---------- */
+html[data-theme="dark"] table { color: var(--dk-text); }
+html[data-theme="dark"] thead th, html[data-theme="dark"] thead td { background-color: var(--dk-card-2); }
+html[data-theme="dark"] tbody td { border-color: var(--dk-border); }
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .custom-select {
+  background-color: var(--dk-bg) !important; color: var(--dk-text) !important; border-color: var(--dk-border) !important;
+}
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #64748b !important; opacity: 1; }
+html[data-theme="dark"] option { background-color: var(--dk-card); color: var(--dk-text); }
+html[data-theme="dark"] input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--dk-bg) inset !important; -webkit-text-fill-color: var(--dk-text) !important; }
+html[data-theme="dark"] .input-group-text { background-color: var(--dk-card-2); color: var(--dk-text-2); border-color: var(--dk-border); }
+
+/* ---------- third-party widgets ---------- */
+html[data-theme="dark"] [class*="-control"][class*="css-"], html[data-theme="dark"] [class*="-menu"][class*="css-"] { background-color: var(--dk-card) !important; border-color: var(--dk-border) !important; }
+html[data-theme="dark"] [class*="-singleValue"], html[data-theme="dark"] [class*="-Input"], html[data-theme="dark"] [class*="-option"] { color: var(--dk-text) !important; }
+html[data-theme="dark"] .react-datepicker, html[data-theme="dark"] .react-datepicker__header { background-color: var(--dk-card); border-color: var(--dk-border); color: var(--dk-text); }
+html[data-theme="dark"] .react-datepicker__day, html[data-theme="dark"] .react-datepicker__current-month, html[data-theme="dark"] .react-datepicker__day-name { color: var(--dk-text); }
+html[data-theme="dark"] .swal2-popup { background: var(--dk-card); color: var(--dk-text); }
+html[data-theme="dark"] .swal2-title, html[data-theme="dark"] .swal2-html-container { color: var(--dk-text); }
+html[data-theme="dark"] .Toastify__toast { background: var(--dk-card); color: var(--dk-text); }
+html[data-theme="dark"] .ReactModal__Content { background-color: var(--dk-card) !important; color: var(--dk-text); border-color: var(--dk-border) !important; }
+html[data-theme="dark"] .slick-prev:before, html[data-theme="dark"] .slick-next:before { color: var(--dk-text); }
+
+/* ---------- inline white backgrounds on legacy pages ---------- */
+html[data-theme="dark"] [style*="background: #fff"], html[data-theme="dark"] [style*="background:#fff"],
+html[data-theme="dark"] [style*="background-color: #fff"], html[data-theme="dark"] [style*="background-color:#fff"],
+html[data-theme="dark"] [style*="background: white"], html[data-theme="dark"] [style*="background-color: white"],
+html[data-theme="dark"] [style*="background: rgb(255, 255, 255)"], html[data-theme="dark"] [style*="background-color: rgb(255, 255, 255)"],
+html[data-theme="dark"] [style*="background-color: #FFF"], html[data-theme="dark"] [style*="background: #FFF"] { background-color: var(--dk-card) !important; }
+
+/* Never touch media or maps */
+html[data-theme="dark"] img, html[data-theme="dark"] video, html[data-theme="dark"] canvas, html[data-theme="dark"] iframe { filter: none; }
+html[data-theme="dark"] .gm-style, html[data-theme="dark"] .gm-style *, html[data-theme="dark"] .leaflet-container, html[data-theme="dark"] .leaflet-container * { color-scheme: light; }
+html[data-theme="dark"] .gm-style [class*="bg-"], html[data-theme="dark"] .gm-style .gm-style-iw-c { background-color: #fff !important; }
+html[data-theme="dark"] .gm-style .gm-style-iw-c * { color: #1f2937 !important; }
+
+/* ---------- translucent whites, pastel tints ---------- */
+html[data-theme="dark"] [class~="bg-white/95"], html[data-theme="dark"] [class~="bg-white/90"], html[data-theme="dark"] [class~="bg-white/80"], html[data-theme="dark"] [class~="bg-white/70"], html[data-theme="dark"] [class~="bg-white/60"] { background-color: rgba(30, 41, 59, 0.92) !important; }
+html[data-theme="dark"] [class~="border-black/5"] { border-color: var(--dk-border) !important; }
+html[data-theme="dark"] [class~="bg-green-50"], html[data-theme="dark"] [class~="bg-green-100"],
+html[data-theme="dark"] [class~="bg-blue-50"], html[data-theme="dark"] [class~="bg-blue-100"],
+html[data-theme="dark"] [class~="bg-indigo-50"], html[data-theme="dark"] [class~="bg-indigo-100"],
+html[data-theme="dark"] [class~="bg-emerald-50"], html[data-theme="dark"] [class~="bg-emerald-100"],
+html[data-theme="dark"] [class~="bg-purple-50"], html[data-theme="dark"] [class~="bg-purple-100"],
+html[data-theme="dark"] [class~="bg-amber-50"], html[data-theme="dark"] [class~="bg-amber-100"],
+html[data-theme="dark"] [class~="bg-yellow-50"], html[data-theme="dark"] [class~="bg-yellow-100"],
+html[data-theme="dark"] [class~="bg-orange-50"], html[data-theme="dark"] [class~="bg-orange-100"],
+html[data-theme="dark"] [class~="bg-teal-50"], html[data-theme="dark"] [class~="bg-teal-100"],
+html[data-theme="dark"] [class~="bg-sky-50"], html[data-theme="dark"] [class~="bg-sky-100"],
+html[data-theme="dark"] [class~="bg-cyan-50"], html[data-theme="dark"] [class~="bg-cyan-100"],
+html[data-theme="dark"] [class~="bg-rose-50"], html[data-theme="dark"] [class~="bg-rose-100"],
+html[data-theme="dark"] [class~="bg-violet-50"], html[data-theme="dark"] [class~="bg-violet-100"],
+html[data-theme="dark"] [class~="bg-lime-50"], html[data-theme="dark"] [class~="bg-lime-100"] { background-color: rgba(148, 163, 184, 0.14) !important; }
+html[data-theme="dark"] [class*="text-green-7"], html[data-theme="dark"] [class*="text-emerald-7"] { color: #4ade80 !important; }
+html[data-theme="dark"] [class*="text-blue-7"], html[data-theme="dark"] [class*="text-indigo-7"], html[data-theme="dark"] [class*="text-purple-7"] { color: #93c5fd !important; }
+html[data-theme="dark"] [class*="text-amber-7"], html[data-theme="dark"] [class*="text-yellow-7"], html[data-theme="dark"] [class*="text-orange-7"] { color: #fbbf24 !important; }
+html[data-theme="dark"] [class*="border-green-2"], html[data-theme="dark"] [class*="border-blue-2"], html[data-theme="dark"] [class*="border-amber-2"] { border-color: var(--dk-border) !important; }
+
+/* ---------- Add Property page (own stylesheet with CSS variables) ---------- */
+html[data-theme="dark"] .pyp-page {
+  --pyp-primary-soft: rgba(214, 31, 69, 0.2); --pyp-primary-softer: #172033; --pyp-text: #f8fafc; --pyp-muted: #94a3b8;
+  --pyp-bg: #0f172a; --pyp-card: #1e293b; --pyp-border: #334155; --pyp-border-strong: #475569;
+  --pyp-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+}
+html[data-theme="dark"] .pyp-page .pyp-chip:not(.is-active), html[data-theme="dark"] .pyp-page .pyp-feature-toggle { background: #1e293b; color: var(--dk-text); }
+html[data-theme="dark"] .pyp-page .pyp-footer { background: rgba(17, 24, 39, 0.94); border-color: var(--dk-border); }
+html[data-theme="dark"] .pyp-page .pyp-aside-hero { background: linear-gradient(180deg, rgba(214, 31, 69, 0.18), #1e293b); }

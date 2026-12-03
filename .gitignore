@@ -27,3 +27,27 @@ venv/
 # prebuilt frontend bundles embed build-time keys; rebuild on the host instead of committing
 docker/admin/prebuilt/
 docker/customer/prebuilt/
+
+# local build output and environment files
+.build-auth-tmp/
+coverage/
+.next/
+.env.*
+**/.env.*
+!.env.example
+!.env.microservices.example
+# dumps, keys, certificates, editor files
+*.sql
+*.dump
+*.bson
+*.sqlite3
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.idea/
+*.swp
+Thumbs.db
+tmp/
+*.tmp

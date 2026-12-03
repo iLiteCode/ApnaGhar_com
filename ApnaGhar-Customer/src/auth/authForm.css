@@ -1,0 +1,57 @@
+/* Extra pieces for the e-mail / password authentication screens (builds on auth.css variables; Dark Mode is a variable swap). */
+.au-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; margin: 0 0 18px; border-radius: 13px; background: var(--au-input-bg); border: 1.5px solid var(--au-border); }
+.au-tab { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 10px; border: 1.5px solid transparent; border-radius: 10px; background: transparent; color: var(--au-muted); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.18s, color 0.18s, border-color 0.18s; }
+.au-tab svg { font-size: 16px; flex: 0 0 auto; }
+.au-tab:hover { color: var(--au-brand); }
+.au-tab[aria-selected="true"] { background: var(--au-sel-bg); color: var(--au-brand); border-color: var(--au-brand); }
+.au-tab:focus-visible { outline: 2px solid var(--au-brand); outline-offset: 2px; }
+
+.au-input-pw { padding-right: 46px; }
+.au-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--au-muted); font-size: 18px; cursor: pointer; }
+.au-eye:hover { color: var(--au-brand); background: var(--au-icon-bg); }
+.au-eye:focus-visible { outline: 2px solid var(--au-brand); outline-offset: 1px; }
+
+.au-strength { margin: -6px 0 14px; }
+.au-strength-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.au-strength-bars span { height: 5px; border-radius: 4px; background: var(--au-border); transition: background 0.2s; }
+.au-strength-bars span.is-on.s1 { background: #dc2626; }
+.au-strength-bars span.is-on.s2 { background: #f59e0b; }
+.au-strength-bars span.is-on.s3 { background: #84cc16; }
+.au-strength-bars span.is-on.s4 { background: var(--au-success); }
+.au-hint { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--au-muted); }
+.au-str-1 { color: #dc2626; } .au-str-2 { color: #d97706; } .au-str-3 { color: #65a30d; } .au-str-4 { color: var(--au-success); }
+
+.au-row-end { display: flex; justify-content: flex-end; margin: -6px 0 12px; font-size: 13.5px; }
+.au-selected-email { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--au-sel-bg); border: 1px solid var(--au-border); }
+.au-selected-email > div { min-width: 0; }
+.au-selected-email small { display: block; font-size: 12.5px; color: var(--au-muted); }
+.au-selected-email strong { display: block; font-size: 14.5px; color: var(--au-text); overflow-wrap: anywhere; }
+.au-selected-email .au-iconbtn { flex: 0 0 auto; width: 34px; height: 34px; font-size: 17px; color: var(--au-brand); }
+
+.au-optin { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 2px; font-size: 13px; line-height: 1.5; color: var(--au-muted); cursor: pointer; }
+.au-optin input { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--au-brand); cursor: pointer; }
+.au-optin svg { color: #16a34a; vertical-align: -2px; margin-right: 2px; }
+.au-optin em { font-style: normal; font-size: 12px; color: var(--au-placeholder); }
+
+.au-notice { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; padding: 11px 13px; border-radius: 11px; font-size: 13.5px; line-height: 1.45; border: 1px solid; }
+.au-notice svg { flex: 0 0 auto; margin-top: 2px; font-size: 16px; }
+.au-notice.is-error { color: var(--au-error); background: rgba(220, 38, 38, 0.07); border-color: rgba(220, 38, 38, 0.3); }
+.au-notice.is-success { color: var(--au-success); background: rgba(22, 163, 74, 0.08); border-color: rgba(22, 163, 74, 0.3); }
+
+.au-code { text-align: center; letter-spacing: 0.45em; font-size: 22px; font-weight: 700; padding-left: 20px !important; padding-right: 8px !important; }
+.au-btn.is-ghost { background: transparent; color: var(--au-brand); box-shadow: none; border: 1.5px solid var(--au-border); }
+.au-btn.is-ghost:hover:not(:disabled) { background: var(--au-sel-bg); box-shadow: none; transform: none; }
+.au-success { text-align: center; }
+.au-sep { margin: 14px 0 0; text-align: center; font-size: 13.5px; color: var(--au-muted); }
+html[data-theme="dark"] .au-tabs { background: #0f172a; }
+html[data-theme="dark"] .au-input-pw { padding-right: 46px; }
+
+@media (max-width: 479px) {
+  .au-tab { font-size: 13px; padding: 8px 6px; gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .au-tab, .au-strength-bars span { transition: none !important; }
+}
+
+.au-optin svg, .au-sep svg { display: inline-block; vertical-align: -2px; }
+.au-optin > span { display: block; }

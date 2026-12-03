@@ -14,6 +14,7 @@ from apnaghar_common import health
 # legacy admin routers (`Api` app)  - Api/urls.py lines 72-73, 78-79, 84-85 and the includes at 99, 101, 105
 from Api.views import AreaViewSet, CityViewSet, PropertyViewSet3
 # customer (`RealEstateApp_Api`)  - RealEstateApp_Api/urls.py (first declaration of each path)
+from RealEstateApp_Api.search_options import SearchOptionsView
 from RealEstateApp_Api.views import (
     AddRecentSearchPropertyAPIView, AddSaveSearchPropertyAPIView, DeleteSaveSearchPropertyAPIView, FilterPropertyView,
     GetCityPropertyCountAPIView, GetSaveSearchAPIView, PropertySearchAndFilter, SearchLocationView, SearchProperties,
@@ -39,6 +40,7 @@ cust_api_patterns = [
     path('delete_save_search', DeleteSaveSearchPropertyAPIView.as_view(), name='delete_save_search'),
     path('property_search_filter', PropertySearchAndFilter.as_view(), name='property_search_filter'),
     path('search_suggestions', SearchSuggestionsAPIView.as_view(), name='search_suggestions'),
+    path('search_options', SearchOptionsView.as_view(), name='search_options'),
 ]
 
 urlpatterns = [

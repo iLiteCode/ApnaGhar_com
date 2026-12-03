@@ -420,6 +420,8 @@ import {
 } from "react-icons/fa6";
 import axios from "axios";
 import { useHistory, Link } from "react-router-dom";
+import { abs, useSite } from "../site/siteConfig";
+import { FaLinkedinIn, FaYoutube, FaTelegram } from "react-icons/fa6";
 
 const Footer = () => {
   const history = useHistory();
@@ -436,52 +438,15 @@ const Footer = () => {
     history.push(`/citywiseproperties/${cityName}`);
   };
 
-  /* ================= SOCIAL LINKS ================= */
+  /* ===== Contact, social, app and brand details come from Admin > General Settings ===== */
 
-  const [socialLinks, setSocialLinks] = useState({
-    facebook: "#",
-    instagram: "#",
-    appstore: "#",
-    playstore: "#",
-    twitter: "#",
-    whatsapp: "#",
-  });
-
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const response = await axios.get(
-          `${process.env.REACT_APP_API_URL}/cust_api/get_setting`
-        );
-
-        if (response.data.status === 1 && response.data.data.length > 0) {
-          const data = response.data.data[0];
-
-          setSocialLinks({
-            facebook: data.facebook || "#",
-            instagram: data.instagram || "#",
-            appstore: data.appstore || "#",
-            playstore: data.playstore || "#",
-            twitter: data.twitter || "#",
-            whatsapp: data.whatsapp || "#",
-          });
-        }
-      } catch (error) {
-        console.error("Error fetching social links:", error);
-      }
-    };
-
-    fetchSettings();
-  }, []);
-
-  /* ================= SOCIAL ICONS ================= */
-
-  const icons = [
-    { icon: FaFacebookF, link: socialLinks.facebook },
-    { icon: FaXTwitter, link: socialLinks.twitter },
-    { icon: FaInstagram, link: socialLinks.instagram },
-    { icon: FaWhatsapp, link: socialLinks.whatsapp },
-  ];
+  const { config, on } = useSite();
+  const contact = config?.contact || {};
+  const apps = config?.apps || {};
+  const brand = config?.branding || {};
+  const phones = [contact.contact, contact.secondary_phone].filter(Boolean);
+  const SOCIAL_ICONS = { facebook: FaFacebookF, twitter: FaXTwitter, instagram: FaInstagram, linkedin: FaLinkedinIn, youtube: FaYoutube, whatsapp_channel: FaWhatsapp, telegram: FaTelegram };
+  const icons = Object.entries(config?.social || {}).filter(([k]) => SOCIAL_ICONS[k]).map(([k, link]) => ({ key: k, icon: SOCIAL_ICONS[k], link }));
 
   /* ================= LINK COLUMNS ================= */
 
@@ -600,6 +565,7 @@ const Footer = () => {
         <div style={styles.footerAbout}>
           <div style={styles.brandRow}>
             {/* UI: the plain "A" box becomes the red house mark from the design */}
+            {brand.footer_logo ? <img src={abs(brand.footer_logo)} alt={brand.display_name || "ApnaGhar"} style={{ maxHeight: 44, maxWidth: 160 }} /> : (
             <div style={styles.logoBox}>
               <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
                 <path
@@ -610,14 +576,15 @@ const Footer = () => {
                 <rect x="13.4" y="12.4" width="2.6" height="2.6" fill="#ffffff" />
               </svg>
             </div>
+            )}
 
             <span style={styles.brandName}>
-              Apna<span style={styles.brandNameAccent}>Ghar</span>
+              {brand.display_name || <>Apna<span style={styles.brandNameAccent}>Ghar</span></>}
             </span>
           </div>
 
           {/* NEW: tagline from the design */}
-          <p style={styles.tagline}>Find. Explore. Own. Live Better.</p>
+          <p style={styles.tagline}>{brand.tagline || "Find. Explore. Own. Live Better."}</p>
 
           {/* UI ONLY: copy updated to the reference wording.
               Your original sentence, if you want it back:
@@ -625,15 +592,14 @@ const Footer = () => {
                including home hunting, pay-rent services, and everything
                buyers, tenants, owners and agents together." */}
           <p style={styles.aboutText}>
-            We make property searching simple, transparent and reliable. Explore
-            verified listings, connect directly with owners and find the perfect
-            home for your lifestyle.
+            {config?.business?.about_houzza || "We make property searching simple, transparent and reliable. Explore verified listings, connect directly with owners and find the perfect home for your lifestyle."}
           </p>
 
           <div style={styles.socialIcons}>
-            {icons.map(({ icon: Icon, link }, index) => (
+            {icons.map(({ key, icon: Icon, link }, index) => (
               <a
-                key={index}
+                key={key}
+                aria-label={key.replace("_", " ")}
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -727,24 +693,22 @@ const Footer = () => {
               so no address block is rendered here — this column is phone + email
               only, exactly as your original content had it. */}
 
-          <div style={styles.contactRow}>
-            <span style={styles.contactIcon}>
-              <FaPhone size={13} />
-            </span>
-            <p style={styles.contactText}>
-              Toll Free — +91 8127848127
-              +91 8127288127 (India)
-              <br />
-              000 000 000 (Free Zone)
-            </p>
-          </div>
+          {phones.length > 0 && (
+            <div style={styles.contactRow}>
+              <span style={styles.contactIcon}><FaPhone size={13} /></span>
+              <p style={styles.contactText}>
+                {phones.map((n) => <a key={n} href={`tel:${n}`} style={{ color: "inherit", display: "block" }}>{n}</a>)}
+                {contact.working_hours && <span style={{ display: "block", opacity: 0.75 }}>{[contact.working_days, contact.working_hours].filter(Boolean).join(" · ")}</span>}
+              </p>
+            </div>
+          )}
 
-          <div style={styles.contactRow}>
-            <span style={styles.contactIcon}>
-              <FaEnvelope size={13} />
-            </span>
-            <p style={styles.contactText}>support@Apnaghar.com</p>
-          </div>
+          {contact.emaild_id && (
+            <div style={styles.contactRow}>
+              <span style={styles.contactIcon}><FaEnvelope size={13} /></span>
+              <p style={styles.contactText}><a href={`mailto:${contact.emaild_id}`} style={{ color: "inherit" }}>{contact.emaild_id}</a></p>
+            </div>
+          )}
         </div>
 
         {/* ================= DOWNLOAD APP ================= */}
@@ -757,27 +721,14 @@ const Footer = () => {
 
           <p style={styles.appLead}>Find your dream home on the go.</p>
 
-          <div style={styles.appRow}>
-            {/* NEW: QR slot from the design.
-                Drop your own QR image at /image/qr-code.png (public folder).
-                Until that file exists the tile stays blank rather than showing a
-                broken-image icon — nothing else shifts. If you'd rather generate
-                it from the store link you already fetch, replace the `src` with
-                your QR service and pass `socialLinks.playstore` as the data. */}
-            <div style={styles.qrBox}>
-              <img
-                src="/image/qr-code.png"
-                alt="Scan to download the ApnaGhar app"
-                style={styles.qrImage}
-                onError={(e) => {
-                  e.target.style.visibility = "hidden";
-                }}
-              />
-            </div>
-
-            <div style={styles.appButtons}>
+          {apps.android || apps.ios ? (
+            <>
+              <div style={styles.appRow}>
+                {apps.qr_image && <div style={styles.qrBox}><img src={abs(apps.qr_image)} alt="Scan to download the ApnaGhar app" style={styles.qrImage} /></div>}
+                <div style={styles.appButtons}>
+                  {apps.android && (
               <a
-                href={socialLinks.playstore}
+                href={apps.playstore}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -797,9 +748,10 @@ const Footer = () => {
                   <span style={styles.storeBig}>Google Play</span>
                 </span>
               </a>
-
+                  )}
+                  {apps.ios && (
               <a
-                href={socialLinks.appstore}
+                href={apps.appstore}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -819,12 +771,14 @@ const Footer = () => {
                   <span style={styles.storeBig}>App Store</span>
                 </span>
               </a>
-            </div>
-          </div>
-
-          <span style={styles.qrText}>
-            Scan the QR code to download the app.
-          </span>
+                  )}
+                </div>
+              </div>
+              {apps.qr_image && <span style={styles.qrText}>Scan the QR code to download the app.</span>}
+            </>
+          ) : (
+            <span style={styles.qrText}>The mobile app is not available for download yet.</span>
+          )}
         </div>
       </div>
 

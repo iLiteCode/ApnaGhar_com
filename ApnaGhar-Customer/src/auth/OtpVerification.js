@@ -1,21 +1,21 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  IoCloseCircleOutline,
-  IoArrowBackCircleOutline,
-} from "react-icons/io5";
+import { FiShield } from "react-icons/fi";
+import { AuthModal } from "./AuthUI";
+import { maskMobile } from "./AuthForm";
 import axios from "axios";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useHistory } from "react-router-dom";
-import SignUp1 from "../auth/SignUp1";
 
 const OtpVerification = ({
   mobileNumber,
   countryCode,
   fullName,
+  companyName,
   userType,
   email,
   city,
+  password,
   onClose,
   onSwitchToSignUp,
 }) => {
@@ -24,7 +24,6 @@ const OtpVerification = ({
   const [isError, setIsError] = useState(false);
   const inputRefs = useRef([]);
   const history = useHistory();
-  const [showSignUpModal, setShowSignUpModal] = useState(false);
   // Inside your component
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -79,6 +78,7 @@ const OtpVerification = ({
 
   const handleVerify = async () => {
     setIsSubmitting(true);
+    let stage = "verify";
     try {
       /* ---------- 1 Verify OTP ---------- */
 
@@ -98,10 +98,13 @@ const OtpVerification = ({
       );
 
       if (verifyData?.status !== 1) {
+        setIsError(true);
         toast.error(verifyData?.message || "OTP verification failed.");
         return;
       }
 
+      stage = "register";
+      setIsError(false);
       /* ---------- 2 Register user ---------- */
       const { data: registerData } = await axios.post(
         `${process.env.REACT_APP_API_URL}/cust_api/register_user`,
@@ -112,6 +115,8 @@ const OtpVerification = ({
           user_type: userType,
           email: email,
           city: city,
+          // company name is only sent for Builder / Developer accounts
+          ...(userType === "Builder/Developer" && companyName ? { company_name: companyName } : {}),
         },
       );
 
@@ -121,6 +126,23 @@ const OtpVerification = ({
       }
 
       const user = registerData.data;
+
+      /* ---------- 2b Save the password chosen at sign-up (proved with the same, still-valid mobile OTP) ---------- */
+      if (password) {
+        try {
+          await axios.post(`${process.env.REACT_APP_API_URL}/cust_api/auth/password-set`, {
+            country_code: countryCode,
+            mobile_number: mobileNumber,
+            otp: enteredOtp,
+            password,
+            registration: true,
+            language: (() => { try { return localStorage.getItem("apnaghar_lang") || "en"; } catch (e) { return "en"; } })(),
+          });
+        } catch (pwErr) {
+          const m = pwErr.response && pwErr.response.data && pwErr.response.data.message;
+          toast.warning(`Your account was created, but the password could not be saved${m ? `: ${m}` : ""}. You can set it later from Login.`);
+        }
+      }
 
       // Safely get userId depending on response shape
       const userId = user?._id || user?.user?._id;
@@ -187,6 +209,7 @@ const OtpVerification = ({
       // fetchHomeData();
     } catch (err) {
       console.error(err);
+      if (stage === "verify" && err.response?.status === 400) { setIsError(true); setIsSubmitting(false); toast.error(err.response?.data?.message || "OTP verification failed."); return; }
       onClose();
       toast.error(
         err.response?.data?.message ||
@@ -197,95 +220,67 @@ const OtpVerification = ({
     }
   };
 
+  const onKeyDown = (index, e) => {
+    if (e.key === "Backspace" && !otp[index] && index > 0) inputRefs.current[index - 1]?.focus();
+    if (e.key === "ArrowLeft" && index > 0) inputRefs.current[index - 1]?.focus();
+    if (e.key === "ArrowRight" && index < otp.length - 1) inputRefs.current[index + 1]?.focus();
+  };
+  const onPaste = (e) => {
+    const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, otp.length);
+    if (!digits) return;
+    e.preventDefault();
+    const next = ["", "", "", ""];
+    digits.split("").forEach((d, i) => { next[i] = d; });
+    setOtp(next);
+    inputRefs.current[Math.min(digits.length, otp.length - 1)]?.focus();
+  };
+
   return (
     <>
-      {showSignUpModal && (
-        <SignUp1
-          isOpen={showSignUpModal}
-          onClose={() => setShowSignUpModal(false)}
-        />
-      )}
-      <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 px-4 z-50">
-        <div className="bg-white rounded-2xl shadow-lg p-4 md:p-8 w-full max-w-md">
-          <div className="flex justify-between items-center">
-            {/* Back Arrow — Left */}
-            <button
-              onClick={onSwitchToSignUp}
-              className="text-black hover:text-black"
-            >
-              <IoArrowBackCircleOutline size={20} />
-            </button>
-            {/* Close — Right */}
-            <button onClick={onClose} className="text-black hover:text-black">
-              <IoCloseCircleOutline size={20} />
-            </button>
-          </div>
+      
+      <AuthModal
+        titleId="au-otp-title"
+        icon={<FiShield />}
+        title="Verify Your Account"
+        subtitle="Enter the OTP sent to your mobile number"
+        onClose={onClose}
+        onBack={onSwitchToSignUp}
+      >
+        <p className="au-note">
+          We have sent OTP to your mobile number <strong>{maskMobile(countryCode, mobileNumber)}</strong>{" "}
+          <button type="button" className="au-link" onClick={onSwitchToSignUp}>Edit Mobile No.</button>
+        </p>
 
-          <h2 className="text-center text-2xl font-semibold text-gray-900 mb-2">
-            Verify your mobile number
-          </h2>
-
-          <p className="text-center text-gray-700 mb-4 text-xs whitespace-nowrap">
-            We have sent OTP to your mobile number{" "}
-            <span className="font-semibold">{mobileNumber}</span>{" "}
-            <span
-              className="my-text font-normal cursor-pointer hover:underline"
-              onClick={onSwitchToSignUp}
-            >
-              Edit Mobile No.
-            </span>
-          </p>
-
-          <div className="flex justify-center space-x-3 mb-2">
-            {otp.map((digit, index) => (
-              <input
-                key={index}
-                ref={(el) => (inputRefs.current[index] = el)}
-                type="text"
-                value={digit}
-                maxLength={1}
-                onChange={(e) => handleChange(index, e.target.value)}
-                className={`w-12 h-12 text-center text-lg font-semibold border ${
-                  isError ? "border-red-500" : "border-gray-300"
-                } rounded-lg focus:outline-none focus:border-rose-600`}
-              />
-            ))}
-          </div>
-
-          {isError && (
-            <p className="text-center text-red-500 text-sm mb-4">
-              Oops! Seems Like You've Entered a Wrong OTP.
-            </p>
-          )}
-
-          <div className="flex justify-between text-sm text-gray-600 mb-4">
-            <button
-              onClick={handleResendOtp}
-              className={`${
-                timer > 0
-                  ? "text-gray-400 cursor-not-allowed"
-                  : "my-text hover:underline"
-              }`}
-              disabled={timer > 0}
-            >
-              Resend OTP
-            </button>
-            <span>{timer} Sec</span>
-          </div>
-
-          <button
-            onClick={handleVerify}
-            className={`w-full py-3 rounded-lg text-lg font-medium transition ${
-              isSubmitting
-                ? "bg-gray-400 text-white cursor-not-allowed"
-                : "my-bg text-white hover:my-bg"
-            }`}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "SignUp..." : "Verify"}
-          </button>
+        <div className="au-otp" role="group" aria-label="Enter OTP">
+          {otp.map((digit, index) => (
+            <input
+              key={index}
+              ref={(el) => (inputRefs.current[index] = el)}
+              type="text"
+              inputMode="numeric"
+              autoComplete={index === 0 ? "one-time-code" : "off"}
+              aria-label={`OTP digit ${index + 1}`}
+              value={digit}
+              maxLength={1}
+              onChange={(e) => handleChange(index, e.target.value)}
+              onKeyDown={(e) => onKeyDown(index, e)}
+              onPaste={onPaste}
+              className={isError ? "is-error" : ""}
+            />
+          ))}
         </div>
-      </div>
+
+        {isError && <p className="au-err" role="alert" style={{ justifyContent: "center" }}>Oops! Seems Like You've Entered a Wrong OTP.</p>}
+
+        <div className="au-otp-meta">
+          <button type="button" onClick={handleResendOtp} className="au-link" disabled={timer > 0}>Resend OTP</button>
+          <span aria-live="polite">{timer} Sec</span>
+        </div>
+
+        <button type="button" onClick={handleVerify} className="au-btn" disabled={isSubmitting}>
+          {isSubmitting ? (<><span className="au-spin" aria-hidden="true" />Verifying...</>) : "Verify"}
+        </button>
+      </AuthModal>
     </>
   );
 };

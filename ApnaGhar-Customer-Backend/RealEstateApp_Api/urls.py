@@ -1,5 +1,15 @@
 from django.urls import path
+from .project_admin import (ProjectListAPIView, ProjectStatsAPIView, ProjectDetailAPIView, ProjectEnquiriesAPIView, ProjectActivityAPIView, ProjectAnalyticsAPIView, ProjectApproveAPIView, ProjectRejectAPIView, ProjectReopenAPIView, ProjectPublishAPIView, ProjectUnpublishAPIView, ProjectFeatureAPIView, ProjectUnfeatureAPIView, ProjectDeleteAPIView, ProjectRestoreAPIView, ProjectUpdateAPIView, ProjectSettingsAPIView, ProjectSettingsSaveAPIView)
+from .property_admin import (PropertyListAPIView, PropertyStatsAPIView, PropertyDetailAPIView, PropertyEnquiriesAPIView, PropertyActivityAPIView, PropertyAmenitiesMasterAPIView, PropertyApproveAPIView, PropertyRejectAPIView, PropertyPublishAPIView, PropertyUnpublishAPIView, PropertyVerifyAPIView, PropertyUnverifyAPIView, PropertyFeatureAPIView, PropertyUnfeatureAPIView, PropertySoldAPIView, PropertyRentedAPIView, PropertyAvailableAPIView, PropertyBlockAPIView, PropertyUnblockAPIView, PropertyDeleteAPIView, PropertyRestoreAPIView, PropertyBulkAPIView, PropertyUpdateAPIView, PropertySettingsAPIView, PropertySettingsSaveAPIView)
 from .views import *
+from .email_signup import EmailSignupStartAPIView, EmailSignupResendAPIView, EmailSignupVerifyAPIView, ContactMobileAPIView
+from .admin_nav import (NavMeAPIView, NavCountsAPIView, NavAccountsAPIView, NavAuditAPIView)
+from .user_admin import (UserListAPIView, UserStatsAPIView, UserDetailAPIView, UserUpdateAPIView, UserBlockAPIView, UserUnblockAPIView, UserDeleteAPIView, UserRestoreAPIView, UserPasswordResetAPIView, UserActivityAPIView, UserSettingsAPIView, UserSettingsSaveAPIView)
+from .email_admin import (EmailConfigAPIView, EmailSaveAPIView, EmailVerifyAPIView, EmailTestConnectionAPIView, EmailSendTestAPIView, EmailStateAPIView, AuthSettingsAPIView, AuthSettingsSaveAPIView, TemplatesAPIView, TemplateSaveAPIView, TemplatePreviewAPIView, TemplateRestoreAPIView, DeliveryLogsAPIView, DeliveryLogDetailAPIView, EmailAuditAPIView, AuthEventsAPIView)
+from .auth_password import (
+    AuthConfigAPIView, EmailLoginAPIView, EmailVerifyAPIView, PasswordValidateAPIView, PasswordSetAPIView, PasswordResetRequestAPIView,
+    PasswordResetVerifyAPIView, PasswordResetConfirmAPIView, WhatsappConsentAPIView,
+)
 from django.conf import settings
 from django.conf.urls.static import static
 urlpatterns = [
@@ -9,6 +19,36 @@ urlpatterns = [
     path('generate-login-otp', GenerateLoginOTPAPIView.as_view(), name='generate-login-otp'),
     path('verify-otp', VerifyOTPAPIView.as_view(), name='verify-otp'),
     path('user_login', UserLoginAPIView.as_view(), name='login'),
+    # e-mail + password sign-in, password creation and recovery (RealEstateApp_Api/auth_password.py)
+    path('auth/email-login', EmailLoginAPIView.as_view(), name='auth_email_login'),
+    path('auth/email-verify', EmailVerifyAPIView.as_view(), name='auth_email_verify'),
+    path('auth/password-validate', PasswordValidateAPIView.as_view(), name='auth_password_validate'),
+    path('auth/password-set', PasswordSetAPIView.as_view(), name='auth_password_set'),
+    path('auth/password-reset/request', PasswordResetRequestAPIView.as_view(), name='auth_reset_request'),
+    path('auth/password-reset/verify', PasswordResetVerifyAPIView.as_view(), name='auth_reset_verify'),
+    path('auth/password-reset/confirm', PasswordResetConfirmAPIView.as_view(), name='auth_reset_confirm'),
+    path('auth/email-signup/start', EmailSignupStartAPIView.as_view(), name='auth_email_signup_start'),
+    path('auth/email-signup/resend', EmailSignupResendAPIView.as_view(), name='auth_email_signup_resend'),
+    path('auth/email-signup/verify', EmailSignupVerifyAPIView.as_view(), name='auth_email_signup_verify'),
+    path('auth/contact-mobile', ContactMobileAPIView.as_view(), name='auth_contact_mobile'),
+    path('admin_nav/me', NavMeAPIView.as_view(), name='admin_nav_me'),
+    path('admin_nav/counts', NavCountsAPIView.as_view(), name='admin_nav_counts'),
+    path('admin_nav/accounts', NavAccountsAPIView.as_view(), name='admin_nav_accounts'),
+    path('admin_nav/audit', NavAuditAPIView.as_view(), name='admin_nav_audit'),
+    path('admin_users/list', UserListAPIView.as_view(), name='admin_users_list'),
+    path('admin_users/stats', UserStatsAPIView.as_view(), name='admin_users_stats'),
+    path('admin_users/detail', UserDetailAPIView.as_view(), name='admin_users_detail'),
+    path('admin_users/update', UserUpdateAPIView.as_view(), name='admin_users_update'),
+    path('admin_users/block', UserBlockAPIView.as_view(), name='admin_users_block'),
+    path('admin_users/unblock', UserUnblockAPIView.as_view(), name='admin_users_unblock'),
+    path('admin_users/delete', UserDeleteAPIView.as_view(), name='admin_users_delete'),
+    path('admin_users/restore', UserRestoreAPIView.as_view(), name='admin_users_restore'),
+    path('admin_users/reset-password', UserPasswordResetAPIView.as_view(), name='admin_users_reset_password'),
+    path('admin_users/activity', UserActivityAPIView.as_view(), name='admin_users_activity'),
+    path('admin_users/settings', UserSettingsAPIView.as_view(), name='admin_users_settings'),
+    path('admin_users/settings/save', UserSettingsSaveAPIView.as_view(), name='admin_users_settings_save'),
+    path('auth/config', AuthConfigAPIView.as_view(), name='auth_config'),
+    path('auth/whatsapp-consent', WhatsappConsentAPIView.as_view(), name='auth_whatsapp_consent'),
     path('get_profile', GetProfileAPIView.as_view(), name='get_profile'),
     path('get_profile_by_number', GetProfileByNumberAPIView.as_view(), name='get_profile_by_number'),
     path('edit_profile', EditProfileAPIView.as_view(), name='edit_profile'),
@@ -50,6 +90,31 @@ path(
 
     path('get-listing-properties', PropertyListView.as_view(), name='get-listing-properties'),
     path('get-listing-properties-admin', PropertyListAdminView.as_view(), name='get-listing-properties-admin'),
+    path('admin_properties/list', PropertyListAPIView.as_view(), name='admin_properties_list'),
+    path('admin_properties/stats', PropertyStatsAPIView.as_view(), name='admin_properties_stats'),
+    path('admin_properties/detail', PropertyDetailAPIView.as_view(), name='admin_properties_detail'),
+    path('admin_properties/enquiries', PropertyEnquiriesAPIView.as_view(), name='admin_properties_enquiries'),
+    path('admin_properties/activity', PropertyActivityAPIView.as_view(), name='admin_properties_activity'),
+    path('admin_properties/amenities', PropertyAmenitiesMasterAPIView.as_view(), name='admin_properties_amenities'),
+    path('admin_properties/approve', PropertyApproveAPIView.as_view(), name='admin_properties_approve'),
+    path('admin_properties/reject', PropertyRejectAPIView.as_view(), name='admin_properties_reject'),
+    path('admin_properties/publish', PropertyPublishAPIView.as_view(), name='admin_properties_publish'),
+    path('admin_properties/unpublish', PropertyUnpublishAPIView.as_view(), name='admin_properties_unpublish'),
+    path('admin_properties/verify', PropertyVerifyAPIView.as_view(), name='admin_properties_verify'),
+    path('admin_properties/unverify', PropertyUnverifyAPIView.as_view(), name='admin_properties_unverify'),
+    path('admin_properties/feature', PropertyFeatureAPIView.as_view(), name='admin_properties_feature'),
+    path('admin_properties/unfeature', PropertyUnfeatureAPIView.as_view(), name='admin_properties_unfeature'),
+    path('admin_properties/sold', PropertySoldAPIView.as_view(), name='admin_properties_sold'),
+    path('admin_properties/rented', PropertyRentedAPIView.as_view(), name='admin_properties_rented'),
+    path('admin_properties/available', PropertyAvailableAPIView.as_view(), name='admin_properties_available'),
+    path('admin_properties/block', PropertyBlockAPIView.as_view(), name='admin_properties_block'),
+    path('admin_properties/unblock', PropertyUnblockAPIView.as_view(), name='admin_properties_unblock'),
+    path('admin_properties/delete', PropertyDeleteAPIView.as_view(), name='admin_properties_delete'),
+    path('admin_properties/restore', PropertyRestoreAPIView.as_view(), name='admin_properties_restore'),
+    path('admin_properties/bulk', PropertyBulkAPIView.as_view(), name='admin_properties_bulk'),
+    path('admin_properties/update', PropertyUpdateAPIView.as_view(), name='admin_properties_update'),
+    path('admin_properties/settings', PropertySettingsAPIView.as_view(), name='admin_properties_settings'),
+    path('admin_properties/settings/save', PropertySettingsSaveAPIView.as_view(), name='admin_properties_settings_save'),
     path('delete_listing_property', DeletePropertyView.as_view(), name='delete-property'),
     path('get-properties-by-category-type', GetPropertiesByCategoryTypeView.as_view(), name='get-properties-by-category-type'),
     path('search_location', SearchLocationView.as_view(), name='search_location'),
@@ -122,6 +187,24 @@ path(
     path('delete_project', DeleteProjectView.as_view(), name='delete-project'),
     path('get_project_list', GetProjectListView.as_view(), name='project-list'),
     path('get_project_list_admin', GetProjectListAdminView.as_view(), name='project-list'),
+    path('admin_projects/list', ProjectListAPIView.as_view(), name='admin_projects_list'),
+    path('admin_projects/stats', ProjectStatsAPIView.as_view(), name='admin_projects_stats'),
+    path('admin_projects/detail', ProjectDetailAPIView.as_view(), name='admin_projects_detail'),
+    path('admin_projects/enquiries', ProjectEnquiriesAPIView.as_view(), name='admin_projects_enquiries'),
+    path('admin_projects/activity', ProjectActivityAPIView.as_view(), name='admin_projects_activity'),
+    path('admin_projects/analytics', ProjectAnalyticsAPIView.as_view(), name='admin_projects_analytics'),
+    path('admin_projects/approve', ProjectApproveAPIView.as_view(), name='admin_projects_approve'),
+    path('admin_projects/reject', ProjectRejectAPIView.as_view(), name='admin_projects_reject'),
+    path('admin_projects/reopen', ProjectReopenAPIView.as_view(), name='admin_projects_reopen'),
+    path('admin_projects/publish', ProjectPublishAPIView.as_view(), name='admin_projects_publish'),
+    path('admin_projects/unpublish', ProjectUnpublishAPIView.as_view(), name='admin_projects_unpublish'),
+    path('admin_projects/feature', ProjectFeatureAPIView.as_view(), name='admin_projects_feature'),
+    path('admin_projects/unfeature', ProjectUnfeatureAPIView.as_view(), name='admin_projects_unfeature'),
+    path('admin_projects/delete', ProjectDeleteAPIView.as_view(), name='admin_projects_delete'),
+    path('admin_projects/restore', ProjectRestoreAPIView.as_view(), name='admin_projects_restore'),
+    path('admin_projects/update', ProjectUpdateAPIView.as_view(), name='admin_projects_update'),
+    path('admin_projects/settings', ProjectSettingsAPIView.as_view(), name='admin_projects_settings'),
+    path('admin_projects/settings/save', ProjectSettingsSaveAPIView.as_view(), name='admin_projects_settings_save'),
     path('all_project_list', AllProjectListView.as_view(), name='all-project-list'),
     path('add_project_images', AddProjectImagesView.as_view(), name='add-project-images'),
     path('get_project_images', GetProjectImages.as_view(), name='get_project_images'),
@@ -223,8 +306,18 @@ urlpatterns += [
 ]
 
 # Nearby Connectivity (Property Details page) ................................................................
-from .nearby_places import GetNearbyPlacesAPIView
+from .amenity_catalog import AmenityCatalogView, AmenitySaveView, AmenityStatusView, AmenityDeleteView
 urlpatterns += [
+    path('amenity_catalog', AmenityCatalogView.as_view(), name='amenity_catalog'),
+    path('amenity_save', AmenitySaveView.as_view(), name='amenity_save'),
+    path('amenity_status', AmenityStatusView.as_view(), name='amenity_status'),
+    path('amenity_delete', AmenityDeleteView.as_view(), name='amenity_delete'),
+]
+
+from .nearby_places import GetNearbyPlacesAPIView, ProjectNearbyAPIView
+urlpatterns += [
+    path('projects/<str:project_id>/nearby-connectivity/', ProjectNearbyAPIView.as_view(), name='project_nearby_connectivity'),
+    path('get_project_nearby_places', ProjectNearbyAPIView.as_view(), name='get_project_nearby_places'),
     path('get_nearby_places', GetNearbyPlacesAPIView.as_view(), name='get_nearby_places'),
 ]
 
@@ -240,6 +333,22 @@ urlpatterns += [
     path('admin_config/razorpay/state', RazorpayStateAPIView.as_view(), name='admin_config_razorpay_state'),
     path('admin_config/razorpay/verify', RazorpayVerifyAPIView.as_view(), name='admin_config_razorpay_verify'),
     path('razorpay_webhook', RazorpayWebhookAPIView.as_view(), name='razorpay_webhook'),
+    path('admin_config/email', EmailConfigAPIView.as_view(), name='admin_config_email'),
+    path('admin_config/email/save', EmailSaveAPIView.as_view(), name='admin_config_email_save'),
+    path('admin_config/email/verify', EmailVerifyAPIView.as_view(), name='admin_config_email_verify'),
+    path('admin_config/email/test-connection', EmailTestConnectionAPIView.as_view(), name='admin_config_email_test_connection'),
+    path('admin_config/email/send-test', EmailSendTestAPIView.as_view(), name='admin_config_email_send_test'),
+    path('admin_config/email/state', EmailStateAPIView.as_view(), name='admin_config_email_state'),
+    path('admin_config/email/auth-settings', AuthSettingsAPIView.as_view(), name='admin_config_email_auth_settings'),
+    path('admin_config/email/auth-settings/save', AuthSettingsSaveAPIView.as_view(), name='admin_config_email_auth_settings_save'),
+    path('admin_config/email/templates', TemplatesAPIView.as_view(), name='admin_config_email_templates'),
+    path('admin_config/email/templates/save', TemplateSaveAPIView.as_view(), name='admin_config_email_templates_save'),
+    path('admin_config/email/templates/preview', TemplatePreviewAPIView.as_view(), name='admin_config_email_templates_preview'),
+    path('admin_config/email/templates/restore', TemplateRestoreAPIView.as_view(), name='admin_config_email_templates_restore'),
+    path('admin_config/email/logs', DeliveryLogsAPIView.as_view(), name='admin_config_email_logs'),
+    path('admin_config/email/logs/detail', DeliveryLogDetailAPIView.as_view(), name='admin_config_email_logs_detail'),
+    path('admin_config/email/audit', EmailAuditAPIView.as_view(), name='admin_config_email_audit'),
+    path('admin_config/email/auth-events', AuthEventsAPIView.as_view(), name='admin_config_email_auth_events'),
     path('admin_config/otp', OtpConfigAPIView.as_view(), name='admin_config_otp'),
     path('admin_config/otp/save', OtpSaveAPIView.as_view(), name='admin_config_otp_save'),
     path('admin_config/otp/test', OtpTestAPIView.as_view(), name='admin_config_otp_test'),
@@ -260,3 +369,34 @@ urlpatterns += [
     path('admin_config/ai/state', AiStateAPIView.as_view(), name='admin_config_ai_state'),
     path('generate_property_description', GeneratePropertyDescriptionAPIView.as_view(), name='generate_property_description'),
 ]
+
+# Virtual Tour Management (Admin panel) .......................................................................
+from .tour_admin import ROUTES as TOUR_ADMIN_ROUTES
+urlpatterns += [path('admin_tours/' + route, view.as_view(), name='admin_tours_' + route.replace('/', '_')) for route, view in TOUR_ADMIN_ROUTES]
+
+# Subscription Plan Management (Admin panel) ..................................................................
+from .subscriptions import ROUTES as PLAN_ADMIN_ROUTES
+urlpatterns += [path('admin_plans/' + route, view.as_view(), name='admin_plans_' + route.replace('/', '_')) for route, view in PLAN_ADMIN_ROUTES]
+
+# Offers & Coupons (Admin panel, website events, checkout) .....................................................
+from .promotions import ADMIN_ROUTES as OFFER_ADMIN_ROUTES, CHECKOUT_ROUTES, OFFER_PUBLIC_ROUTES
+urlpatterns += [path('admin_offers/' + route, view.as_view(), name='admin_offers_' + route.replace('/', '_')) for route, view in OFFER_ADMIN_ROUTES]
+urlpatterns += [path(route, view.as_view(), name=route) for route, view in OFFER_PUBLIC_ROUTES + CHECKOUT_ROUTES]
+
+# General Settings, Customer Feedback, Notification Management ..................................................
+from .site_config import ADMIN_ROUTES as GENERAL_ADMIN_ROUTES, SiteConfigView
+from .feedback_center import ADMIN_ROUTES as FEEDBACK_ADMIN_ROUTES, CUSTOMER_ROUTES as FEEDBACK_ROUTES
+from .notify_center import ADMIN_ROUTES as NOTIFY_ADMIN_ROUTES, CUSTOMER_ROUTES as NOTIFY_ROUTES
+for _prefix, _table in (('admin_general', GENERAL_ADMIN_ROUTES), ('admin_feedback', FEEDBACK_ADMIN_ROUTES), ('admin_notifications', NOTIFY_ADMIN_ROUTES)):
+    urlpatterns += [path(_prefix + '/' + route, view.as_view(), name=_prefix + '_' + route.replace('/', '_')) for route, view in _table]
+urlpatterns += [path(route, view.as_view(), name=route.replace('/', '_')) for route, view in FEEDBACK_ROUTES + NOTIFY_ROUTES]
+urlpatterns += [path('site_config', SiteConfigView.as_view(), name='site_config')]
+
+# Download App page (public) and its launch registrations (Admin panel) ........................................
+from .app_download import ADMIN_ROUTES as APP_ADMIN_ROUTES, PUBLIC_ROUTES as APP_ROUTES
+urlpatterns += [path(route, view.as_view(), name=route.replace('/', '_')) for route, view in APP_ROUTES]
+urlpatterns += [path('admin_app_launch/' + route, view.as_view(), name='admin_app_launch_' + route) for route, view in APP_ADMIN_ROUTES]
+
+# Homepage search: cities, localities and typed suggestions ....................................................
+from .search_options import SearchOptionsView
+urlpatterns += [path('search_options', SearchOptionsView.as_view(), name='search_options')]

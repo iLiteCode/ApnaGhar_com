@@ -4377,7 +4377,7 @@
 // ==============================================
 
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
@@ -4386,7 +4386,10 @@ import L from "leaflet";
 import { BiRupee } from "react-icons/bi";
 import { AiOutlineInfo, AiOutlineUser, AiOutlineClockCircle } from "react-icons/ai";
 import axios from "axios";
-import { useLocation, Link } from "react-router-dom";
+import { useLocation, useHistory, Link } from "react-router-dom";
+import { PropertyTypePanel } from "./PropertyTypePicker";
+import { TYPES, BHK_OPTIONS, EXTRAS, EXTRA_KEYS, extraLabel, EMPTY, isEmpty, prune, sanitize, toTypeFilter, toggle } from "../utils/propertyTypes";
+import { appendSearchExtras, fromQuery, resultsState } from "../utils/searchQuery";
 import { RiArrowDropDownLine, RiRuler2Line } from "react-icons/ri";
 import {
   MdOutlineNavigateBefore,
@@ -4663,13 +4666,24 @@ function matchBhk(value) {
   return value.toUpperCase();
 }
 
-export default function SearchDashboard() {
+function SearchDashboard() {
   const [hoveredPropertyId, setHoveredPropertyId] = useState(null);
   const [sortBy, setSortBy] = useState("");
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const routed = useLocation();
+  // A homepage search lives in the URL (?tab=...), so refresh, back / forward and shared links give the same results.
+  const location = useMemo(() => {
+    const criteria = fromQuery(routed.search);
+    if (!criteria) return routed;
+    const changed = routed.state?.override;          // property-type chips edited on this page
+    return { ...routed, state: { ...resultsState(criteria), ...(changed || {}) } };
+  }, [routed]);
+  // The home page "Verified Owners" card asks for the Verified filter to be on from the first request.
+  const startVerified = Boolean(location.state?.verifiedOnly);
+  // "browse everything" links also start on the filter API: the text search needs a city and finds nothing without one.
+  const startFiltered = startVerified || Boolean(location.state?.browseAll);
+  const [verifiedOnly, setVerifiedOnly] = useState(startVerified);
   const [appliedSortBy, setAppliedSortBy] = useState("");
-  const [appliedVerifiedOnly, setAppliedVerifiedOnly] = useState(false);
-  const location = useLocation();
+  const [appliedVerifiedOnly, setAppliedVerifiedOnly] = useState(startVerified);
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const locationState = location.state || {};
@@ -4695,23 +4709,31 @@ export default function SearchDashboard() {
   const heroHasBudget = Boolean(locationState.min_price || locationState.max_price);
   const heroTypeWord = String(locationState.type || "").trim().toLowerCase();
   const heroListing = String(locationState.listingType || "").trim();
+  // Property Type + BHK chosen on the home search (keys only). typeFilter is null when "Any" on Buy / Rent / PG.
+  const heroTab = heroListing || "Buy";
+  const heroTypeSel = sanitize(locationState.typeSel, heroTab);
+  const heroHasTypeFilter = Boolean(locationState.typeFilter);
+  const fromHome = Boolean(locationState.hero);
 
   const [propertyType, setPropertyType] = useState(
-    heroHasBudget ? HERO_LISTING_TO_CATEGORY[heroListing] || "" : "",
+    fromHome ? locationState.resultsCategory : heroHasBudget || heroHasTypeFilter ? HERO_LISTING_TO_CATEGORY[heroListing] || "" : "",
   );
+  const [typeSel, setTypeSel] = useState(heroTypeSel);
+  const [typeTab, setTypeTab] = useState(heroTab);
+  const [typeEditOpen, setTypeEditOpen] = useState(false);
   const [bhkType, setBhkType] = useState("");
   const [furnishedStatus, setFurnishedStatus] = useState("");
   const [minPrice, setMinPrice] = useState(locationState.min_price || "");
   const [maxPrice, setMaxPrice] = useState(locationState.max_price || "");
   const [minSquareFt, setMinSquareFt] = useState("");
   const [maxSquareFt, setMaxSquareFt] = useState("");
-  const [filtersApplied, setFiltersApplied] = useState(heroHasBudget);
+  const [filtersApplied, setFiltersApplied] = useState(fromHome || heroHasBudget || heroHasTypeFilter || startFiltered);
   const [activePropertyId] = useState(null);
   const [currentShareUrl, setCurrentShareUrl] = useState("");
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [activeShareId, setActiveShareId] = useState(null);
   const accessToken = sessionStorage.getItem("accessToken");
-  const [activeApi, setActiveApi] = useState(heroHasBudget ? "filter" : "search");
+  const [activeApi, setActiveApi] = useState(fromHome || heroHasBudget || heroHasTypeFilter || startFiltered ? "filter" : "search");
   // Bumped by Apply / Reset so the main effect is the single place that fetches.
   const [applyTick, setApplyTick] = useState(0);
   // Snapshot of the filter values the list on screen was fetched with.
@@ -4720,6 +4742,8 @@ export default function SearchDashboard() {
   // Only the newest request may update the page (a slow older one must not overwrite it).
   const requestSeq = useRef(0);
   const firstSeedRun = useRef(true);
+  const firstTypeSeedRun = useRef(true);
+  const history = useHistory();
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
@@ -4757,7 +4781,7 @@ export default function SearchDashboard() {
   const [selectedProperty, setSelectedProperty] = useState(null);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [buildingType, setBuildingType] = useState(
-    heroHasBudget && (heroTypeWord === "residential" || heroTypeWord === "commercial")
+    fromHome ? locationState.resultsBuilding : heroHasBudget && (heroTypeWord === "residential" || heroTypeWord === "commercial")
       ? capitalize(heroTypeWord)
       : heroHasBudget && heroListing === "Commercial"
         ? "Commercial"
@@ -4844,6 +4868,26 @@ export default function SearchDashboard() {
       setSearchCity(location.state.searchCity);
     }
   }, [location.state, setSearchCity]);
+
+  // A new home search (same page, new state) re-seeds the Property Type + BHK selection; the first run is covered by initial state.
+  useEffect(() => {
+    if (firstTypeSeedRun.current) {
+      firstTypeSeedRun.current = false;
+      return;
+    }
+    const st = location.state;
+    if (!st || !("typeSel" in st)) return;
+    const tab = String(st.listingType || "Buy");
+    setTypeSel(sanitize(st.typeSel, tab));
+    setTypeTab(tab);
+    if (st.typeFilter && !st.hero) {
+      setPropertyType(HERO_LISTING_TO_CATEGORY[tab] || "");
+      setFiltersApplied(true);
+      setActiveApi("filter");
+      setCurrentPage(1);
+      setApplyTick((t) => t + 1);
+    }
+  }, [location.state]);
 
   useEffect(() => {
     const query = (searchQuery || "").trim().toLowerCase();
@@ -5192,6 +5236,9 @@ export default function SearchDashboard() {
       appendPropertyTypeFields(formData);
 
       if (bhkType) formData.append("bhk_type", bhkType);
+      // Home-search Property Type + BHK (server maps the keys to stored values; types OR-ed, BHK only on dwellings)
+      const typeFilter = toTypeFilter(typeSel, typeTab);
+      if (typeFilter) formData.append("type_filter", JSON.stringify(typeFilter));
       if (furnishedStatus) formData.append("furnished_type", furnishedStatus);
       if (minPrice) formData.append("min_price", minPrice);
       if (maxPrice) formData.append("max_price", maxPrice);
@@ -5230,6 +5277,7 @@ export default function SearchDashboard() {
         formData.append("investment_options", investmentOptions.join(","));
       }
       if (purchaseType) formData.append("purchase_type", purchaseType);
+      if (fromHome) appendSearchExtras(formData, typeSel, typeTab, propertyType);
 
       const response = await axios.post(
         `${API_URL}/cust_api/filter_property`,
@@ -5261,6 +5309,22 @@ export default function SearchDashboard() {
       }
     }
   };
+
+  // Apply a changed Property Type + BHK selection from the bar below: refetch from page 1 and keep it in history state so a
+  // refresh / Back restores exactly this selection.
+  const applyTypeSel = (next) => {
+    const clean = prune(next, typeTab);
+    setTypeSel(clean);
+    setTypeEditOpen(false);
+    setFiltersApplied(true);
+    setActiveApi("filter");
+    setCurrentPage(1);
+    setApplyTick((t) => t + 1);
+    const changed = { typeSel: clean, typeFilter: toTypeFilter(clean, typeTab), listingType: typeTab };
+    history.replace({ pathname: routed.pathname, search: routed.search, state: fromHome ? { override: changed } : { ...(location.state || {}), ...changed } });
+  };
+  const removeTypeKey = (key) => applyTypeSel({ ...typeSel, types: toggle(typeSel.types, key) });
+  const removeBhkKey = (key) => applyTypeSel({ ...typeSel, bhk: toggle(typeSel.bhk, key) });
 
   // Re-fetch whichever API is currently driving the list
   const reloadCurrent = () => {
@@ -5403,7 +5467,7 @@ export default function SearchDashboard() {
     `;
     document.head.appendChild(style);
 
-    if (activeApi === "filter") {
+    if (activeApi === "filter" || (!searchCity && !searchQuery && !type && !isNearMe)) {
       fetchFilteredProperties(currentPage);
       setAppliedFilterKey(filterKey);
     } else {
@@ -5566,7 +5630,7 @@ export default function SearchDashboard() {
     minSquareFt, maxSquareFt, areaIn, postedBy, constructionStatus, selectedAmenities,
     bathrooms, facing, withPhoto, withVideos, propertyType2, availableFor, sharingType,
     availableFrom, capacity, investmentOptions, purchaseType, plotLandTypes, officeType,
-    retailType, otherCommercialType, sortBy, verifiedOnly,
+    retailType, otherCommercialType, sortBy, verifiedOnly, typeSel, typeTab,
   ]);
   const filtersDirty =
     filtersApplied && appliedFilterKey !== null && appliedFilterKey !== filterKey;
@@ -5600,6 +5664,7 @@ export default function SearchDashboard() {
       setOfficeType([]);
       setRetailType([]);
       setOtherCommercialType([]);
+      setTypeSel(EMPTY);
 
       setSortBy("");
       setVerifiedOnly(false);
@@ -6819,6 +6884,47 @@ export default function SearchDashboard() {
           </div>
         </div>
 
+        {/* ===================== PROPERTY TYPE + BHK (from the home search) ===================== */}
+        {!isEmpty(typeSel) && (
+          <div className="px-4 mt-4 sm:px-6">
+            <div className="pt-inline" role="region" aria-label="Property type filters">
+              <div className="pt-inline-row">
+                <span className="pt-inline-label">Property Type:</span>
+                {typeSel.types.map((k) => (
+                  <span className="pt-tag" key={k}>
+                    <span>{TYPES[k].label}</span>
+                    <button type="button" aria-label={`Remove ${TYPES[k].label}`} onClick={() => removeTypeKey(k)}>×</button>
+                  </span>
+                ))}
+                {typeSel.bhk.map((k) => {
+                  const label = BHK_OPTIONS.find((b) => b.key === k).label;
+                  return (
+                    <span className="pt-tag" key={`b${k}`}>
+                      <span>{label}</span>
+                      <button type="button" aria-label={`Remove ${label}`} onClick={() => removeBhkKey(k)}>×</button>
+                    </span>
+                  );
+                })}
+                {EXTRA_KEYS.filter((g) => EXTRAS[g].tabs.includes(typeTab)).flatMap((g) => (typeSel[g] || []).map((v) => (
+                  <span className="pt-tag" key={`${g}-${v}`}>
+                    <span>{extraLabel(g, v)}</span>
+                    <button type="button" aria-label={`Remove ${extraLabel(g, v)}`} onClick={() => applyTypeSel({ ...typeSel, [g]: toggle(typeSel[g], v) })}>×</button>
+                  </span>
+                )))}
+                <button type="button" className="pt-link" onClick={() => setTypeEditOpen((o) => !o)} aria-expanded={typeEditOpen}>
+                  {typeEditOpen ? "Close" : "Modify Filters"}
+                </button>
+                <button type="button" className="pt-link" onClick={() => applyTypeSel(EMPTY)}>Clear All</button>
+              </div>
+              {typeEditOpen && (
+                <div className="pt-inline-edit">
+                  <PropertyTypePanel tab={typeTab} value={typeSel} onApply={applyTypeSel} onClear={() => applyTypeSel(EMPTY)} idPrefix="pt-res" />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* ===================== ACTION BAR ===================== */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 mt-4 mb-3">
           <h2 className="min-w-0 text-lg sm:text-2xl font-bold text-gray-900">
@@ -7403,14 +7509,21 @@ export default function SearchDashboard() {
                     );
                   })
                 ) : (
-                  <div className="text-center text-black">
-                    <p>
-                      {isFetching
-                        ? "Loading properties..."
-                        : error === "Failed to load properties."
-                          ? "Could not load properties. Please check your connection and try again."
-                          : "No Properties Found. Try changing or resetting your filters."}
-                    </p>
+                  <div className="py-12 text-center text-black xl:col-span-2" data-testid="results-state">
+                    {isFetching || loading ? (
+                      <p role="status">Loading properties...</p>
+                    ) : error === "Failed to load properties." ? (
+                      <div role="alert">
+                        <p className="font-semibold">Could not load properties. Please check your connection and try again.</p>
+                        <button type="button" className="px-6 py-2 mt-2 font-semibold text-white rounded-full bg-[#D61F45]" onClick={reloadCurrent}>Retry</button>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-lg font-semibold">No matching properties found. Try changing your location or filters.</p>
+                        {!isEmpty(typeSel) && <button type="button" className="pt-link" onClick={() => applyTypeSel(EMPTY)}>Clear Filters</button>}
+                        <a href="/" className="inline-block px-6 py-2 mt-2 font-semibold text-white no-underline rounded-full bg-[#D61F45]">Change Search</a>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -7680,4 +7793,17 @@ export default function SearchDashboard() {
       />
     </>
   );
+}
+
+// a new homepage search (new URL) starts the page afresh, with its city already selected for the first request
+export default function SearchResultsPage() {
+  const { search } = useLocation();
+  const { setSearchCity } = useCity();
+  const [ready, setReady] = useState("none");
+  useEffect(() => {
+    const criteria = fromQuery(search);
+    if (criteria) setSearchCity(criteria.city);
+    setReady(search);
+  }, [search, setSearchCity]);
+  return ready === search ? <SearchDashboard key={search} /> : null;
 }

@@ -165,6 +165,7 @@ import { RiRuler2Line } from "react-icons/ri"; // NEW: built-up area spec
 
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
+import { offerTargetOf, trackOffers } from "../utils/offerTracking";
 import OfferBookingModal from "./OfferBookingModal"; // Book Now appointment dialog (offers only)
 
 const OffersForYou = ({ data }) => {
@@ -186,6 +187,7 @@ const OffersForYou = ({ data }) => {
       Array.isArray(data.data)
     ) {
       setOffers(data.data);
+      trackOffers("view", data.data.map((o) => o._id));
     } else {
       setOffers([]);
     }
@@ -605,10 +607,7 @@ const OffersForYou = ({ data }) => {
               ),
             ];
 
-            const offerTarget = {
-              pathname: `/offerdetail/${offer?.property_id || "#"}`,
-              state: { offer },
-            };
+            const offerTarget = offerTargetOf(offer);
 
             const goToOffer = (e) => {
               e.preventDefault();
@@ -620,6 +619,10 @@ const OffersForYou = ({ data }) => {
             const openBooking = (e) => {
               e.preventDefault();
               e.stopPropagation();
+              if (offer?.is_promotion) {          // a promotion has no property to visit: show the plans it applies to
+                history.push(offerTarget);
+                return;
+              }
               if (!userId) {
                 toast.error("Please log in to book an appointment.");
                 return;
@@ -632,6 +635,9 @@ const OffersForYou = ({ data }) => {
               <div
                 key={offer?._id}
                 className="px-[5px] h-full"
+                onClickCapture={(e) => {
+                  if (!e.target.closest('[aria-label="Save this offer"]')) trackOffers("click", [offer._id]);
+                }}
               >
 
                 {/* =================================================
@@ -858,7 +864,7 @@ const OffersForYou = ({ data }) => {
                       className="flex items-center justify-center gap-1.5 h-10 rounded-lg bg-[#D61F45] hover:bg-[#B91C3C] text-white text-[12px] font-semibold transition-colors duration-200"
                     >
                       <FaRegCalendarCheck size={12} />
-                      Book Now
+                      {offer?.is_promotion ? "View Plans" : "Book Now"}
                     </button>
 
                     <button

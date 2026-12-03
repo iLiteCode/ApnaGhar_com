@@ -79,6 +79,11 @@ import ShareModal from "../containers/ShareModal";
 import ContactDetails from "../containers/ContactDetails";
 import { useHistory } from 'react-router-dom'
 import NRIPage from '../containers/NRIPage';
+import { featureRoute } from "../site/siteConfig";
+
+const PostPropertyPage = featureRoute("property_posting", "Property posting", AddNewProperty);
+const PostProjectPage = featureRoute("project_posting", "Project posting", AddNewProject);
+const DownloadPage = featureRoute("download_app", "Download App", Download);
 
 
 
@@ -101,9 +106,9 @@ const Routes = () => {
 
         <Route exact path="/profile" component={Profile} />
         <Route exact path="/dashboard" component={Dashboard} />
-        <Route exact path="/add_new_property" component={AddNewProperty} />
+        <Route exact path="/add_new_property" component={PostPropertyPage} />
         <Route path="/edit_property/:_id" component={EditProperty} />
-        <Route exact path="/add_new_project" component={AddNewProject} />
+        <Route exact path="/add_new_project" component={PostProjectPage} />
         <Route path="/Editproject/:_id" component={Editproject} />
         <Route exact path="/add_new_offer" component={AddNewOffer} />
         <Route exact path="/get-shedule" component={GetScheduleModal} />
@@ -145,7 +150,7 @@ const Routes = () => {
         <Route path="/savedsearch" component={SavedSearch} />
         <Route path="/postedproperties" component={PostedProperties} />
         <Route path="/changepassword" component={ChangePassword} />
-        <Route path="/download" component={Download} />
+        <Route path="/download" component={DownloadPage} />
         <Route path="/downloadhouzzashots" component={DownloadHouzzaShots} />
         <Route path="/citywiseproperties/:city_name" component={City_Wise} />
         <Route

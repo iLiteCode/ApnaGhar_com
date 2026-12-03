@@ -1,0 +1,44 @@
+/* Additions to the homepage search card (the card's own styling lives in Search.js). */
+.hs-tabs { scrollbar-width: thin; scroll-behavior: smooth; }
+.hero-tab:focus-visible { outline: 3px solid #2563eb; outline-offset: 1px; }
+.hero-tab[aria-selected="true"]:hover { color: #fff !important; }
+
+.hs-deal { display: flex; align-items: center; gap: 8px; padding: 12px 20px 0; font-size: 13px; font-weight: 600; color: #64748b; }
+.hs-deal button { padding: 6px 18px; border-radius: 999px; border: 1.5px solid #f1d9df; background: #fff; color: #0f172a; font-weight: 700; font-size: 13px; transition: background 0.2s ease, color 0.2s ease; }
+.hs-deal button[aria-pressed="true"] { background: #fce7ec; border-color: #e91646; color: #be123c; }
+
+.hs-clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; margin-right: 4px; border: 0; border-radius: 50%; background: transparent; color: #64748b; }
+.hs-clear:hover { background: #f1f5f9; color: #be123c; }
+
+.hs-option { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; white-space: normal !important; text-align: left; }
+.hs-option small { flex: none; font-size: 11px; font-weight: 600; opacity: 0.65; }
+.hs-dd-title { margin: 0; padding: 8px 14px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; }
+.hs-dd-note { padding: 10px 14px; font-size: 13px; color: #64748b; text-align: left; }
+.hs-dd-note button { border: 0; background: none; padding: 0; font-weight: 700; color: #be123c; text-decoration: underline; }
+.hs-custom { display: flex; gap: 8px; padding: 10px 12px 8px; }
+.hs-custom input { width: 100%; min-width: 0; height: 36px; padding: 0 10px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 13px; color: #0f172a; background: #fff; }
+.hs-custom input:focus { border-color: #e91646; outline: 2px solid rgba(233, 22, 70, 0.2); }
+.hs-dd-error { margin: 0; padding: 0 14px 10px; font-size: 12px; font-weight: 600; color: #b91c1c; text-align: left; }
+
+.hs-spin { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, 0.45); border-top-color: #fff; animation: hs-spin 0.7s linear infinite; }
+.hero-search-btn:disabled { cursor: wait; }
+@keyframes hs-spin { to { transform: rotate(360deg); } }
+
+html[data-theme="dark"] .hs-deal { color: #cbd5e1; }
+html[data-theme="dark"] .hs-deal button { background: #1e293b; border-color: #334155; color: #f8fafc; }
+html[data-theme="dark"] .hs-deal button[aria-pressed="true"] { background: #3f1d2c; border-color: #e91646; color: #fda4af; }
+html[data-theme="dark"] .hs-dd-note { color: #cbd5e1; }
+html[data-theme="dark"] .hs-dd-note button { color: #fda4af; }
+html[data-theme="dark"] .hs-custom input { background: #0f172a; border-color: #334155; color: #f8fafc; }
+html[data-theme="dark"] .hs-dd-error { color: #fca5a5; }
+html[data-theme="dark"] .hs-clear:hover { background: #334155; color: #fda4af; }
+
+@media (prefers-reduced-motion: reduce) { .hs-tabs { scroll-behavior: auto; } }
+
+/* The decorative hero cards are not interactive: they must never sit on top of the search card or swallow its clicks.
+   Below very wide screens there is no room beside the card, so they move up beside the (narrower) heading. */
+.hs-float { pointer-events: none; }
+@media (min-width: 1280px) and (max-width: 1699px) {
+  .hs-float.hs-float-left { top: 96px; --tw-translate-y: 0px; }
+  .hs-float.hs-float-right { top: 132px; --tw-translate-y: 0px; }
+}

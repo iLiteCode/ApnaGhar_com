@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { offerTargetOf, trackOffers } from "../utils/offerTracking";
 import { MdOutlineNavigateBefore, MdOutlineNavigateNext } from "react-icons/md";
 
 const AllOffers = () => {
@@ -16,6 +17,7 @@ const AllOffers = () => {
       try {
         const formData = new FormData();
         // formData.append("user_id", userId);
+        formData.append("viewer_id", sessionStorage.getItem("accessToken") || "");   // for offers targeted at this customer
         formData.append("page", currentPage);
         formData.append("page_size", itemsPerPage);
 
@@ -26,6 +28,7 @@ const AllOffers = () => {
         if (response.data.status === 1 && Array.isArray(response.data.data)) {
           setOffers(response.data.data);
           setTotalPages(response.data.total_pages || 1);
+          trackOffers("view", response.data.data.map((o) => o._id));
         }
       } catch (error) {
         console.error("Error fetching offered properties:", error);
@@ -79,10 +82,8 @@ const AllOffers = () => {
       <div className="grid grid-cols-1 gap-6 pt-6 px-2">
         {offers.map((offer) => (
           <Link
-            to={{
-              pathname: `/offerdetail/${offer?.property_id}`,
-              state: { offer },
-            }}
+            to={offerTargetOf(offer)}
+            onClick={() => trackOffers("click", [offer._id])}
             key={offer?._id}
             className="w-full no-underline hover:no-underline"
           >
@@ -100,6 +101,9 @@ const AllOffers = () => {
                 <h3 className="text-xl font-semibold text-gray-800">
                   {offer?.offer_name || "Hot Deals, Discount & Offers"}
                 </h3>
+                {offer?.offer_tag && (
+                  <p className="m-0 mt-1 text-sm font-semibold text-[#D61F45]">{offer.offer_tag}{offer.deal_label ? ` · ${offer.deal_label}` : ""}</p>
+                )}
                 {/* <p className="text-gray-600 text-sm">
                   {offer?.offer_description || "Exclusive discounts on premium properties."}
                 </p> */}

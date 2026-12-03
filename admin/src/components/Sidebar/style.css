@@ -101,8 +101,8 @@ body {
 
 /* top bar */
 .agd-nav { position: fixed; top: 0; right: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 20px; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid #e2e8f0; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05); transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important; }
-.agd-nav-open { left: 16rem; }
-.agd-nav-closed { left: 6rem; }
+.agd-nav-open { left: 260px; }
+.agd-nav-closed { left: 76px; }
 .agd-nav-m { left: 0; padding: 0 12px; }
 .agd-nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .agd-nav-btn { display: grid; place-items: center; width: 40px; height: 40px; color: #475569 !important; background: #f1f5f9; border: 0; border-radius: 12px; cursor: pointer; text-decoration: none !important; transition: background 0.2s, color 0.2s, transform 0.2s; }
