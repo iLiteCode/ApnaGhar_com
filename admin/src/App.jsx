@@ -16,6 +16,7 @@ import Profile from "./components/Admin/Profile";
 import ChangePasswordForm from "./components/Admin/ChangePasswordForm";
 import Settings from "./components/Admin/Settings";
 import RazorpaySettings from "./components/Admin/RazorpaySettings";
+import ReceiptSettings from "./components/Admin/ReceiptSettings";
 import OtpSettings from "./components/Admin/OtpSettings";
 import EmailSettings from "./components/Admin/EmailSettings";
 import AiSettings from "./components/Admin/AiSettings";
@@ -25,10 +26,12 @@ import TimeSlot from "./components/Admin/TimeSlot";
 import VirtualTourManagement from "./components/VirtualTours/VirtualTourManagement";
 
 // Legals
-import AboutUsForm from "./components/Legals/AboutUsForm";
-import PrivacyForm from "./components/Legals/PrivacyForm";
-import TermsForm from "./components/Legals/TermsForm";
-import FaqForm from "./components/Legals/FaqForm";
+import LegalOverview from "./components/Legals/LegalOverview";
+import LegalDocumentEditor from "./components/Legals/LegalDocumentEditor";
+import FaqManager from "./components/Legals/FaqManager";
+import VersionHistory from "./components/Legals/VersionHistory";
+import { LegalSettings, PolicyAcceptance } from "./components/Legals/AcceptancesAndSettings";
+import { PAGES as LEGAL_PAGES } from "./components/Legals/legalKit";
 
 // Properties admin
 import Properties from "./components/AdminProperties/Properties";
@@ -109,6 +112,8 @@ const App = () => {
   );
 };
 
+const legal = (page) => <RequireModule module="legal">{page}</RequireModule>;
+
 const ConditionalContent = () => {
   const location = useLocation();
   const { isAuthenticated,isSidebarOpen } = useContext(MyContext);
@@ -139,6 +144,7 @@ const ConditionalContent = () => {
         <Route path="/admin-settings" element={<Settings />} />
         <Route path="/admin-settings/general-setting" element={<GeneralSetting />} />
         <Route path="/admin-settings/razorpay-setting" element={<RazorpaySettings />} />
+        <Route path="/admin-settings/receipt-setting" element={<ReceiptSettings />} />
         <Route path="/admin-settings/otp-setting" element={<OtpSettings />} />
         <Route path="/admin-settings/email-setting" element={<EmailSettings />} />
         <Route path="/admin-settings/ai-api-key-setting" element={<AiSettings />} />
@@ -147,10 +153,13 @@ const ConditionalContent = () => {
 
 
         {/* Legals */}
-        <Route path="/about-us" element={<AboutUsForm />} />
-        <Route path="/privacy" element={<PrivacyForm />} />
-        <Route path="/terms" element={<TermsForm />} />
-        <Route path="/faq" element={<FaqForm />} />
+        {LEGAL_PAGES.map((p) => <Route key={p.type} path={p.path} element={legal(<LegalDocumentEditor key={p.type} type={p.type} />)} />)}
+        <Route path="/legal" element={legal(<LegalOverview />)} />
+        <Route path="/legal/document/:id" element={legal(<LegalDocumentEditor key="custom" />)} />
+        <Route path="/faq" element={legal(<FaqManager />)} />
+        <Route path="/legal/versions" element={legal(<VersionHistory />)} />
+        <Route path="/legal/acceptance" element={legal(<PolicyAcceptance />)} />
+        <Route path="/legal/settings" element={legal(<LegalSettings />)} />
 
         {/* Customer routes  */}
         <Route path="/customers" element={<CustomerList />} />

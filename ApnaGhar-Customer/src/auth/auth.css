@@ -144,7 +144,7 @@ html[data-theme="dark"] {
 /* OTP */
 .au-otp { display: flex; justify-content: center; gap: 12px; margin: 6px 0 8px; }
 .au-otp input {
-  width: 54px; height: 56px; box-sizing: border-box; text-align: center; font-size: 22px; font-weight: 700; color: var(--au-text); background: var(--au-input-bg);
+  width: 54px; min-width: 0; flex: 0 1 54px; padding: 0; height: 56px; box-sizing: border-box; text-align: center; font-size: 22px; font-weight: 700; color: var(--au-text); background: var(--au-input-bg);
   border: 1.5px solid var(--au-border); border-radius: 12px; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
 }
 .au-otp input:focus { border-color: var(--au-brand); box-shadow: 0 0 0 4px var(--au-ring); }
@@ -168,7 +168,7 @@ html[data-theme="dark"] .au-loading { background: rgba(15, 23, 42, 0.6); }
   .au-role { flex-direction: row; align-items: center; gap: 10px; padding-right: 36px; }
   .au-phone { grid-template-columns: 122px minmax(0, 1fr); gap: 8px; }
   .au-otp { gap: 8px; }
-  .au-otp input { width: 48px; height: 52px; }
+  .au-otp input { width: 48px; flex-basis: 48px; height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .au-overlay, .au-modal { animation: none !important; }

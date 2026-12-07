@@ -512,8 +512,11 @@ class CouponQuoteView(_Public):
         else:
             q = price_for(user, str(plan['_id']), base)
         cfg = get_settings()
+        from . import receipts
+        tax = receipts.tax_for(q['final_minor'])                # same calculation as the order itself
+        shown = ({'rate': tax['rate'], 'inclusive': tax['inclusive'], 'amount': money(Decimal(tax['tax_minor']) / 100)} if tax['applied'] else None)
         return Response({'status': 1, 'original': money(Decimal(q['original_minor']) / 100), 'discount': money(Decimal(q['discount_minor']) / 100),
-                         'final': money(Decimal(q['final_minor']) / 100), 'note': q['note'], 'coupons_enabled': cfg['coupons_enabled'],
+                         'tax': shown, 'final': money(Decimal(tax['charge_minor']) / 100), 'note': q['note'], 'coupons_enabled': cfg['coupons_enabled'],
                          'applied': [{'kind': a['kind'], 'name': a['name'], 'code': a['code'], 'discount': money(Decimal(a['discount_minor']) / 100)} for a in q['applied']],
                          'promo_opt_in': bool(_db().users.find_one({'_id': user._id}, {'promo_opt_in': 1}).get('promo_opt_in'))})
 

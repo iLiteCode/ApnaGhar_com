@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { Btn, cx, inputCls } from "../VirtualTours/tourUi";
 import { api, Chip, fmtDay, fromMinor, PlanBanner, PlanCard, rupees, StatusChip, validityText } from "./planUi";
+import PaymentsCenter from "./PaymentsCenter";
+import { Tabs } from "../shared/adminKit";
 import { ComparisonModal, ConfirmAction, DetailsModal, PlanForm, PreviewModal, SettingsModal, SubscribersModal, SubscriptionTable } from "./PlanModals";
 
 const EMPTY = { search: "", status: "current", category: "", user_type: "", price_min: "", price_max: "", validity_unit: "", discount: "", featured: "" };
@@ -69,6 +71,7 @@ const SubscriptionManagement = () => {
   const [version, setVersion] = useState(0);
   const [menu, setMenu] = useState(null);
   const [modal, setModal] = useState(null);
+  const [historyTab, setHistoryTab] = useState("payments");
   const seq = useRef(0);
 
   useEffect(() => { const t = setTimeout(() => setSearch(f.search.trim()), 350); return () => clearTimeout(t); }, [f.search]);
@@ -134,7 +137,7 @@ const SubscriptionManagement = () => {
       {d && !d.settings.enabled && <div className="px-3 py-2 mb-3 text-sm border rounded-lg text-amber-800 bg-amber-50 border-amber-200">The subscription service is switched off: the website shows no plans.</div>}
       {viewer && !viewer.can_manage && <div className="mb-3 text-xs text-[#64748B]">Signed in as a Staff Admin: plans and subscriptions are read-only.</div>}
 
-      <div className="grid grid-cols-2 gap-3 mb-2 lg:grid-cols-4">
+      {!historyPage && <><div className="grid grid-cols-2 gap-3 mb-2 lg:grid-cols-4">
         {cards.map(([label, value, Icon, tone, filter]) => {
           const Tag = filter && !historyPage ? "button" : "div";
           return (
@@ -145,10 +148,13 @@ const SubscriptionManagement = () => {
           );
         })}
       </div>
-      <p className="mb-4 text-xs text-[#64748B]"><IndianRupee size={11} className="inline" /> Revenue counts verified live-mode payments, net of refunds{s ? ` (refunds ${fromMinor(s.refunded_minor)}; test-mode payments ${fromMinor(s.test_revenue_minor)} excluded)` : ""}.{s?.unverified_purchases ? ` ${s.unverified_purchases} earlier purchase(s) have no verified amount and are not counted.` : ""}</p>
+      <p className="mb-4 text-xs text-[#64748B]"><IndianRupee size={11} className="inline" /> Revenue counts verified live-mode payments, net of refunds{s ? ` (refunds ${fromMinor(s.refunded_minor)}; test-mode payments ${fromMinor(s.test_revenue_minor)} excluded)` : ""}.{s?.unverified_purchases ? ` ${s.unverified_purchases} earlier purchase(s) have no verified amount and are not counted.` : ""}</p></>}
 
       {historyPage ? (
-        <SubscriptionTable key={version} viewer={viewer} onChanged={(r) => { toast.success(r.message); refresh(); }} />
+        <>
+          <Tabs label="History view" value={historyTab} onChange={setHistoryTab} tabs={[["payments", "Payments & Receipts"], ["subscriptions", "Manage Subscriptions"]]} />
+          {historyTab === "payments" ? <PaymentsCenter version={version} /> : <SubscriptionTable key={version} viewer={viewer} onChanged={(r) => { toast.success(r.message); refresh(); }} />}
+        </>
       ) : (<>
         <section aria-label="Filters" className="p-3 mb-4 bg-white border shadow-sm rounded-2xl border-[#E2E8F0]">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">

@@ -18,7 +18,7 @@ FROM python:3.10-slim-bookworm
 ARG SERVICE_PACKAGE
 RUN test -n "$SERVICE_PACKAGE" \
  && apt-get update \
- && apt-get install -y --no-install-recommends libcairo2 \
+ && apt-get install -y --no-install-recommends libcairo2 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --home /app app
 COPY --from=builder /opt/venv /opt/venv

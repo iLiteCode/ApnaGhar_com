@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
+import { LegalLinks } from "../legal/LegalWidgets";
 
 // Shown before payment: the server's price for this customer, running offers, and the coupon box.
 // Every figure comes from /cust_api/coupon_quote; the order amount is calculated again by the server.
@@ -80,6 +81,9 @@ const CheckoutSummary = ({ plan, userId, onClose, onPay }) => {
               {quote.applied.map((a) => (
                 <div key={`${a.kind}-${a.name}`} className="flex justify-between gap-3 mt-1 text-green-700"><span>{a.kind === "coupon" ? `Coupon ${a.code}` : a.name}</span><span>−{rupee(a.discount)}</span></div>
               ))}
+              {quote.tax && (
+                <div className="flex justify-between mt-1 text-gray-600"><span>GST {quote.tax.rate}% {quote.tax.inclusive ? "(included)" : ""}</span><span>{quote.tax.inclusive ? "" : "+"}{rupee(quote.tax.amount)}</span></div>
+              )}
               <div className="flex justify-between pt-2 mt-2 text-[16px] font-bold border-t border-[#FDE8EC] text-[#17253a]"><span>You pay</span><span>{rupee(quote.final)}</span></div>
             </div>
             <label className="flex items-start gap-2 mt-3 text-[12px] text-gray-600">
@@ -89,6 +93,7 @@ const CheckoutSummary = ({ plan, userId, onClose, onPay }) => {
           </>
         )}
 
+        <LegalLinks types={["terms", "refund", "cancellation"]} />
         <div className="grid grid-cols-2 gap-3 mt-5">
           <button type="button" onClick={onClose} className="py-2.5 font-semibold bg-white border-[1.5px] rounded-xl border-[#D61F45] text-[#D61F45]">Cancel</button>
           <button type="button" disabled={!quote || busy} onClick={() => onPay(applied)} className="py-2.5 font-semibold text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] disabled:opacity-60">

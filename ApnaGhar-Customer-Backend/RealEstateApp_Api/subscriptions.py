@@ -381,10 +381,13 @@ def create_order(user_id, plan_id, coupon_code=''):
         raise Refused('The plan price is below the payment minimum.')
     user = User.objects.filter(_id=_oid(user_id)).first()
     quote = promotions.price_for(user, str(plan['_id']), minor(price), coupon_code)
-    amount = quote['final_minor']
+    from . import receipts
+    tax = receipts.tax_for(quote['final_minor'])                  # nothing unless GST is configured and enabled
+    amount = tax.pop('charge_minor')
     snapshot = {**snapshot_of(plan), 'final_price': money(Decimal(amount) / 100), 'price_before_discounts': money(price),
                 'discounts': [{k: a[k] for k in ('kind', 'name', 'code', 'discount_minor')} for a in quote['applied']], 'captured': 'at_purchase', 'captured_at': _now()}
     base_doc = {'user_id': str(user_id), 'plan_id': str(plan['_id']), 'amount_minor': amount, 'original_minor': quote['original_minor'], 'snapshot': snapshot,
+                'tax': tax, 'customer': receipts.customer_of(user),
                 'payment_id': '', 'purchase_id': None, 'refunds': [], 'refunded_minor': 0, 'created_at': _now()}
     rzp = None
     if amount:
@@ -417,8 +420,12 @@ def create_order(user_id, plan_id, coupon_code=''):
         _db().subscription_payment_orders.insert_one({**base_doc, 'order_id': order['id'], 'currency': rzp['currency'], 'environment': rzp['environment'], 'status': 'created'})
     except Exception as e:     # noqa: BLE001
         promotions.release_order(temp, reason='order not created')
-        log.warning('razorpay order failed: %s', type(e).__name__)
-        raise Refused('The payment gateway could not create the order. Please try again.', 502)
+        rejected = 'authentication failed' in str(e).lower()
+        log.warning('razorpay order failed: %s%s', type(e).__name__, ' - Razorpay rejected the configured API keys (Admin > Razorpay Settings)' if rejected else '')
+        # 424, not 502/503: the proxy replaces those with a generic "service unavailable" page and the real reason is lost
+        if rejected:
+            raise Refused('Online payments are unavailable: Razorpay rejected the payment gateway keys. No money has been taken.', 424, 'gateway_keys_rejected')
+        raise Refused('The payment gateway could not create the order. No money has been taken. Please try again.', 424, 'gateway_error')
     return {'order': order, 'key_id': rzp['key_id'], 'quote': quote}
 
 
@@ -474,6 +481,12 @@ def activate(order):
         log.exception('discount redemption could not be recorded')
     if status == 'Active':
         grant(doc)
+    if not free:
+        from . import receipts
+        try:
+            receipts.queue(order['order_id'])              # the outbox worker finishes anything the request does not
+        except Exception:     # noqa: BLE001 - a receipt problem must never undo a paid subscription
+            log.exception('receipt could not be queued')
     try:
         if user:
             Activity.objects.create(activity_id=doc['_id'], type='PurchasePlan', sentance='Plan Purchased by', user_id=user._id, username=user.full_name,
@@ -519,17 +532,22 @@ def handle_webhook(payload):
     body = payload.get('payload') or {}
     pay = ((body.get('payment') or {}).get('entity')) or {}
     orders = _db().subscription_payment_orders
+    from . import receipts
     if event in ('payment.captured', 'order.paid'):
         order = orders.find_one({'order_id': pay.get('order_id') or ''})
-        if order and pay.get('id') and _int(pay.get('amount')) == order['amount_minor'] and str(pay.get('currency')) == order['currency']:
-            confirm_payment(order['order_id'], pay['id'])
-        elif order:
-            log.warning('webhook amount/currency mismatch for a subscription order')
+        if order and pay.get('id'):
+            try:
+                state, _ = receipts.finalize(order['order_id'], {**pay, 'status': pay.get('status') or 'captured'})
+            except Refused as e:
+                if e.code not in ('amount_mismatch', 'order_mismatch'):
+                    raise                                   # e.g. activation in progress: Razorpay retries
+                log.warning('webhook payment does not match its subscription order: %s', e.code)
+            else:
+                if state == 'paid':
+                    receipts.process_async(order['order_id'])
     elif event == 'payment.failed':
-        orders.update_one({'order_id': pay.get('order_id') or '', 'status': 'created'}, {'$set': {'status': 'failed', 'failed_at': _now()}})
-        if pay.get('order_id') and orders.count_documents({'order_id': pay['order_id'], 'status': 'failed'}):
-            from . import promotions
-            promotions.release_order(pay['order_id'], reason='payment failed')
+        if pay.get('order_id'):
+            receipts.mark_attempt(pay['order_id'], 'failed', str(pay.get('id') or ''))
     elif event == 'refund.processed':
         ref = ((body.get('refund') or {}).get('entity')) or {}
         if not (ref.get('id') and ref.get('payment_id')):

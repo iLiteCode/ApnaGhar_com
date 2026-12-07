@@ -73,6 +73,35 @@ def bump(entity):
         _fail()
 
 
+_local_claims = {}
+
+
+def claim(key, ttl):
+    """Take a short lock (SET NX). False means somebody else holds it. Without Redis the lock is per process."""
+    r = _redis()
+    if r is not None and time.monotonic() >= _client['down_until']:
+        try:
+            return bool(r.set(key, '1', nx=True, ex=int(ttl)))
+        except Exception:
+            _fail()
+    now = time.monotonic()
+    if _local_claims.get(key, 0) > now:
+        return False
+    _local_claims[key] = now + ttl
+    return True
+
+
+def release(key):
+    _local_claims.pop(key, None)
+    r = _redis()
+    if r is None or time.monotonic() < _client['down_until']:
+        return
+    try:
+        r.delete(key)
+    except Exception:
+        _fail()
+
+
 _local_hits = {}
 
 

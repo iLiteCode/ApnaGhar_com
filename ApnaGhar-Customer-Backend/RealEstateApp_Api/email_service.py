@@ -492,6 +492,29 @@ def _build(cfg, to, subject, html_body, text_body):
     return msg
 
 
+def send_prepared(cfg, to, subject, html_body, text_body, attachments=(), email_type='message', user_id=''):
+    """One attempt at an already rendered message with attachments [(filename, bytes, maintype, subtype)] -> (ok, error_code).
+    "ok" means the mail server accepted it. Retrying is the caller's job (see receipts.run_outbox). Always writes a delivery-log row."""
+    base = dict(user_id=str(user_id or ''), recipient_masked=mask_email(to), template_key=email_type, email_type=email_type, requested_at=timezone.now(),
+                provider_name=cfg.get('provider', ''), environment=cfg.get('environment', ''))
+    s = None
+    try:
+        msg = _build(cfg, to, subject, html_body, text_body)
+        for filename, content, maintype, subtype in attachments:
+            msg.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
+        s = _smtp_open(cfg)
+        s.send_message(msg)
+        _log(delivery_status='accepted', message_id=str(msg['Message-ID'])[:200], sent_at=timezone.now(), **base)
+        return True, ''
+    except Exception as e:     # noqa: BLE001
+        err = _map_error(e)
+        log.warning('e-mail send failed: %s', err.code)
+        _log(delivery_status='failed', error_code=err.code, error_message=err.message[:300], failed_at=timezone.now(), **base)
+        return False, err.code
+    finally:
+        _quit(s)
+
+
 def template_values(cfg, extra):
     v = {'company_name': cfg.get('company_name') or 'ApnaGhar', 'website_url': cfg.get('website_url') or '',
          'support_email': cfg.get('support_email') or cfg.get('reply_to') or cfg.get('from_email') or ''}

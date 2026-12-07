@@ -19,6 +19,8 @@ from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
 from . import email_service as es
+from . import legal_center
+from .admin_common import db
 from .auth_password import (
     LOGIN_IP_MAX_FAILS, LOGIN_MAX_FAILS, TOO_MANY, _Public, _can_send, _code_len, _code_ttl, _consume, _count_send, _cooldown, _disabled,
     _event, _hit, _ip, _is_locked, _issue_code, _key, _lang, _norm_email, _password_errors, _pol, _reply, _reset_key, _valid_email,
@@ -110,6 +112,9 @@ class EmailSignupStartAPIView(_SafeErrors):
         errors = _password_errors(password, type('P', (), {'email': email, 'full_name': name, 'username': name})())
         if errors:
             return _reply(False, errors[0], 'weak_password', errors=errors)
+        legal_snapshot, refused = legal_center.check_signup(d.get('legal_acceptance'))
+        if refused:
+            return _reply(False, refused[1], refused[0])
         if not es.email_available():
             return _reply(False, 'Email service is not available right now. Please try again later or sign up with your mobile number.',
                           'email_unavailable', http.HTTP_503_SERVICE_UNAVAILABLE)
@@ -137,6 +142,8 @@ class EmailSignupStartAPIView(_SafeErrors):
             email=email, full_name=name, company_name=company, city=city, user_type=role, unverified_mobile=mobile,
             unverified_country_code=cc if mobile else '', password_hash=make_password(password), language=lang,
             expires_at=timezone.now() + PENDING_TTL)
+        if legal_snapshot:          # what was ticked, kept with the pending sign-up until the account exists
+            db().pending_signups.update_one({'challenge_id': challenge_id}, {'$set': {'legal_acceptance': legal_snapshot}})
         _send_otp(email, pend, _issue_code('signup_email', email, challenge_id), lang)
         _event('', 'signup_started', 'email_otp')
         return _reply(True, 'A verification code has been sent to your email address.', 'otp_sent', channel='email', challenge_id=challenge_id, **_timing())
@@ -196,12 +203,14 @@ class EmailSignupVerifyAPIView(_SafeErrors):
         if _email_taken(email):
             PendingSignup.objects.filter(email=email).delete()
             return _reply(False, DUPLICATE_MSG, 'email_exists', http.HTTP_409_CONFLICT)
+        legal_snapshot = (db().pending_signups.find_one({'challenge_id': pend.challenge_id}) or {}).get('legal_acceptance') or []
         now = timezone.now()
         user = User.objects.create(
             full_name=pend.full_name, email=email, company_name=pend.company_name or None, city=pend.city, user_type=pend.user_type,
             country_code=pend.unverified_country_code or '+91', mobile_number='', status='Verified', otp=None,
             registration_method='email', email_verified=1, email_verified_at=now, mobile_verified=0,
             unverified_mobile=pend.unverified_mobile or None, unverified_country_code=pend.unverified_country_code or None)
+        legal_center.record_acceptances(user._id, legal_snapshot, 'email_signup')
         UserCredential.objects.create(user_id=str(user._id), password_hash=pend.password_hash, email_verified=1, verified_email=email,
                                       password_changed_at=now, last_login_at=now)
         settings = Settings.objects.first()

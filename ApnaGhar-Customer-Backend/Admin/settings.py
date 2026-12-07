@@ -84,6 +84,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     'django.middleware.common.CommonMiddleware',
     'RealEstateApp_Api.account_guard.AccountGuardMiddleware',
+    'RealEstateApp_Api.customer_session.SessionIssueMiddleware',  # adds the signed session_token to successful customer sign-ins
     'RealEstateApp_Api.site_config.FeatureGateMiddleware',      # feature switches / maintenance mode from Admin > General Settings
 ]
 
@@ -204,8 +205,6 @@ LOGGING = {
     },
 }
 # old Key
-# RAZORPAY_KEY_ID = "rzp_live_akexo8kqOAp4k7"
-# RAZORPAY_KEY_SECRET = "<set via environment>"
 
 # Fallback only: used when no configuration has been saved in Admin -> Settings -> Razorpay Settings.
 # A saved Admin configuration always wins. Provide these via environment (.env), never in source.

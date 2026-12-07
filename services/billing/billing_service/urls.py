@@ -51,6 +51,9 @@ cust_api_patterns += [path('admin_plans/' + route, view.as_view(), name='admin_p
 # Offers & Coupons (hand-added: registered in the monolith's urls.py from the same tables)
 from RealEstateApp_Api.promotions import CHECKOUT_ROUTES  # noqa: E402
 cust_api_patterns += [path(route, view.as_view(), name=route) for route, view in CHECKOUT_ROUTES]
+from RealEstateApp_Api.payments import ADMIN_ROUTES as PAYMENT_ADMIN_ROUTES, CUSTOMER_ROUTES as PAYMENT_CUSTOMER_ROUTES  # noqa: E402
+cust_api_patterns += [path('admin_plans/' + route, view.as_view(), name='admin_plans_' + route.replace('/', '_')) for route, view in PAYMENT_ADMIN_ROUTES]
+cust_api_patterns += [path(route, view.as_view(), name=route) for route, view in PAYMENT_CUSTOMER_ROUTES]
 
 urlpatterns = [
     path('health/live', health.live),

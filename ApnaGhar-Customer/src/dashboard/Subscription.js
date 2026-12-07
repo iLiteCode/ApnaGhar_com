@@ -653,9 +653,14 @@
 
 
 import React, { useEffect, useState } from "react";
-import moment from "moment";
 import axios from "axios";
+import { useLocation } from "react-router-dom";
 import CheckoutSummary from "./CheckoutSummary";
+import MyPlans from "./MyPlans";
+import PaymentResult from "./PaymentResult";
+import checkoutLogo from "./checkoutLogo";
+import { RELOGIN, errorMessage, paymentPost } from "./paymentsApi";
+import { sessionToken } from "../auth/customerSession";
 import { toast } from "react-toastify";
 import {
   Crown,
@@ -804,7 +809,10 @@ const EmptyPlans = ({ isMyTab, onBrowse }) => (
 );
 
 const Subscription = () => {
-  const [activeTab, setActiveTab] = useState("all");
+  const query = new URLSearchParams(useLocation().search);          // links in receipt e-mails: ?section=myplans&receipt=<transaction>
+  const [activeTab, setActiveTab] = useState(query.get("section") === "myplans" ? "my" : "all");
+  const [result, setResult] = useState(null);
+  const [plansVersion, setPlansVersion] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [allPlans, setAllPlans] = useState([]);
   const [myPlans, setMyPlans] = useState([]);
@@ -915,6 +923,11 @@ const Subscription = () => {
         return;
       }
 
+      if (!sessionToken()) {
+        toast.info(RELOGIN, { autoClose: 8000 });
+        return;
+      }
+
       // Step 0: Load Razorpay SDK
       const loaded = await loadRazorpayScript();
       if (!loaded) {
@@ -922,98 +935,60 @@ const Subscription = () => {
         return;
       }
 
-      // Step 1: Create Razorpay order via backend
-      const orderResponse = await axios.post(
-        `${BASE_URL}/cust_api/create_razorpay_order`,
-        {
-          user_id,
-          plan_auto_id: plan._id,
-          coupon_code: couponCode || "",
-        },
-      );
+      // Step 1: Create Razorpay order via backend (the server decides the amount)
+      const orderResponse = await paymentPost("create_razorpay_order", { user_id, plan_auto_id: plan._id, coupon_code: couponCode || "" });
 
       if (orderResponse.data.status !== 1) {
         toast.error(orderResponse.data.msg || "Failed to create Razorpay order");
         return;
       }
 
-      const { order, key_id } = orderResponse.data;
+      const { order, key_id, prefill } = orderResponse.data;
       if (orderResponse.data.zero_payable) {      // a discount covered the whole price: already activated by the server
         toast.success("Plan activated!");
-        fetchMyPlans();
+        refreshPlans();
         return;
       }
 
       // Step 2: Open Razorpay payment modal
+      let attemptFailed = false;
+      let succeeded = false;
       const options = {
         key: key_id,
         amount: order.amount,
         currency: order.currency,
         name: "ApnaGhar",
+        image: checkoutLogo,
         description: plan.plan_name,
         order_id: order.id,
         modal: {
-          // payment window closed without paying: free the coupon straight away
+          // payment window closed without paying: record it and free the coupon straight away
           ondismiss: () => {
-            axios.post(`${BASE_URL}/cust_api/coupon_release`, { user_id, order_id: order.id }).catch(() => {});
+            if (succeeded) return;
+            paymentPost("payment_closed", { order_id: order.id, outcome: attemptFailed ? "failed" : "cancelled" }).catch(() => {});
+            toast.info(attemptFailed ? "The payment failed. No plan was activated." : "Payment cancelled. No plan was activated.");
           },
         },
+        // Step 3: the server verifies the payment and activates the plan; nothing is activated by the browser
         handler: async function (response) {
+          succeeded = true;
+          setPayingPlanId(plan._id);
           try {
-            // Step 3: Verify payment
-            const verifyRes = await axios.post(
-              `${BASE_URL}/cust_api/verify_payment`,
-              {
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_signature: response.razorpay_signature,
-              },
-            );
-
-            if (verifyRes.data.status !== 1) {
-              toast.error("Payment verification failed");
-              return;
-            }
-
-            // Step 4: Save plan purchase in DB
-            const today = moment();
-            const expiryDate = moment().add(
-              parseInt(plan.validity),
-              (plan.validity_unit || "days").toLowerCase(),
-            );
-
-            const formData = new FormData();
-            formData.append("user_id", user_id);
-            formData.append("plan_auto_id", plan._id);
-            formData.append("plan_name", plan.plan_name);
-            formData.append("category_type", plan.category_type);
-            formData.append("no_of_units", plan.no_of_units);
-            formData.append("payment_mode", "Razorpay");
-            formData.append("transaction_id", verifyRes.data.transaction_id);
-            formData.append("transaction_status", verifyRes.data.transaction_status);
-            formData.append("plan_purchase_date", today.format("YYYY-MM-DD"));
-            formData.append("plan_expiry_date", expiryDate.format("YYYY-MM-DD"));
-            formData.append("plan_status", "Active");
-
-            const purchaseRes = await axios.post(
-              `${BASE_URL}/cust_api/purchase_plan`,
-              formData,
-            );
-
-            if (purchaseRes.data.status === 1) {
-              toast.success("Plan purchased successfully!");
-              fetchMyPlans(); // Refresh user's purchased plans
-            } else {
-              toast.error(
-                "Purchase failed: " + (purchaseRes.data.message || "Try again."),
-              );
-            }
+            const verifyRes = await paymentPost("verify_payment", {
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            if (verifyRes.data.payment) setResult(verifyRes.data.payment);       // paid, or pending until captured
+            else toast.error(verifyRes.data.msg || "Payment verification failed");
+            refreshPlans();
           } catch (err) {
-            console.error("Error in payment verification or plan purchase:", err);
-            toast.error("Something went wrong after payment. Contact support.");
+            toast.error(errorMessage(err, "Your payment could not be confirmed yet. Check My Plans shortly before paying again."), { autoClose: 10000 });
+          } finally {
+            setPayingPlanId(null);
           }
         },
-        prefill: {
+        prefill: prefill || {
           name: sessionStorage.getItem("user_name") || "",
           email: sessionStorage.getItem("user_email") || "",
           contact: sessionStorage.getItem("Mobile_Number") || "",
@@ -1024,13 +999,19 @@ const Subscription = () => {
       };
 
       const rzp1 = new window.Razorpay(options);
+      if (rzp1.on) rzp1.on("payment.failed", () => { attemptFailed = true; });
       rzp1.open();
     } catch (error) {
-      console.error("Error initiating payment:", error);
-      toast.error(error.response?.data?.msg || "Payment initiation failed. Try again.");
+      console.error("Error initiating payment:", error.response?.status || error.message);
+      toast.error(errorMessage(error, "Payment initiation failed. Try again."));
     } finally {
       setPayingPlanId(null);
     }
+  };
+
+  const refreshPlans = () => {
+    fetchMyPlans();
+    setPlansVersion((v) => v + 1);
   };
 
   const loading = activeTab === "all" ? loadingAll : loadingMy;
@@ -1398,6 +1379,9 @@ const Subscription = () => {
               </div>
             ))}
           </div>
+        ) : activeTab === "my" ? (
+          <MyPlans key={plansVersion} plans={allPlans} imageSrc={planImageSrc} focus={query.get("receipt")}
+            onBrowse={() => handleTabClick("all")} onRenew={(plan) => checkPlanAndPurchase(plan, user_id)} />
         ) : paginatedPlans.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
             {paginatedPlans.map((plan, i) => (
@@ -1412,7 +1396,7 @@ const Subscription = () => {
       {/* ==================================================
           Pagination
       ================================================== */}
-      {!loading && totalPages > 1 && (
+      {!loading && activeTab === "all" && totalPages > 1 && (
         <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
           <button
             className={`flex items-center justify-center w-10 h-10 rounded-full border transition-colors ${currentPage === 1
@@ -1486,6 +1470,10 @@ const Subscription = () => {
             </div>
           </div>
         </ModalShell>
+      )}
+
+      {result && (
+        <PaymentResult initial={result} onClose={() => setResult(null)} onViewPlans={() => { setResult(null); handleTabClick("my"); setPlansVersion((v) => v + 1); }} />
       )}
 
       {checkoutPlan && (

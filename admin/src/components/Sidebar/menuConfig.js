@@ -10,7 +10,7 @@
 import {
   LayoutDashboard, Home, FolderKanban, Smile, ClipboardCheck, Users, Inbox, Video, MessageSquare, CreditCard, History, Gift, Bell, Settings,
   Scale, UserCog, ScrollText, Plus, Clock, BadgeCheck, Star, Ban, Trash2, List, CheckCircle2, XCircle, Mail, Smartphone, UserRound, HardHat,
-  KeyRound, Bot, Tag, Banknote, Wrench, FileText, ShieldCheck, Activity, Send, CalendarCheck, Cog, Shield, HelpCircle, Info, Lock,
+  KeyRound, ReceiptText, Cookie, TriangleAlert, ListChecks, LifeBuoy, UserCheck, Bot, Tag, Banknote, Wrench, FileText, ShieldCheck, Activity, Send, CalendarCheck, Cog, Shield, HelpCircle, Info, Lock,
 } from "lucide-react";
 
 const leaf = (id, label, href, icon, extra = {}) => ({ id, label, href, icon, ...extra });
@@ -115,6 +115,7 @@ export const MENU = [
       { id: "settings", label: "Settings", icon: Settings, module: "settings", children: [
         leaf("set-general", "General Settings", "/admin-settings/general-setting", Settings),
         leaf("set-razorpay", "Razorpay Settings", "/admin-settings/razorpay-setting", Banknote),
+        leaf("set-receipt", "Receipt & Invoice Settings", "/admin-settings/receipt-setting", ReceiptText),
         leaf("set-otp", "Mobile OTP Settings", "/admin-settings/otp-setting", Smartphone),
         leaf("set-email", "Email OTP / SMTP Settings", "/admin-settings/email-setting", Mail),
         leaf("set-ai", "AI API Key Settings", "/admin-settings/ai-api-key-setting", Bot),
@@ -124,10 +125,22 @@ export const MENU = [
         leaf("set-projs", "Project Management Settings", "/projects?settings=1", FolderKanban, { module: "projects" }),
       ] },
       { id: "legal", label: "Legal Management", icon: Scale, module: "legal", children: [
+        leaf("legal-overview", "Legal Overview", "/legal", LayoutDashboard),
         leaf("legal-terms", "Terms & Conditions", "/terms", FileText),
         leaf("legal-privacy", "Privacy Policy", "/privacy", Lock),
+        leaf("legal-refund", "Refund Policy", "/legal/refund-policy", ReceiptText),
+        leaf("legal-cancel", "Cancellation Policy", "/legal/cancellation-policy", Ban),
+        leaf("legal-cookies", "Cookie Policy", "/legal/cookie-policy", Cookie),
+        leaf("legal-disclaimer", "Disclaimer", "/legal/disclaimer", TriangleAlert),
+        leaf("legal-listing", "Property Listing Guidelines", "/legal/listing-guidelines", ListChecks),
+        leaf("legal-builder", "Builder & Developer Policy", "/legal/builder-policy", HardHat),
+        leaf("legal-safety", "Safety & Security Guidelines", "/legal/safety-guidelines", ShieldCheck),
+        leaf("legal-grievance", "Grievance Redressal Policy", "/legal/grievance-redressal", LifeBuoy),
         leaf("legal-faq", "FAQ", "/faq", HelpCircle),
         leaf("legal-about", "About Us", "/about-us", Info),
+        leaf("legal-versions", "Policy Version History", "/legal/versions", History),
+        leaf("legal-acceptance", "User Policy Acceptance", "/legal/acceptance", UserCheck),
+        leaf("legal-settings", "Legal Settings", "/legal/settings", Cog),
       ] },
     ],
   },

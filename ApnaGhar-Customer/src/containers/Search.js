@@ -19,7 +19,7 @@
 // import { SearchContext } from "./SearchContext";
 import { PropertyTypePopover, PropertyTypeSummary, describeSelection } from "./PropertyTypePicker";
 import { EMPTY, prune, sanitize } from "../utils/propertyTypes";
-import { DEALS, budgetError, budgetLabel, budgetsFor, priceModel, resultsPath } from "../utils/searchQuery";
+import { budgetError, budgetLabel, budgetsFor, priceModel, resultsPath } from "../utils/searchQuery";
 import { FaHardHat, FaTimes } from "react-icons/fa";
 import "./homeSearch.css";
 
@@ -7243,7 +7243,6 @@ const Search = () => {
   });
   const savedTab = NAV_TABS.some((t) => t.key === saved.tab) ? saved.tab : "Buy";
   const [activeTab, setActiveTab] = useState(savedTab);
-  const [deal, setDeal] = useState(saved.deal === "rent" ? "rent" : "buy");
   const [searchQuery, setSearchQuery] = useState(String(saved.q || ""));
   // Property type + category choices ({ types, bhk, furnished, gender, sharing, status })
   const [typeSel, setTypeSel] = useState(() => sanitize(saved.sel, savedTab));
@@ -7261,8 +7260,8 @@ const Search = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    try { sessionStorage.setItem("apnaghar_search", JSON.stringify({ tab: activeTab, deal, city: searchCity, q: searchQuery, sel: typeSel, min: minPrice, max: maxPrice })); } catch (e) { /* storage unavailable */ }
-  }, [activeTab, deal, searchCity, searchQuery, typeSel, minPrice, maxPrice]);
+    try { sessionStorage.setItem("apnaghar_search", JSON.stringify({ tab: activeTab, city: searchCity, q: searchQuery, sel: typeSel, min: minPrice, max: maxPrice })); } catch (e) { /* storage unavailable */ }
+  }, [activeTab, searchCity, searchQuery, typeSel, minPrice, maxPrice]);
 
   // cities, localities of the chosen city and typed suggestions, from listings that actually exist (debounced)
   useEffect(() => {
@@ -7281,15 +7280,20 @@ const Search = () => {
     ? options.suggestions
     : searchCity ? options.localities.map((text) => ({ type: "locality", text, city: searchCity })) : [];
 
-  const chooseTab = (key, nextDeal = deal) => {
-    if (priceModel(key, nextDeal) !== priceModel(activeTab, deal)) { setMinPrice(""); setMaxPrice(""); }   // a rent is not a sale price
+  const chooseTab = (key) => {
+    if (priceModel(key) !== priceModel(activeTab)) { setMinPrice(""); setMaxPrice(""); }   // a rent is not a sale price
     setActiveTab(key);
-    setDeal(nextDeal);
     setTypeSel((sel) => prune(sel, key));
     setPropertyTypeOpen(false);
     setBudgetOpen(false);
     setCityDropdownOpen(false);
     setError("");
+  };
+
+  // a category button opens that category's listing at once: everything in it, in the chosen city
+  const openCategory = (key) => {
+    chooseTab(key);
+    runSearch({ tab: key, q: "", sel: EMPTY, min: "", max: "" });
   };
 
   const pickSuggestion = (item) => {
@@ -7300,12 +7304,13 @@ const Search = () => {
   };
 
   const runSearch = (override = {}) => {
-    const criteria = { tab: activeTab, deal, city: searchCity, q: searchQuery, sel: prune(typeSel, activeTab), min: minPrice, max: maxPrice, ...override };
+    const criteria = { tab: activeTab, city: searchCity, q: searchQuery, sel: prune(typeSel, activeTab), min: minPrice, max: maxPrice, ...override };
     const problem = budgetError(criteria.min, criteria.max);
     if (problem) { setError(problem); setBudgetOpen(true); return; }
     setError("");
     setShowSuggestions(false);
     setSearching(true);
+    clearTimeout(searchTimer.current);     // the latest click wins
     searchTimer.current = setTimeout(() => history.push(resultsPath(criteria)), 180);     // long enough for the button to show it is working
   };
   const searchTimer = useRef(null);
@@ -7835,7 +7840,7 @@ const Search = () => {
                 aria-selected={activeTab === tab.key}
                 data-tab={tab.key}
                 className="hero-tab"
-                onClick={(e) => { chooseTab(tab.key); e.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }}
+                onClick={() => openCategory(tab.key)}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -7870,13 +7875,6 @@ const Search = () => {
           {/* ==================================================
               STYLE
           ================================================== */}
-
-          {activeTab === "Commercial" && (
-            <div className="hs-deal" role="group" aria-label="I want to">
-              <span>I want to</span>
-              {DEALS.map(([key, label]) => <button key={key} type="button" aria-pressed={deal === key} onClick={() => chooseTab("Commercial", key)}>{label}</button>)}
-            </div>
-          )}
 
           <style>{`
 
@@ -8486,7 +8484,7 @@ const Search = () => {
 
             <div className="relative hero-field" ref={budgetRef}>
 
-              <label className="search-field-label">{activeTab === "Rent" || activeTab === "PG" || (activeTab === "Commercial" && deal === "rent") ? "Budget / month" : "Budget"}</label>
+              <label className="search-field-label">{activeTab === "Rent" || activeTab === "PG" ? "Budget / month" : "Budget"}</label>
 
               <button
                 type="button"
@@ -8504,7 +8502,7 @@ const Search = () => {
                 <FaRupeeSign className="shrink-0 text-[#D61F45] transition-transform duration-200 group-hover:scale-110" size={14} />
 
                 <span className="flex-1 min-w-0 text-sm sm:text-[15px] text-gray-800 truncate">
-                  {budgetLabel(activeTab, deal, minPrice, maxPrice) || "Any budget"}
+                  {budgetLabel(activeTab, minPrice, maxPrice) || "Any budget"}
                 </span>
 
                 <FiChevronDown
@@ -8518,8 +8516,8 @@ const Search = () => {
 
                 <DropdownPortal anchorRef={budgetRef} panelRef={budgetPanelRef} align="left">
 
-                  <p className="hs-dd-title">{budgetsFor(activeTab, deal).title}</p>
-                  {[{ label: "Any Budget", min: "", max: "" }, ...budgetsFor(activeTab, deal).ranges].map((r) => {
+                  <p className="hs-dd-title">{budgetsFor(activeTab).title}</p>
+                  {[{ label: "Any Budget", min: "", max: "" }, ...budgetsFor(activeTab).ranges].map((r) => {
                     const on = minPrice === r.min && maxPrice === r.max;
                     return (
                       <button type="button" key={r.label} role="option" aria-selected={on} className={`hero-dd-item ${on ? "is-selected" : ""}`}

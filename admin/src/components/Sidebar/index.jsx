@@ -82,7 +82,7 @@ const Sidebar = ({ collapsed, mobile, open, onToggle, onClose }) => {
     const onClick = (e) => {
       if (slim) {
         const r = e.currentTarget.getBoundingClientRect();
-        setFly((f) => (f && f.id === item.id ? null : { id: item.id, top: Math.min(r.top, window.innerHeight - 60 - item.children.length * 38), left: r.right + 8 }));
+        setFly((f) => (f && f.id === item.id ? null : { id: item.id, top: Math.max(8, Math.min(r.top, window.innerHeight - 60 - item.children.length * 38)), left: r.right + 8 }));
       } else toggleGroup(item.id);
     };
     return (
@@ -99,7 +99,7 @@ const Sidebar = ({ collapsed, mobile, open, onToggle, onClose }) => {
           </div>
         )}
         {slim && fly && fly.id === item.id && (
-          <div className="ags-fly" ref={flyRef} style={{ top: fly.top, left: fly.left }} role="menu" aria-label={item.label}>
+          <div className="ags-fly" ref={flyRef} style={{ top: fly.top, left: fly.left, maxHeight: "calc(100vh - 16px)", overflowY: "auto" }} role="menu" aria-label={item.label}>
             <div className="ags-fly-title">{item.label}</div>
             {item.children.map((c) => renderLeaf(c, true, true))}
           </div>

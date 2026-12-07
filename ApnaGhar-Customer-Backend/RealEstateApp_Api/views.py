@@ -30,7 +30,7 @@ import logging
 import re
 import json
 import time
-from . import feedback_center, promotions, subscriptions, tour_admin
+from . import customer_session, feedback_center, payments, promotions, subscriptions, tour_admin
 from agora_token_builder import RtcTokenBuilder
 from rest_framework.pagination import PageNumberPagination
 from django.core.paginator import Paginator
@@ -52,13 +52,13 @@ from decimal import Decimal
 from collections import defaultdict 
 import razorpay
 from .config_manager import (
-    ConfigError, get_razorpay_config, verify_payment_signature, otp_guard_check_send, otp_guard_record_sent, otp_new_code,
-    otp_expose_in_response, otp_provider_send, otp_verify,
+    ConfigError, get_razorpay_config, verify_payment_signature,
 )
 from django.conf import settings
 import hmac, hashlib
 from django.utils.timezone import now
 from datetime import timedelta
+from . import sms_otp
 from django.db.models import Q
 
 
@@ -90,9 +90,18 @@ class UserCreateAPIView(generics.CreateAPIView):
                     'message': 'Mobile Number is not verified. Please verify OTP first.'
                 }, status=status.HTTP_400_BAD_REQUEST)
 
+            # First completion of a mobile sign-up: the published Terms / Privacy versions must have been accepted
+            from . import legal_center
+            legal_snapshot = []
+            if not str(user.full_name or '').strip():
+                legal_snapshot, refused = legal_center.check_signup(request.data.get('legal_acceptance'))
+                if refused:
+                    return Response({'status': 0, 'code': refused[0], 'message': refused[1]}, status=status.HTTP_400_BAD_REQUEST)
+
             serializer = self.get_serializer(user, data=request.data, partial=True)
             if serializer.is_valid():
                 updated_user = serializer.save()
+                legal_center.record_acceptances(updated_user._id, legal_snapshot, 'mobile_signup')
                 headers = self.get_success_headers(serializer.data)
 
                 # Log user update in Activity (Optional)
@@ -140,11 +149,31 @@ class GenerateOTPAPIView(generics.CreateAPIView):
         mobile_number = serializer.validated_data['mobile_number']
         country_code = serializer.validated_data['country_code']
 
-        _blocked = otp_guard_check_send(country_code, mobile_number)
+        if 'legal_acceptance' in request.data:          # refuse before an SMS is spent and an account is created
+            from .legal_center import check_signup
+            _refused = check_signup(request.data.get('legal_acceptance'))[1]
+            if _refused:
+                return Response({'status': 0, 'code': _refused[0], 'message': _refused[1]}, status=status.HTTP_400_BAD_REQUEST)
+
+        _blocked = sms_otp.precheck(country_code, mobile_number)
         if _blocked:
             return Response({'status': 0, 'message': _blocked[0]}, status=_blocked[1])
 
-        otp = otp_new_code()
+        existing = User.objects.filter(
+            mobile_number=mobile_number,
+            country_code=country_code,
+            deleted_at__isnull=True
+        ).first()
+        if existing and existing.status == 'Verified':
+            return Response({
+                'status': 0,
+                'message': 'Mobile number already verified.'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Send BEFORE creating the account: the send slot is atomic, so parallel clicks cannot create duplicate accounts
+        sent = sms_otp.send(country_code, mobile_number, 'register', ip=_otp_client_ip(request))
+        if not sent['ok']:
+            return _otp_send_response(sent)
 
         # Check if the user already exists and is unverified
         user = User.objects.filter(
@@ -154,26 +183,18 @@ class GenerateOTPAPIView(generics.CreateAPIView):
         ).first()
 
         if user:
-            if user.status != 'Verified':
-                user.otp = otp
-                user.status = 'Unverified'
-                user.save()
-            else:
-                return Response({
-                    'status': 0,
-                    'message': 'Mobile number already verified.'
-                }, status=status.HTTP_400_BAD_REQUEST)
+            user.otp = ''
+            user.status = 'Unverified'
+            user.save()
         else:
             # Create a new user with Unverified status
             user = User.objects.create(
                 mobile_number=mobile_number,
                 country_code=country_code,
-                otp=otp,
+                otp='',
                 status='Unverified'
             )
 
-        
-        
             # Fetch first Settings object
             settings = Settings.objects.first()
 
@@ -186,58 +207,20 @@ class GenerateOTPAPIView(generics.CreateAPIView):
                     free_project_view_count=int(settings.free_project_view_count or 0),
                     free_project_post_count=int(settings.free_project_post_count or 0),
                 )
-                
-        # Admin-panel OTP settings (encrypted, dynamic). None = nothing configured yet: the previous code below runs unchanged.
-        _dyn = otp_provider_send(country_code, mobile_number, otp)
-        if _dyn is not None and not _dyn['ok']:
-            return Response({'status': 0, 'message': _dyn['message'], 'details': _dyn['details']}, status=_dyn['http'])
-        if _dyn is None:
-            try:
-                    sms_url = "https://control.msg91.com/api/v5/flow/"
-                    payload = {
-                        "template_id": "68ff6597a1dae35df83906a3",  # Your approved template ID
-                        "recipients": [
-                            {
-                                "mobiles": f"{country_code.replace('+', '')}{mobile_number}",
-                                "var": otp  # Change this key name if your template variable ≠ ##var##
-                            }
-                        ]
-                    }
 
-                    headers = {
-                        "authkey": os.getenv('MSG91_AUTH_KEY', ''),
-                        "Content-Type": "application/json"
-                    }
-
-                    response = requests.post(sms_url, json=payload, headers=headers)
-
-                    try:
-                        result = response.json()
-                    except ValueError:
-                        result = {}
-
-                    # Validate success
-                    if response.status_code != 200 or "success" not in str(result).lower():
-                        return Response({
-                            'status': 0,
-                            'message': 'Failed to send OTP via MSG91',
-                            'details': result
-                        }, status=status.HTTP_400_BAD_REQUEST)
-
-            except Exception as e:
-                return Response({
-                    'status': 0,
-                    'message': f"Failed to send OTP: {str(e)}"
-                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        otp_guard_record_sent(mobile_number)
+        return _otp_send_response(sent)
 
 
-        # For testing only: OTP is returned in response
-        return Response({
-            'status': 1,
-            'message': 'OTP sent successfully',
-            **({'otp': otp} if otp_expose_in_response() else {})
-        }, status=status.HTTP_200_OK)
+def _otp_client_ip(request):
+    return (request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR') or '')[:60]
+
+
+def _otp_send_response(sent):
+    """The code itself is never part of a response."""
+    if not sent['ok']:
+        return Response({'status': 0, 'message': sent['message']}, status=sent['http'])
+    return Response({'status': 1, 'message': sent['message'], 'otp_length': sent['otp_length'], 'resend_after': sent['resend_after']},
+                    status=status.HTTP_200_OK)
 
 
 class GenerateLoginOTPAPIView(generics.CreateAPIView):
@@ -258,83 +241,22 @@ class GenerateLoginOTPAPIView(generics.CreateAPIView):
                 'errors': {'mobile_number': ['This field is required.'], 'country_code': ['This field is required.']}
             }, status=status.HTTP_400_BAD_REQUEST)
 
-        _blocked = otp_guard_check_send(country_code, mobile_number)
+        _blocked = sms_otp.precheck(country_code, mobile_number)
         if _blocked:
             return Response({'status': 0, 'message': _blocked[0]}, status=_blocked[1])
 
-        otp = otp_new_code()
-        
-        # Admin-panel OTP settings (encrypted, dynamic). None = nothing configured yet: the previous code below runs unchanged.
-        _dyn = otp_provider_send(country_code, mobile_number, otp)
-        if _dyn is not None and not _dyn['ok']:
-            return Response({'status': 0, 'message': _dyn['message'], 'details': _dyn['details']}, status=_dyn['http'])
-        if _dyn is None:
-            try:
-                #  Use Flow API because your template has variable ##var##
-                sms_url = "https://control.msg91.com/api/v5/flow/"
-                payload = {
-                    "template_id": "68ff6597a1dae35df83906a3",  # Your approved template ID
-                    "recipients": [
-                        {
-                            "mobiles": f"{country_code.replace('+', '')}{mobile_number}",
-                            "var": otp  # matches ##var## in template
-                        }
-                    ]
-                }
-
-                headers = {
-                    "authkey": os.getenv('MSG91_AUTH_KEY', ''),
-                    "Content-Type": "application/json"
-                }
-
-                response = requests.post(sms_url, json=payload, headers=headers)
-
-                try:
-                    result = response.json()
-                except ValueError:
-                    result = {}
-
-                # Check API response
-                if response.status_code != 200 or result.get("type") != "success":
-                    return Response({
-                        'status': 0,
-                        'message': 'Failed to send OTP via MSG91',
-                        'details': result
-                    }, status=status.HTTP_400_BAD_REQUEST)
-
-            except Exception as e:
-                return Response({
-                    'status': 0,
-                    'message': f"Failed to send OTP: {str(e)}"
-                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        otp_guard_record_sent(mobile_number)
-
-        # Find existing user and update OTP
+        # The account is checked first: no SMS is spent on unknown or blocked numbers
         contact = User.objects.filter(mobile_number=mobile_number, country_code=country_code, deleted_at__isnull=True).first()
-        
-        if contact:
-            
-            if __import__('RealEstateApp_Api.account_guard', fromlist=['x']).is_blocked_now(contact):
-                return Response({
-                    'status': 0,
-                    'message': 'Mobile number is blocked.'
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            contact.otp = otp
-            contact.save()
-
-            return Response({
-                'status': 1,
-                'message': 'OTP sent successfully',
-                **({'otp': otp} if otp_expose_in_response() else {})
-            }, status=status.HTTP_200_OK)
-        else: 
+        if not contact:
+            return Response({'status': 0, 'message': 'Not found..!'}, status=status.HTTP_200_OK)
+        if __import__('RealEstateApp_Api.account_guard', fromlist=['x']).is_blocked_now(contact):
             return Response({
                 'status': 0,
-                'message': 'Not found..!',
-                **({'otp': otp} if otp_expose_in_response() else {})
-            }, status=status.HTTP_200_OK)
+                'message': 'Mobile number is blocked.'
+            }, status=status.HTTP_400_BAD_REQUEST)
 
+        sent = sms_otp.send(country_code, mobile_number, 'login', ip=_otp_client_ip(request))
+        return _otp_send_response(sent)
 
 
 class VerifyOTPAPIView(generics.GenericAPIView):
@@ -360,11 +282,12 @@ class VerifyOTPAPIView(generics.GenericAPIView):
                 'message': 'Contact not found'
             }, status=status.HTTP_404_NOT_FOUND)
 
-        _otp_ok, _otp_why = otp_verify(country_code, mobile_number, contact.otp, otp)
+        _otp_ok, _otp_why = sms_otp.verify(country_code, mobile_number, otp, 'register')
 
         if _otp_ok:
 
             contact.status = 'Verified'
+            contact.otp = ''
             # Record which contact was proven. Registration method is only set once (never overwritten), and email stays unverified.
             if not contact.registration_method:
                 contact.registration_method = 'mobile'
@@ -552,7 +475,7 @@ class UserLoginAPIView(generics.GenericAPIView):
             }, status=status.HTTP_400_BAD_REQUEST)
             
         # Check if OTP matches
-        _otp_ok, _otp_why = otp_verify(None, mobile_number, contact.otp, otp)
+        _otp_ok, _otp_why = sms_otp.verify(contact.country_code, mobile_number, otp, 'login')
         if not _otp_ok:
             return Response({
                 'status': 0,
@@ -640,8 +563,9 @@ class GetProfileAPIView(APIView):
                 residential_percent = commercial_percent = 0
 
         
-            property_leads_count = PropertyEnquiry.objects.filter(user_id=user_id).count()
-            project_leads_count = ProjectEnquiry.objects.filter(user_id=user_id).count()
+            from .enquiry_center import visible
+            property_leads_count = visible(PropertyEnquiry.objects.filter(user_id=user_id), 'property').count()
+            project_leads_count = visible(ProjectEnquiry.objects.filter(user_id=user_id), 'project').count()
 
             # New additions:
             if user_type == 'owner':
@@ -850,31 +774,81 @@ class PostPropertyView(generics.CreateAPIView):
     serializer_class = PropertySerializer
 
     def post(self, request, *args, **kwargs):
-        user_id = request.data.get('user_id')
+        from . import property_posting as posting
+        from .account_guard import BLOCKED_MESSAGE, is_blocked_now
+        from .site_config import _is_admin
+
         _area_errors = _area_unit_problems(request.data, creating=True)
         if _area_errors:
-            return Response({'status': '0', 'msg': 'Area details are incomplete', 'errors': _area_errors}, status=status.HTTP_400_BAD_REQUEST)
-        serializer = self.get_serializer(data=request.data)
-        
-        if serializer.is_valid():
-            postproperty = serializer.save()
+            _first = next(iter(_area_errors.values()))
+            return Response({'status': '0', 'msg': 'Area details are incomplete: ' + _first, 'errors': _area_errors}, status=status.HTTP_400_BAD_REQUEST)
+
+        data = posting.normalise(posting.mutable_copy(request.data))
+        is_admin = _is_admin(request)
+        user_id = str(data.get('user_id') or '').strip()
+        user = posting.find_owner(user_id)
+        if user is None:
+            return Response(posting.refusal('Your session has expired. Please log in again.', 'session_expired', 'user_id'), status=status.HTTP_401_UNAUTHORIZED)
+        if not is_admin:
+            if is_blocked_now(user):        # the account guard cannot read user_id from multipart bodies
+                return Response(posting.refusal(BLOCKED_MESSAGE, 'account_blocked'), status=status.HTTP_403_FORBIDDEN)
+            # only an administrator may publish without approval or mark a listing as posted by admin
+            data['posted_by_admin'] = 'No'
+            if data.get('admin_approval'):
+                data['admin_approval'] = 'Pending'
+        posting.fill_contact(data, user)
+
+        gallery = request.FILES.getlist('property_image')
+        serializer = self.get_serializer(data=data)
+        valid = serializer.is_valid()
+        image_error = posting.check_images(gallery)
+        if not valid or image_error:
+            errors = dict(serializer.errors)
+            body = posting.validation_body(errors)
+            if image_error:
+                body['errors']['property_image'] = [image_error]
+                if valid:
+                    body['msg'] = body['message'] = image_error
+            return Response(body, status=status.HTTP_400_BAD_REQUEST)
+
+        lock = posting.submission_key(user_id, serializer.validated_data)
+        if not posting.claim(lock):
+            saved = posting.recent_duplicate(user_id, serializer.validated_data)
+            if saved is None:
+                return Response(posting.refusal('This property is already being submitted. Please wait a moment.', 'in_progress'), status=status.HTTP_409_CONFLICT)
+            return self._already_saved(saved)
+        try:
+            saved = posting.recent_duplicate(user_id, serializer.validated_data)
+            if saved is not None:
+                return self._already_saved(saved)
+            if not is_admin:
+                over = posting.quota_problem(user_id, data.get('mark_as_featured') == 'Yes')
+                if over:
+                    return Response(over, status=status.HTTP_403_FORBIDDEN)
+
+            postproperty = posting.save_property(serializer.validated_data, gallery)
+            serializer.instance = postproperty
             try:        # Admin > Property Settings > 'Property Approval Required' (default off = previous behaviour)
                 _pm = __import__('RealEstateApp_Api.property_admin', fromlist=['x'])
                 if _pm.get_settings()['require_approval'] and (postproperty.posted_by_admin or 'No') != 'Yes':
                     Property.objects.filter(_id=postproperty._id).update(admin_approval='Review')
+                    postproperty.admin_approval = 'Review'
             except Exception:
-                pass
+                logging.getLogger('apnaghar.property_posting').exception('approval setting not applied')
+            _rc.bump('catalog')
 
-            user = User.objects.get(_id=ObjectId(user_id),deleted_at__isnull=True)
             # Create an entry in the Activity model
-            Activity.objects.create(
-                activity_id=postproperty._id,  
-                type='Property',
-                sentance='Property posted by',
-                user_id=user._id,
-                username=user.full_name,
-                user_profile=user.profile_image,
-            )
+            try:
+                Activity.objects.create(
+                    activity_id=postproperty._id,
+                    type='Property',
+                    sentance='Property posted by',
+                    user_id=user._id,
+                    username=user.full_name,
+                    user_profile=user.profile_image,
+                )
+            except Exception:     # the property is saved; a failed activity entry must not make the user submit it again
+                logging.getLogger('apnaghar.property_posting').exception('activity entry failed')
 
             # Send push notification to users in the same city
             try:
@@ -904,7 +878,7 @@ class PostPropertyView(generics.CreateAPIView):
                         # If no free posts left, reduce from paid_post_count
                         count_obj.paid_post_count = max(count_obj.paid_post_count - 1, 0)
 
-                    featured = request.data.get('mark_as_featured') == 'Yes'
+                    featured = data.get('mark_as_featured') == 'Yes'
                     if featured:        # Reduce feature count if marked as featured
                         count_obj.feature_count = max(count_obj.feature_count - 1, 0)
                     count_obj.save()
@@ -916,10 +890,21 @@ class PostPropertyView(generics.CreateAPIView):
             except Counts.DoesNotExist:
                 # No count object, skip updates
                 pass
+            except Exception:     # the property is already saved: never report it as failed
+                logging.getLogger('apnaghar.property_posting').exception('quota update failed')
 
             return Response({'status': '1', 'msg': 'Property added successfully!', 'data': serializer.data}, status=status.HTTP_201_CREATED)
+        except Exception:
+            logging.getLogger('apnaghar.property_posting').exception('property could not be saved')
+            return Response(posting.refusal('The property could not be saved. Nothing was posted; please try again.', 'save_failed'),
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        finally:
+            posting.release(lock)
 
-        return Response({'status': '0', 'msg': 'Error adding property', 'errors': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+    def _already_saved(self, saved):
+        return Response({'status': '1', 'msg': 'Property added successfully!', 'duplicate': True, 'data': self.get_serializer(saved).data},
+                        status=status.HTTP_200_OK)
+
 
 
     
@@ -936,7 +921,8 @@ class UpdatePropertyView(APIView):
         _area_errors = _area_unit_problems(request.data, creating=False)
         if _area_errors:
             return Response({'status': 0, 'error': 'Area details are invalid', 'errors': _area_errors}, status=status.HTTP_400_BAD_REQUEST)
-        serializer = PropertySerializer(property_instance, data=request.data, partial=True)
+        from .property_posting import mutable_copy, normalise
+        serializer = PropertySerializer(property_instance, data=normalise(mutable_copy(request.data)), partial=True)
         # Save the updated property
         if serializer.is_valid():
             serializer.save()
@@ -2522,91 +2508,33 @@ class RecommendedPropertiesView(APIView):
         
 
 ######################################
-class FAQRetrieveAPIView(APIView):
+# Original public CMS routes (website + mobile app). Content comes from Legal Management (published documents only).
+class _LegacyLegalView(APIView):
+    document_type = ''
+
     def get(self, request):
+        from .legal_center import legacy_payload
         try:
-            faq = FAQ.objects.all()
-            serializer = FAQSerializer(faq, many=True)
-            if faq:
-                return Response({"status": 1, "message": "fetched successfully", "data": serializer.data }, status=status.HTTP_200_OK)
-
-            else:
-                return Response({
-                   "status": 0,
-                   "msg": "No data found",
-                }, status=status.HTTP_204_NO_CONTENT)
-        except Exception as e:
-            return Response({
-                "status": 0,
-                "msg": f"An error occurred: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
-
-class PrivacyPolicyRetrieveAPIView(APIView):
-    def get(self, request):
-        try:
-            policy = PrivacyPolicy.objects.all()
-            serializer = PrivacyPolicySerializer(policy, many=True)
-            if policy:
-                return Response({"status": 1, "message": "fetched successfully", "data": serializer.data }, status=status.HTTP_200_OK)
-
-            else:
-                return Response({
-                   "status": 0,
-                   "msg": "No data found",
-                }, status=status.HTTP_204_NO_CONTENT)
-        except Exception as e:
-            return Response({
-                "status": 0,
-                "msg": f"An error occurred: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
-    
-    
-    
-
-class TermConditionRetrieveAPIView(APIView):
-    def get(self, request):
-        try:
-            term = TermCondition.objects.all()
-            serializer = TermConditionSerializer(term, many=True)
-            if term:
-                return Response({"status": 1, "message": "fetched successfully", "data": serializer.data }, status=status.HTTP_200_OK)
-
-            else:
-                return Response({
-                   "status": 0,
-                   "msg": "No data found",
-                }, status=status.HTTP_204_NO_CONTENT)
-        except Exception as e:
-            return Response({
-                "status": 0,
-                "msg": f"An error occurred: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(legacy_payload(self.document_type, request.query_params.get('language')), status=status.HTTP_200_OK)
+        except Exception:     # noqa: BLE001
+            logging.getLogger('apnaghar.legal').exception('legal read failed')
+            return Response({"status": 0, "msg": "The document could not be loaded."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-        
+class FAQRetrieveAPIView(_LegacyLegalView):
+    document_type = 'faq'
 
-    
 
-class AboutUsRetrieveAPIView(APIView):
-    def get(self, request):
-        try:
-            about = AboutUs.objects.all()
-            serializer = AboutUsSerializer(about, many=True)
-            if about:
-                return Response({"status": 1, "message": "fetched successfully", "data": serializer.data }, status=status.HTTP_200_OK)
+class PrivacyPolicyRetrieveAPIView(_LegacyLegalView):
+    document_type = 'privacy'
 
-            else:
-                return Response({
-                   "status": 0,
-                   "msg": "No data found",
-                }, status=status.HTTP_204_NO_CONTENT)
-        except Exception as e:
-            return Response({
-                "status": 0,
-                "msg": f"An error occurred: {str(e)}"
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+class TermConditionRetrieveAPIView(_LegacyLegalView):
+    document_type = 'terms'
+
+
+class AboutUsRetrieveAPIView(_LegacyLegalView):
+    document_type = 'about'
 
 
 # Filter properties with dynamic pricing changes
@@ -2836,7 +2764,10 @@ class FilterPropertyView(APIView):
                 # homepage PG search: people per room, e.g. "1,2" (single, double, triple)
                 occupancy = [o.strip() for o in str(request.data.get('occupancy') or '').split(',') if o.strip()]
                 if occupancy:
-                    queryset = queryset.filter(no_of_peoples__in=occupancy)
+                    occupancy_q = Q(no_of_peoples__in=occupancy)
+                    if '1' in occupancy:      # the posting form saves a single room as room_type "Private" with no people count
+                        occupancy_q |= Q(room_type__iexact='Private')
+                    queryset = queryset.filter(occupancy_q)
                 
                         
                 if facing:
@@ -3339,12 +3270,9 @@ class FilterPropertyView(APIView):
                 return paginator_instance.get_paginated_response(adjusted_properties, page_obj)
 
             except Exception as e:
-                import traceback
-                return Response({
-                    "status": 0,
-                    "msg": f"An error occurred: {str(e)}",
-                    "trace": traceback.format_exc()
-                }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                logging.getLogger(__name__).exception("filter_property failed")
+                return Response({"status": 0, "msg": "Search is temporarily unavailable. Please try again."},
+                                status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
                 
                
@@ -3665,6 +3593,11 @@ class AddPropertyEnquiryAPIView(APIView):
             })
 
        
+            from .enquiry_center import prepare_submission, release_submission
+            earlier, claim_key = prepare_submission('property', data)
+            if earlier is not None:      # double click or retried request: already stored
+                return Response({"status": 1, "msg": "Enquiry added successfully", "duplicate": True, "data": PropertyEnquirySerializer(earlier).data}, status=status.HTTP_201_CREATED)
+
             # Validate and save data
             serializer = PropertyEnquirySerializer(data=data)
             if serializer.is_valid():
@@ -3675,6 +3608,7 @@ class AddPropertyEnquiryAPIView(APIView):
                     "data": serializer.data
                 }, status=status.HTTP_201_CREATED)
 
+            release_submission(claim_key)
             return Response({
                 "status": 0,
                 "msg": "Failed to add data",
@@ -3727,8 +3661,13 @@ class GetPropertyEnquiryAPIView(APIView):
                 enquiries = PropertyEnquiry.objects.filter(user_id=user_id)
             elif customer_id:
                 enquiries = PropertyEnquiry.objects.filter(customer_id=customer_id)
-            else:
+            else:      # every customer's contact details: administrators only
+                from .subscriptions import is_admin_request
+                if not is_admin_request(request):
+                    return Response({"status": 0, "msg": "Please provide either user_id or customer_id."}, status=status.HTTP_401_UNAUTHORIZED)
                 enquiries = PropertyEnquiry.objects.all()
+            from .enquiry_center import visible
+            enquiries = visible(enquiries, 'property')
             # Initialize filters
             filters = Q()
 
@@ -3851,17 +3790,23 @@ class AddProjectEnquiryAPIView(APIView):
             data = {key: str(value).strip() if value else "" for key, value in request.data.items()}
 
             # Assign project details
+            from .enquiry_center import project_type_of
             data.update({
                 "project_id": project_id,
                 "project_name": str(project_instance.project_name) if project_instance.project_name else "",
                 "project_city": str(project_instance.city_name) if project_instance.city_name else "",
-                "enquiry_project_type": str(project_instance.project_type) if project_instance.project_type else "",
+                "enquiry_project_type": project_type_of(project_instance),
                 "enquiry_building_type": str(project_instance.building_type) if project_instance.building_type else "",
                 "enquiry_address": str(project_instance.address) if project_instance.address else "",
                 "enquiry_average_project_price": str(project_instance.average_project_price) if project_instance.average_project_price else None,
                 "enquiry_cover_image" : str(project_instance.cover_image) if project_instance.cover_image else ""
             })
 
+
+            from .enquiry_center import prepare_submission, release_submission
+            earlier, claim_key = prepare_submission('project', data)
+            if earlier is not None:      # double click or retried request: already stored
+                return Response({"status": 1, "msg": "Enquiry added successfully", "duplicate": True, "data": ProjectEnquirySerializer(earlier).data}, status=status.HTTP_201_CREATED)
 
             # Validate and save data
             serializer = ProjectEnquirySerializer(data=data)
@@ -3873,6 +3818,7 @@ class AddProjectEnquiryAPIView(APIView):
                     "data": serializer.data
                 }, status=status.HTTP_201_CREATED)
 
+            release_submission(claim_key)
             return Response({
                 "status": 0,
                 "msg": "Failed to add data",
@@ -3920,6 +3866,8 @@ class GetProjectEnquiryAPIView(APIView):
                     enquiries = ProjectEnquiry.objects.filter(user_id=user_id)
                 else:
                     enquiries = ProjectEnquiry.objects.filter(customer_id=customer_id)
+            from .enquiry_center import visible
+            enquiries = visible(enquiries, 'project')
 
 
              # Search filtering
@@ -4139,16 +4087,22 @@ class UpdatePlanStatusAPIView(APIView):
 #Payment Gateway
 class CreateRazorpayOrderAPIView(APIView):
     def post(self, request):
-        user_id = request.data.get("user_id")
+        customer = customer_session.current_customer(request)
+        if customer is None:
+            return Response({"status": 0, "msg": customer_session.LOGIN_REQUIRED, "code": "login_required"}, status=status.HTTP_401_UNAUTHORIZED)
+        user_id = str(customer._id)
         plan_auto_id = request.data.get("plan_auto_id")
+        if request.data.get("user_id") and str(request.data.get("user_id")) != user_id:
+            return Response({"status": 0, "msg": "This payment belongs to a different account.", "code": "wrong_account"}, status=status.HTTP_403_FORBIDDEN)
 
-        if not user_id or not plan_auto_id:
+        if not plan_auto_id:
             return Response({"status": 0, "msg": "user_id and plan_auto_id required"}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             # amount, availability and credentials are all decided on the server (see subscriptions.create_order)
             created = subscriptions.create_order(user_id, plan_auto_id, request.data.get("coupon_code") or '')
             created.pop('quote', None)
+            created['prefill'] = {'name': customer.full_name or '', 'email': customer.email or '', 'contact': str(customer.mobile_number or '')}
             return Response({"status": 1, "msg": "Razorpay order created", **created}, status=status.HTTP_200_OK)
         except subscriptions.Refused as e:
             return Response({"status": 0, "msg": e.message, "code": e.code}, status=e.status)
@@ -4157,6 +4111,9 @@ class CreateRazorpayOrderAPIView(APIView):
             return Response({"status": 0, "msg": "The payment could not be started."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 class VerifyPaymentAPIView(APIView):
+    """Checkout success callback. The subscription is activated only after the signature, the owner of the order and Razorpay's
+    own record of the payment (this order, this amount, INR, captured) have all been checked."""
+
     def post(self, request):
         razorpay_payment_id = request.data.get("razorpay_payment_id")
         razorpay_order_id = request.data.get("razorpay_order_id")
@@ -4164,29 +4121,23 @@ class VerifyPaymentAPIView(APIView):
 
         if not all([razorpay_payment_id, razorpay_order_id, razorpay_signature]):
             return Response({"status": 0, "msg": "Missing parameters"}, status=status.HTTP_400_BAD_REQUEST)
+        customer = customer_session.current_customer(request)
+        if customer is None:
+            return Response({"status": 0, "msg": customer_session.LOGIN_REQUIRED, "code": "login_required"}, status=status.HTTP_401_UNAUTHORIZED)
 
         try:
             # Verify the signature with the credentials that may have created this order (active one first, then the
             # other environment and the legacy settings), so a key change never invalidates an order already paid.
             if verify_payment_signature(razorpay_order_id, razorpay_payment_id, razorpay_signature) is None:
-                raise razorpay.errors.SignatureVerificationError("Signature verification failed")
-
-            # ✅ Verified successfully: activate the subscription for the order we created (once, even if repeated)
-            subscriptions.confirm_payment(str(razorpay_order_id), str(razorpay_payment_id))
-            return Response({
-                "status": 1,
-                "msg": "Payment verified successfully",
-                "transaction_id": razorpay_payment_id,
-                "transaction_status": "Success",
-                "payment_mode": "Razorpay"
-            }, status=status.HTTP_200_OK)
-
-        except razorpay.errors.SignatureVerificationError:
-            return Response({"status": 0, "msg": "Payment verification failed"}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"status": 0, "msg": "Payment verification failed", "code": "bad_signature"}, status=status.HTTP_400_BAD_REQUEST)
+            body, code = payments.verify_checkout(customer, str(razorpay_order_id), str(razorpay_payment_id))
+            return Response(body, status=code)
         except subscriptions.Refused as e:
-            return Response({"status": 0, "msg": e.message}, status=e.status)
-        except Exception as e:
-            return Response({"status": 0, "msg": f"Error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response({"status": 0, "msg": e.message, "code": e.code}, status=e.status)
+        except Exception:
+            logger.exception("payment verification failed")
+            return Response({"status": 0, "msg": "Your payment could not be confirmed yet. It will be checked again automatically.", "code": "server_error"},
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 #view property
 class AddViewPropertyAPIView(APIView):

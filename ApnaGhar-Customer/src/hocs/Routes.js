@@ -34,7 +34,6 @@ import UpdateDeveloper from "../containers/UpdateDeveloper";
 import AddDeveloper from "../containers/AddDeveloper";
 import UpcomingProject from "../containers/UpcomingProject";
 import AddUpcomingProject from "../containers/AddUpcomingProject"
-import Faq from "../containers/Faq";
 import InquiriesList from "../containers/InquiriesList";
 import InquiryDetail from "../containers/InquiryDetail";
 import PlanHistory from "../containers/PlanHistory";
@@ -63,11 +62,8 @@ import AllOffers from "../containers/AllOffers";
 import GetScheduleModal from "../containers/GetScheduleModal";
 import GetScheduleVTourproperty from "../containers/GetScheduleVTourproperty";
 import AboutUs from "../dashboard/AboutUs";
-import Privacy from "../dashboard/Privacy";
-import Terms from "../dashboard/Terms";
-import FAQ from "../dashboard/FAQ";
-import CookiePolicy from "../dashboard/CookiePolicy";
-import ContactUS from "../dashboard/ContactUS";
+import LegalPage, { LegalIndex } from "../legal/LegalPage";
+import FaqPage from "../legal/FaqPage";
 import OfferNotApprovedModal from "../dashboard/OfferNotApprovedModal";
 import AdsNotApprovedModal from "../dashboard/AdsNotApprovedModal";
 import AppDownloadPopup from "../containers/AppDownloadPopup";
@@ -132,12 +128,22 @@ const Routes = () => {
         <Route exact path="/otp" component={OtpVerification} />
         <Route exact path="/all-offers" component={AllOffers} />
         <Route exact path="/offerdetail/:_id" component={OfferDetail} />
-        <Route path="/about-us" component={AboutUs} />
-        <Route path="/privacy-policy" component={Privacy} />
-        <Route path="/terms-conditions" component={Terms} />
-        <Route path="/faq" component={FAQ} />
-        <Route path="/cookies-policy" component={CookiePolicy} />
-        <Route path="/contact-us" component={ContactUS} />
+        {/* Legal pages: content comes from the published versions in Legal Management */}
+        <Route path="/about-us" render={() => <LegalPage key="about" type="about" title="about" Fallback={AboutUs} />} />
+        <Route path="/privacy-policy" render={() => <LegalPage key="privacy" type="privacy" title="privacy" />} />
+        <Route path="/terms-conditions" render={() => <LegalPage key="terms" type="terms" title="terms" />} />
+        <Route path="/refund-policy" render={() => <LegalPage key="refund" type="refund" title="refund" />} />
+        <Route path="/cancellation-policy" render={() => <LegalPage key="cancellation" type="cancellation" title="cancellation" />} />
+        <Route path="/cookies-policy" render={() => <LegalPage key="cookies" type="cookies" title="cookies" />} />
+        <Route path="/disclaimer" render={() => <LegalPage key="disclaimer" type="disclaimer" title="disclaimer" />} />
+        <Route path="/listing-guidelines" render={() => <LegalPage key="listing" type="listing_guidelines" title="listing" />} />
+        <Route path="/builder-policy" render={() => <LegalPage key="builder" type="builder_policy" title="builder" />} />
+        <Route path="/safety-guidelines" render={() => <LegalPage key="safety" type="safety" title="safety" />} />
+        <Route path="/grievance-redressal" render={() => <LegalPage key="grievance" type="grievance" title="grievance" />} />
+        <Route path="/faq" component={FaqPage} />
+        <Route exact path="/legal" component={LegalIndex} />
+        <Route path="/legal/:slug" component={LegalPage} />
+        <Redirect exact from="/contact-us" to="/contact" />
         <Route path="/offer-not-approved" component={OfferNotApprovedModal} />
         <Route path="/add-not-approved" component={AdsNotApprovedModal} />
         <Route path="/app-download" component={AppDownloadPopup} />
@@ -167,7 +173,6 @@ const Routes = () => {
         <Route path="/add-developer" component={AddDeveloper} />
         <Route path="/upcomingproject" component={UpcomingProject} />
         <Route path="/add-upcoming-project" component={AddUpcomingProject} />
-        <Route path="/faq" component={Faq} />
         <Route path="/inquirieslist" component={InquiriesList} />
         <Route path="/inquiriesdetail/:_id" component={InquiryDetail} />
         <Route path="/plan-history" component={PlanHistory} />

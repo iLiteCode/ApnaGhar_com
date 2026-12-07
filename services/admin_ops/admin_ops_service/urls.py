@@ -13,11 +13,6 @@ from RealEstateApp_Api.config_manager import (
     AiVerifyAPIView,
     ConfigAuditAPIView,
     GeneratePropertyDescriptionAPIView,
-    OtpConfigAPIView,
-    OtpSaveAPIView,
-    OtpSendTestAPIView,
-    OtpStateAPIView,
-    OtpTestAPIView,
     RazorpayConfigAPIView,
     RazorpaySaveAPIView,
     RazorpayStateAPIView,
@@ -25,6 +20,7 @@ from RealEstateApp_Api.config_manager import (
     RazorpayVerifyAPIView,
 )
 from RealEstateApp_Api.email_admin import (EmailConfigAPIView, EmailSaveAPIView, EmailVerifyAPIView, EmailTestConnectionAPIView, EmailSendTestAPIView, EmailStateAPIView, AuthSettingsAPIView, AuthSettingsSaveAPIView, TemplatesAPIView, TemplateSaveAPIView, TemplatePreviewAPIView, TemplateRestoreAPIView, DeliveryLogsAPIView, DeliveryLogDetailAPIView, EmailAuditAPIView, AuthEventsAPIView)
+from RealEstateApp_Api.sms_otp_admin import (OtpConfigAPIView, OtpSaveAPIView, OtpTestAPIView, OtpSendTestAPIView, OtpStateAPIView, OtpVerifyConfigAPIView, OtpVerifyTestAPIView, OtpLogsAPIView, OtpBalanceAPIView)
 from RealEstateApp_Api.views import (
     AboutUsRetrieveAPIView,
     AddDescription,
@@ -73,6 +69,10 @@ cust_api_patterns = [
     path('admin_config/otp/test', OtpTestAPIView.as_view(), name='admin_config_otp_test'),   # RealEstateApp_Api/urls.py:245
     path('admin_config/otp/send_test', OtpSendTestAPIView.as_view(), name='admin_config_otp_send_test'),   # RealEstateApp_Api/urls.py:246
     path('admin_config/otp/state', OtpStateAPIView.as_view(), name='admin_config_otp_state'),   # RealEstateApp_Api/urls.py:247
+    path('admin_config/otp/verify_config', OtpVerifyConfigAPIView.as_view(), name='admin_config_otp_verify_config'),
+    path('admin_config/otp/verify_test', OtpVerifyTestAPIView.as_view(), name='admin_config_otp_verify_test'),
+    path('admin_config/otp/logs', OtpLogsAPIView.as_view(), name='admin_config_otp_logs'),
+    path('admin_config/otp/balance', OtpBalanceAPIView.as_view(), name='admin_config_otp_balance'),
     path('admin_config/audit', ConfigAuditAPIView.as_view(), name='admin_config_audit'),   # RealEstateApp_Api/urls.py:248
     path('admin_config/ai', AiConfigAPIView.as_view(), name='admin_config_ai'),   # RealEstateApp_Api/urls.py:256
     path('admin_config/ai/save', AiSaveAPIView.as_view(), name='admin_config_ai_save'),   # RealEstateApp_Api/urls.py:257
@@ -89,6 +89,10 @@ cust_api_patterns += [path('site_config', SiteConfigView.as_view(), name='site_c
 from RealEstateApp_Api.app_download import ADMIN_ROUTES as APP_ADMIN_ROUTES, PUBLIC_ROUTES as APP_ROUTES  # noqa: E402
 cust_api_patterns += [path(route, view.as_view(), name=route.replace('/', '_')) for route, view in APP_ROUTES]
 cust_api_patterns += [path('admin_app_launch/' + route, view.as_view(), name='admin_app_launch_' + route) for route, view in APP_ADMIN_ROUTES]
+
+from RealEstateApp_Api.legal_center import ADMIN_ROUTES as LEGAL_ADMIN_ROUTES, PUBLIC_ROUTES as LEGAL_ROUTES  # noqa: E402
+cust_api_patterns += [path('admin_legal/' + route, view.as_view(), name='admin_legal_' + route) for route, view in LEGAL_ADMIN_ROUTES]
+cust_api_patterns += [path(route, view.as_view(), name=route.replace('/', '_')) for route, view in LEGAL_ROUTES]
 
 urlpatterns = [
     path('health/live', health.live),

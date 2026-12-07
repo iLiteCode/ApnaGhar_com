@@ -4389,7 +4389,7 @@ import axios from "axios";
 import { useLocation, useHistory, Link } from "react-router-dom";
 import { PropertyTypePanel } from "./PropertyTypePicker";
 import { TYPES, BHK_OPTIONS, EXTRAS, EXTRA_KEYS, extraLabel, EMPTY, isEmpty, prune, sanitize, toTypeFilter, toggle } from "../utils/propertyTypes";
-import { appendSearchExtras, fromQuery, resultsState } from "../utils/searchQuery";
+import { NO_IMAGE, showNoImage, appendSearchExtras, fromQuery, resultsState } from "../utils/searchQuery";
 import { RiArrowDropDownLine, RiRuler2Line } from "react-icons/ri";
 import {
   MdOutlineNavigateBefore,
@@ -7114,7 +7114,8 @@ function SearchDashboard() {
                               >
                                 <div key={`cover-${property._id}`}>
                                   <img
-                                    src={property.cover_image}
+                                    src={property.cover_image || NO_IMAGE}
+                                    onError={showNoImage}
                                     alt="Cover"
                                     className="w-full aspect-video object-cover rounded-t-2xl"
                                   />
@@ -7124,7 +7125,8 @@ function SearchDashboard() {
                                   (imgObj) => (
                                     <div key={imgObj._id}>
                                       <img
-                                        src={imgObj.image}
+                                        src={imgObj.image || NO_IMAGE}
+                                        onError={showNoImage}
                                         alt="Property"
                                         className="w-full aspect-video object-cover rounded-t-2xl"
                                       />
@@ -7135,7 +7137,8 @@ function SearchDashboard() {
                             ) : (
                               <div>
                                 <img
-                                  src={property.cover_image}
+                                  src={property.cover_image || NO_IMAGE}
+                                  onError={showNoImage}
                                   alt="Cover"
                                   className="w-full aspect-video object-cover rounded-t-2xl"
                                 />

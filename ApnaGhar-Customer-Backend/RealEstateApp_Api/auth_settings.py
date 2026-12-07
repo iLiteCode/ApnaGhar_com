@@ -46,11 +46,13 @@ def is_stored():
 def public_flags():
     """Safe, customer-facing capability flags (no secrets, no internal provider details)."""
     from . import email_service as es
+    from .sms_providers import OTP_PROVIDERS
     p = policy()
     mobile = bool(p['mobile_otp_login_enabled'])
     try:                                                        # the SMS service switch lives in the Mobile OTP settings (authoritative)
         otp = cm.get_otp_config()
-        if otp is not None and not otp.get('enabled'):
+        provider = OTP_PROVIDERS.get((otp or {}).get('provider'))
+        if otp is not None and (not otp.get('enabled') or provider is None or not provider.available()):
             mobile = False
     except Exception:     # noqa: BLE001
         pass

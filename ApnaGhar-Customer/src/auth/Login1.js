@@ -12,6 +12,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { AuthModal, Field, FieldError, COUNTRY_CODES } from "./AuthUI";
 import { EMAIL_RE, Notice, useAuthConfig, saveSession } from "./AuthForm";
 import { useAuthMethod } from "./authMethod";
+import { LegalLinks } from "../legal/LegalWidgets";
 
 const Login1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }) => {
   const [sharedMethod, setSharedMethod] = useAuthMethod(); // authMethod: shared with Sign Up and the OTP popups, persisted
@@ -25,6 +26,7 @@ const Login1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail })
   const [errors, setErrors] = useState({ mobile: "", email: "" });
   const [info, setInfo] = useState("");
   const [loggedIn, setLoggedIn] = useState(false);
+  const [otpRules, setOtpRules] = useState({}); // code length and resend wait, as reported by the server
   const [profileUser, setProfileUser] = useState(null); // email-login account that still needs its mandatory contact number
   const authCfg = useAuthConfig();
 
@@ -88,6 +90,7 @@ const Login1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail })
       const data = response.data;
       if (data.status === 1) {
         toast.success("OTP sent successfully!");
+        setOtpRules({ otpLength: data.otp_length, resendAfter: data.resend_after });
         setView("otp");
       } else {
         toast.error("User not found. Please Sign Up First");
@@ -139,6 +142,7 @@ const Login1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail })
   if (view === "otp") {
     return (
       <OtpVerification_Login
+        {...otpRules}
         mobileNumber={mobile}
         countryCode={countryCode}
         fullName={""}
@@ -322,6 +326,7 @@ const Login1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail })
         Don't have an account?{" "}
         <button type="button" className="au-link" onClick={() => setView("signup")}>Sign Up</button>
       </p>
+      <LegalLinks types={["terms", "privacy", "safety"]} />
     </AuthModal>
   );
 };

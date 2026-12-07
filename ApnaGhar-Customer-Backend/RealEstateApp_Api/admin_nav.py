@@ -4,7 +4,7 @@
 Authorisation is decided HERE from the authenticated Django account (token), never from anything the browser sends:
   * superuser -> every module
   * staff     -> every module except the superuser-only ones (SUPER_ONLY)
-The app has no per-account module assignment (no groups / permissions are assigned to any admin), so there is no finer split; the superuser-only
+Legal Management is the one module assigned per staff account (legal_center.PERMISSIONS); the superuser-only
 endpoints below enforce their rule on the server regardless of what the sidebar shows."""
 import logging
 from datetime import timedelta
@@ -17,6 +17,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.views import APIView
 
 from .config_manager import _Viewer, _ok, _err
+from .legal_center import permissions_of
 from .models import AuthAuditLog, ConfigurationAuditLog, Project, ProjectAdminAudit, ProjectEnquiry, Property, PropertyEnquiry, UserAdminAudit
 
 log = logging.getLogger('apnaghar.admin_nav')
@@ -29,7 +30,10 @@ ALL_MODULES = ('dashboard', 'properties', 'projects', 'amenities', 'users', 'enq
 def modules_for(user):
     if not (user and user.is_authenticated and user.is_active and user.is_staff):
         return []
-    return list(ALL_MODULES) if user.is_superuser else [m for m in ALL_MODULES if m not in SUPER_ONLY]
+    if user.is_superuser:
+        return list(ALL_MODULES)
+    legal = 'legal.view' in permissions_of(user)          # Legal Management is assigned per staff account
+    return [m for m in ALL_MODULES if m not in SUPER_ONLY and (m != 'legal' or legal)]
 
 
 class IsActiveSuperuser(BasePermission):
@@ -69,7 +73,9 @@ class NavCountsAPIView(_Viewer):
         try:
             out['pending_properties'] = Property.objects.filter(deleted_at__isnull=True, admin_approval__in=['Pending', 'Review']).count()
             out['pending_projects'] = Project.objects.filter(deleted_at__isnull=True, admin_approval='Pending').count()
-            out['new_enquiries'] = PropertyEnquiry.objects.filter(created_at__gte=since).count() + ProjectEnquiry.objects.filter(created_at__gte=since).count()
+            from .enquiry_center import visible
+            out['new_enquiries'] = (visible(PropertyEnquiry.objects.filter(created_at__gte=since), 'property').count()
+                                    + visible(ProjectEnquiry.objects.filter(created_at__gte=since), 'project').count())
         except Exception as e:     # noqa: BLE001
             log.error('nav counts failed: %s', type(e).__name__)
             return _err('Counts are temporarily unavailable.', 503, code='counts_unavailable')

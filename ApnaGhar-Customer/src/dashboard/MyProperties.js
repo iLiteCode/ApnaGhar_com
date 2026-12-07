@@ -2215,13 +2215,13 @@ const MyProperties = () => {
               return (
                 <div
                   key={property.id}
-                  className="flex flex-col gap-4 p-4 bg-white border border-[#FDE8EC] rounded-2xl shadow-[0_8px_24px_rgba(214,31,69,0.06)] transition-shadow hover:shadow-[0_12px_32px_rgba(214,31,69,0.12)] lg:flex-row lg:items-center"
+                  className="flex flex-wrap items-center gap-4 p-4 bg-white border border-[#FDE8EC] rounded-2xl shadow-[0_8px_24px_rgba(214,31,69,0.06)] transition-shadow hover:shadow-[0_12px_32px_rgba(214,31,69,0.12)]"
                 >
                   {/* Left: image + details */}
-                  <div className="flex flex-1 min-w-0 gap-4">
+                  <div className="flex flex-[1_1_20rem] items-start min-w-0 gap-4">
                     <Link
                       to={`/propertydetails/${property.id}`}
-                      className="relative flex-shrink-0 block w-32 overflow-hidden h-28 sm:w-40 rounded-xl bg-[#FFF1F4]"
+                      className="relative flex-shrink-0 block w-28 overflow-hidden h-28 sm:w-40 rounded-xl bg-[#FFF1F4]"
                     >
                       <img
                         src={property.image}
@@ -2235,7 +2235,7 @@ const MyProperties = () => {
                       </span>
                     </Link>
 
-                    <div className="min-w-0">
+                    <div className="flex-1 min-w-0">
                       <ApprovalPill published={property.published} />
                       <h3 className="m-0 mt-1.5 text-[17px] font-bold text-[#17253a] truncate">
                         {property.title}
@@ -2245,7 +2245,7 @@ const MyProperties = () => {
                         <span className="truncate">{property.location}</span>
                       </p>
                       {displayPrice && (
-                        <p className="m-0 mt-1 text-[17px] font-bold text-[#D61F45]">
+                        <p className="m-0 mt-1 text-[17px] font-bold text-[#D61F45] whitespace-nowrap">
                           {displayPrice}
                         </p>
                       )}
@@ -2257,8 +2257,8 @@ const MyProperties = () => {
                   </div>
 
                   {/* Right: stats + status, then actions */}
-                  <div className="flex flex-col gap-3 lg:items-end">
-                    <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-end">
+                  <div className="flex flex-col items-end max-w-full gap-3 ml-auto">
+                    <div className="flex flex-wrap items-center justify-end gap-3">
                       <div className="flex gap-3">
                         <StatTile icon={Eye} label="Views" value={property.view_count || "0"} />
                         <StatTile icon={Users} label="Leads" value={property.leads_count || "0"} />
@@ -2282,16 +2282,16 @@ const MyProperties = () => {
                     </div>
 
                     {available && (
-                      <div className="flex flex-wrap gap-2.5">
+                      <div className="flex flex-wrap justify-end gap-2.5">
                         <button
                           onClick={() => handlePropertyClick(property)}
-                          className="flex items-center justify-center flex-1 gap-2 px-5 py-2 text-[13px] font-semibold text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] shadow-[0_4px_12px_rgba(214,31,69,0.3)] transition-all hover:shadow-[0_8px_18px_rgba(214,31,69,0.4)] sm:flex-none sm:min-w-[150px]"
+                          className="flex items-center justify-center flex-1 gap-2 px-5 py-2 text-[13px] font-semibold text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] shadow-[0_4px_12px_rgba(214,31,69,0.3)] transition-all hover:shadow-[0_8px_18px_rgba(214,31,69,0.4)] sm:flex-none sm:min-w-[150px] whitespace-nowrap"
                         >
                           <Tag size={16} weight="fill" />
                           Create Offer
                         </button>
                         <button
-                          className="flex items-center justify-center flex-1 gap-2 px-5 py-2 text-[13px] font-semibold text-[#D61F45] bg-white border-[1.5px] border-[#D61F45] rounded-xl transition-colors hover:bg-[#FDE8EC] sm:flex-none sm:min-w-[150px]"
+                          className="flex items-center justify-center flex-1 gap-2 px-5 py-2 text-[13px] font-semibold text-[#D61F45] bg-white border-[1.5px] border-[#D61F45] rounded-xl transition-colors hover:bg-[#FDE8EC] sm:flex-none sm:min-w-[150px] whitespace-nowrap"
                           onClick={(e) => {
                             e.preventDefault();
                             history.push(`/edit_property/${property.id}`);

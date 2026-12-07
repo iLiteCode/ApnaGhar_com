@@ -65,7 +65,7 @@ const SetPassword = ({ defaultMobile = "", defaultCountry = "+91", onBack, onClo
     if (ev) ev.preventDefault();
     if (busy) return;
     const e = {};
-    if (!/^\d{4,6}$/.test(otp)) e.otp = "Enter the OTP sent to your mobile number";
+    if (!/^\d{4,8}$/.test(otp)) e.otp = "Enter the OTP sent to your mobile number";
     if (email.trim() && !EMAIL_RE.test(email.trim())) e.email = "Enter a valid email address";
     const problem = passwordProblem(pw);
     if (problem) e.pw = problem;
@@ -116,9 +116,9 @@ const SetPassword = ({ defaultMobile = "", defaultCountry = "+91", onBack, onClo
           <p className="au-note">We have sent an OTP to <strong>{maskMobile(cc, mobile.trim())}</strong></p>
           <Notice>{banner}</Notice>
           <Field id="au-sp-otp" label="OTP" required error={errs.otp} icon={<FiShield />}>
-            <input id="au-sp-otp" name="otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Enter OTP" value={otp} autoFocus
+            <input id="au-sp-otp" name="otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="Enter OTP" value={otp} autoFocus
               aria-required="true" aria-invalid={!!errs.otp} aria-describedby={errs.otp ? "au-sp-otp-err" : undefined}
-              onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "").slice(0, 6)); setErrs((p) => ({ ...p, otp: "" })); }}
+              onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "").slice(0, 8)); setErrs((p) => ({ ...p, otp: "" })); }}
               className={`au-input ${errs.otp ? "is-error" : ""}`} />
           </Field>
           <div className="au-otp-meta" style={{ marginTop: -6, marginBottom: 14 }}>

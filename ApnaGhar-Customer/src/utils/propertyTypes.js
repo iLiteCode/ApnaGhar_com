@@ -10,7 +10,7 @@ export const TYPES = {
   plot: { label: "Residential Plot", bhk: false },
   commercial_plot: { label: "Commercial Plot", bhk: false },
   industrial_land: { label: "Industrial Land", bhk: false },
-  agricultural_land: { label: "Agricultural Land", bhk: false },
+  agricultural_land: { label: "Agricultural / Farm Land", bhk: false },
   office_space: { label: "Office Space", bhk: false },
   shop: { label: "Shop", bhk: false },
   showroom: { label: "Showroom", bhk: false },

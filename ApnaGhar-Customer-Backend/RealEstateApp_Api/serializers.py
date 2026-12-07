@@ -17,7 +17,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['_id', 'country_code', 'mobile_number', 'full_name', 'company_name', 'email', 'profile_image', 'otp','city','user_type','account_type','experience','proprietorship','created_at','updated_at','deleted_at', 'status',
+        fields = ['_id', 'country_code', 'mobile_number', 'full_name', 'company_name', 'email', 'profile_image', 'city','user_type','account_type','experience','proprietorship','created_at','updated_at','deleted_at', 'status',
                   'contact_mobile', 'contact_country_code', 'needs_mobile', 'registration_method', 'email_verified', 'email_verified_at', 'mobile_verified', 'mobile_verified_at']
         read_only_fields = ['_id', 'contact_mobile', 'contact_country_code', 'needs_mobile', 'registration_method', 'email_verified', 'email_verified_at', 'mobile_verified', 'mobile_verified_at']
 
@@ -49,7 +49,7 @@ class UserSerializer(serializers.ModelSerializer):
 class VerifyOTPSerializer(serializers.Serializer):
     mobile_number = serializers.CharField(max_length=15)
     country_code = serializers.CharField(max_length=5)
-    otp = serializers.CharField(max_length=4)
+    otp = serializers.CharField(max_length=10)
     status = models.CharField(max_length=100 , default='Unverified')
 
 class UserLoginSerializer(serializers.Serializer):

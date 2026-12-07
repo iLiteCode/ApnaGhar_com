@@ -17,7 +17,6 @@ import hmac
 import json
 import logging
 import os
-import random
 import re
 import threading
 import time
@@ -34,7 +33,8 @@ from rest_framework.permissions import AllowAny, BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import ApiConfiguration, ConfigurationAuditLog, MobileOtpState, RazorpayWebhookEvent
+from .models import ApiConfiguration, ConfigurationAuditLog, RazorpayWebhookEvent
+from .sms_providers import Msg91FlowAdapter
 
 log = logging.getLogger('apiconfig')
 IST = pytz.timezone('Asia/Kolkata')
@@ -240,6 +240,14 @@ def _err(message, status=http.HTTP_400_BAD_REQUEST, **extra):
 RZP_PREFIX = {'test': 'rzp_test_', 'live': 'rzp_live_'}
 
 
+def _test_mode_guard(cfg):
+    """RAZORPAY_MODE=test (local development) refuses to start a checkout with live credentials, wherever they come from."""
+    if os.environ.get('RAZORPAY_MODE', '').strip().lower() == 'test' and str(cfg.get('key_id', '')).startswith('rzp_live_'):
+        log.error('live Razorpay credentials ignored because RAZORPAY_MODE=test')
+        return {**cfg, 'enabled': False, 'key_id': '', 'key_secret': '', 'error': 'live_key_in_test_mode'}
+    return cfg
+
+
 def _load_razorpay():
     state_row = _get_row('razorpay:state')
     if state_row is None:       # nothing configured from the Admin panel yet: keep behaving exactly as before
@@ -259,7 +267,7 @@ def _load_razorpay():
 
 def get_razorpay_config():
     """INTERNAL use only (contains secrets). Never pass the result to a serializer or a response."""
-    return _cached('razorpay', _load_razorpay)
+    return _cached('razorpay', lambda: _test_mode_guard(_load_razorpay()))
 
 
 def razorpay_candidates():
@@ -359,206 +367,41 @@ def _razorpay_overview(request=None):
 
 
 # --------------------------------------------------------------------------------------------------
-# Mobile OTP: provider adapters
+# Mobile OTP: stored settings. Providers: sms_providers.py; lifecycle: sms_otp.py; Admin API: sms_otp_admin.py
 # --------------------------------------------------------------------------------------------------
-class SendResult:
-    def __init__(self, ok, message='', details=None):
-        self.ok, self.message, self.details = ok, message, details or {}
-
-
-class OtpProviderAdapter:
-    """Provider-specific request format and authentication live ONLY in an adapter. Register new providers in OTP_PROVIDERS."""
-    name, label = '', ''
-
-    def validate(self, cfg):            # -> list of problems (strings)
-        raise NotImplementedError
-
-    def test_connection(self, cfg):     # -> (ok, message); must not send an SMS
-        raise NotImplementedError
-
-    def send_otp(self, cfg, country_code, mobile, otp):   # -> SendResult
-        raise NotImplementedError
-
-
-class Msg91FlowAdapter(OtpProviderAdapter):
-    """The provider ApnaGhar already used: MSG91 Flow API v5 (same URL, auth header and payload shape as the previous code)."""
-    name, label = 'msg91', 'MSG91 (Flow API v5)'
-    DEFAULT_URL = 'https://control.msg91.com/api/v5/flow/'
-
-    def validate(self, cfg):
-        problems = []
-        if not cfg.get('api_key'):
-            problems.append('API key (MSG91 authkey) is required.')
-        if not cfg.get('template_id'):
-            problems.append('Template ID (the MSG91 flow template) is required.')
-        if not str(cfg.get('base_url') or self.DEFAULT_URL).startswith('https://'):
-            problems.append('API base URL must start with https://')
-        return problems
-
-    def test_connection(self, cfg):
-        problems = self.validate(cfg)
-        if problems:
-            return False, ' '.join(problems)
-        # MSG91 documents no sending-free credential check, so an SMS-less "ping" would mean inventing an endpoint.
-        return True, ('Configuration is complete and well-formed. MSG91 has no non-sending credential check, so use '
-                      '"Send Test OTP" to prove the key and template end to end.')
-
-    def send_otp(self, cfg, country_code, mobile, otp):
-        url = cfg.get('base_url') or self.DEFAULT_URL
-        payload = {'template_id': cfg['template_id'],
-                   'recipients': [{'mobiles': f"{str(country_code).replace('+', '')}{mobile}", cfg.get('template_variable') or 'var': otp}]}
-        headers = {'authkey': cfg['api_key'], 'Content-Type': 'application/json'}
-        try:
-            r = requests.post(url, json=payload, headers=headers, timeout=(3, 10))
-        except requests.RequestException as e:
-            log.warning('otp send failed: %s', type(e).__name__)
-            return SendResult(False, 'The SMS provider could not be reached.', {'error': type(e).__name__})
-        try:
-            result = r.json()
-        except ValueError:
-            result = {}
-        ok = r.status_code == 200 and (result.get('type') == 'success' or 'success' in str(result).lower())
-        if not ok:
-            log.warning('otp send rejected by provider: HTTP %s', r.status_code)
-            return SendResult(False, 'Failed to send OTP via MSG91', result)
-        return SendResult(True, 'OTP sent', {})
-
-
-OTP_PROVIDERS = {Msg91FlowAdapter.name: Msg91FlowAdapter()}
-
 OTP_DEFAULTS = {
-    'enabled': True, 'provider': 'msg91', 'environment': 'production', 'sender_id': '', 'dlt_entity_id': '', 'dlt_template_id': '',
-    'template_id': '', 'template_variable': 'var', 'base_url': Msg91FlowAdapter.DEFAULT_URL,
+    'enabled': True, 'provider': 'msg91', 'environment': 'production', 'country_code': '+91', 'verify_service_sid': '', 'account_type': '', 'template_name': '',
+    'test_numbers': [], 'sender_id': '', 'dlt_entity_id': '', 'dlt_template_id': '', 'template_id': '', 'template_variable': 'var',
+    'base_url': Msg91FlowAdapter.DEFAULT_URL,
     'expiry_seconds': 600, 'otp_length': 4, 'max_attempts': 5, 'resend_cooldown_seconds': 30, 'daily_limit': 10,
-    # Both were behaviours of the previous code; they stay ON until an administrator turns them off.
-    'return_otp_in_response': True, 'allow_test_otp_bypass': True,
 }
-OTP_LIMITS = {'expiry_seconds': (60, 3600), 'max_attempts': (1, 10), 'resend_cooldown_seconds': (0, 600), 'daily_limit': (1, 100)}
-OTP_SUPPORTED_LENGTHS = (4,)      # the customer app's OTP screens and API serializers use exactly 4 digits
+OTP_LIMITS = {'expiry_seconds': (60, 3600), 'max_attempts': (1, 10), 'resend_cooldown_seconds': (30, 600), 'daily_limit': (1, 100)}
+OTP_SUPPORTED_LENGTHS = (4, 6)      # for codes ApnaGhar generates; Twilio Verify codes follow the Verify service setting
+
+
+def encryption_key_present():
+    return (os.environ.get('CONFIG_ENCRYPTION_KEYS') or os.environ.get('CONFIG_ENCRYPTION_KEY') or '').strip()
+
+
+def provider_secrets(sec):
+    """`api_key` / `api_secret` stay MSG91's: other features (offers, alerts, reminders) send MSG91 flows with them.
+    Twilio credentials use their own names so they can never be sent to another provider."""
+    return {'api_key': sec.get('api_key', ''), 'api_secret': sec.get('api_secret', ''),
+            'account_sid': sec.get('twilio_account_sid', ''), 'auth_token': sec.get('twilio_auth_token', ''),
+            # saved in the Admin panel, else the server's environment (never sent to a browser either way)
+            'twofactor_api_key': sec.get('twofactor_api_key') or os.environ.get('TWOFACTOR_API_KEY', '').strip()}
 
 
 def _load_otp():
     row = _get_row('otp:main')
     if row is None:
         return None
-    sec = decrypt_secrets(row.secret_blob)
-    return {**OTP_DEFAULTS, **_pub(row), 'api_key': sec.get('api_key', ''), 'api_secret': sec.get('api_secret', '')}
+    return {**OTP_DEFAULTS, **_pub(row), **provider_secrets(decrypt_secrets(row.secret_blob))}
 
 
 def get_otp_config():
-    """INTERNAL (contains secrets). None = nothing configured from the Admin panel: the previous behaviour applies."""
+    """INTERNAL (contains secrets). None = nothing configured from the Admin panel yet."""
     return _cached('otp', _load_otp)
-
-
-def _otp_overview():
-    row = _get_row('otp:main')
-    enc = bool((os.environ.get('CONFIG_ENCRYPTION_KEYS') or os.environ.get('CONFIG_ENCRYPTION_KEY') or '').strip())
-    if not row:
-        return {'configured': False, 'legacy_in_use': True, 'defaults': {k: v for k, v in OTP_DEFAULTS.items()},
-                'encryption_configured': enc, 'supported_lengths': list(OTP_SUPPORTED_LENGTHS),
-                'providers': [{'name': a.name, 'label': a.label} for a in OTP_PROVIDERS.values()]}
-    sec = decrypt_secrets(row.secret_blob)
-    pub = {**OTP_DEFAULTS, **_pub(row)}
-    return {'configured': True, 'legacy_in_use': False, 'encryption_configured': enc, 'supported_lengths': list(OTP_SUPPORTED_LENGTHS), 'config': pub, 'api_key_masked': mask(sec.get('api_key')),
-            'api_secret_masked': mask(sec.get('api_secret')), 'has_api_key': bool(sec.get('api_key')), 'has_api_secret': bool(sec.get('api_secret')),
-            'validated_at': row.validated_at, 'updated_at': row.updated_at, 'updated_by': row.updated_by,
-            'provider_status': 'enabled' if pub.get('enabled') else 'disabled',
-            'providers': [{'name': a.name, 'label': a.label} for a in OTP_PROVIDERS.values()]}
-
-
-# --------------------------------------------------------------------------------------------------
-# Mobile OTP: policy used by the existing OTP views (rate limits, expiry, attempts)
-# --------------------------------------------------------------------------------------------------
-def _otp_key(mobile):
-    return re.sub(r'\D', '', str(mobile))[-10:]
-
-
-def _state(key):
-    return MobileOtpState.objects.filter(otp_key=key).first()
-
-
-def otp_new_code():
-    cfg = get_otp_config()
-    length = int(cfg['otp_length']) if cfg else 4
-    r = random.SystemRandom()
-    return str(r.randint(10 ** (length - 1), 10 ** length - 1))
-
-
-def otp_expose_in_response():
-    cfg = get_otp_config()
-    return True if cfg is None else bool(cfg.get('return_otp_in_response'))
-
-
-def otp_provider_send(country_code, mobile, otp):
-    """None = no dynamic configuration (the view keeps using its previous SMS code). Otherwise a result dict."""
-    cfg = get_otp_config()
-    if cfg is None:
-        return None
-    if not cfg['enabled']:
-        return {'ok': False, 'message': 'OTP service is currently disabled.', 'http': 503, 'details': {}}
-    adapter = OTP_PROVIDERS.get(cfg['provider'])
-    if adapter is None:
-        return {'ok': False, 'message': 'The configured SMS provider is not supported.', 'http': 500, 'details': {}}
-    res = adapter.send_otp(cfg, country_code, mobile, otp)
-    return {'ok': res.ok, 'message': res.message, 'details': res.details, 'http': 200 if res.ok else 400}
-
-
-def otp_guard_check_send(country_code, mobile):
-    """None = allowed. Otherwise (message, http_status). Enforced only once OTP settings exist in the Admin panel."""
-    cfg = get_otp_config()
-    if cfg is None:
-        return None
-    if not cfg['enabled']:
-        return 'OTP service is currently disabled.', 503
-    st = _state(_otp_key(mobile))
-    if not st:
-        return None
-    now_ = now()
-    if st.last_sent_at:
-        wait = cfg['resend_cooldown_seconds'] - (now_ - st.last_sent_at).total_seconds()
-        if wait > 0:
-            return f'Please wait {int(wait) + 1} seconds before requesting another OTP.', 429
-    if st.sent_day == now_.astimezone(IST).strftime('%Y-%m-%d') and st.sent_today >= cfg['daily_limit']:
-        return 'Daily OTP limit reached for this number. Please try again tomorrow.', 429
-    return None
-
-
-def otp_guard_record_sent(mobile):
-    if get_otp_config() is None:
-        return
-    key, now_ = _otp_key(mobile), now()
-    today = now_.astimezone(IST).strftime('%Y-%m-%d')
-    st = _state(key)
-    if st is None:
-        MobileOtpState.objects.create(otp_key=key, issued_at=now_, last_sent_at=now_, failed_attempts=0, sent_day=today, sent_today=1)
-        return
-    count = st.sent_today + 1 if st.sent_day == today else 1
-    MobileOtpState.objects.filter(_id=st._id).update(issued_at=now_, last_sent_at=now_, failed_attempts=0, sent_day=today,
-                                                     sent_today=count, updated_at=now_)
-
-
-def otp_verify(country_code, mobile, stored, entered):
-    """-> (ok, message_or_None). Without Admin-panel OTP settings this is exactly the previous check."""
-    cfg = get_otp_config()
-    stored, entered = str(stored or ''), str(entered or '')
-    if cfg is None:
-        return (stored == entered or entered == '0001'), None
-    if cfg['allow_test_otp_bypass'] and entered == '0001':
-        return True, None
-    st = _state(_otp_key(mobile))
-    if st is not None:
-        if st.failed_attempts >= cfg['max_attempts']:
-            return False, 'Too many incorrect attempts. Please request a new OTP.'
-        if st.issued_at and (now() - st.issued_at).total_seconds() > cfg['expiry_seconds']:
-            return False, 'This OTP has expired. Please request a new one.'
-    if stored and hmac.compare_digest(stored, entered):
-        return True, None
-    if st is not None:
-        MobileOtpState.objects.filter(_id=st._id).update(failed_attempts=st.failed_attempts + 1, updated_at=now())
-        left = cfg['max_attempts'] - (st.failed_attempts + 1)
-        if left <= 0:
-            return False, 'Too many incorrect attempts. Please request a new OTP.'
-    return False, None
 
 
 # --------------------------------------------------------------------------------------------------
@@ -761,139 +604,6 @@ class RazorpayWebhookAPIView(APIView):
             return Response({'status': 0, 'message': 'Processing failed.'}, status=http.HTTP_500_INTERNAL_SERVER_ERROR)
         RazorpayWebhookEvent.objects.create(event_id=event_id[:100], event=str(payload.get('event', ''))[:100], environment=matched)
         return Response({'status': 1, 'message': 'Received.'})
-
-
-# ---- Mobile OTP admin endpoints ----
-def _otp_inputs(d, old):
-    """Validate the posted OTP settings -> (public dict, error string). Unposted fields keep the stored / default value."""
-    cur = {**OTP_DEFAULTS, **old}
-    out = dict(cur)
-    for f in ('provider', 'environment', 'sender_id', 'dlt_entity_id', 'dlt_template_id', 'template_id', 'template_variable', 'base_url'):
-        if d.get(f) is not None:
-            out[f] = str(d.get(f)).strip()[:300]
-    for f in ('enabled', 'return_otp_in_response', 'allow_test_otp_bypass'):
-        if d.get(f) not in (None, ''):
-            out[f] = _truthy(d.get(f))
-    for f, (lo, hi) in OTP_LIMITS.items():
-        if d.get(f) not in (None, ''):
-            try:
-                v = int(d.get(f))
-            except (TypeError, ValueError):
-                return None, f'{f} must be a whole number.'
-            if not lo <= v <= hi:
-                return None, f'{f} must be between {lo} and {hi}.'
-            out[f] = v
-    if d.get('otp_length') not in (None, ''):
-        try:
-            length = int(d.get('otp_length'))
-        except (TypeError, ValueError):
-            return None, 'otp_length must be a whole number.'
-        if length not in OTP_SUPPORTED_LENGTHS:
-            return None, 'OTP length 4 is the only length the customer app currently supports.'
-        out['otp_length'] = length
-    if out['provider'] not in OTP_PROVIDERS:
-        return None, f"Unsupported SMS provider. Available: {', '.join(OTP_PROVIDERS)}."
-    if out['environment'] not in ('production', 'sandbox'):
-        return None, 'environment must be "production" or "sandbox".'
-    if not out['base_url']:
-        out['base_url'] = OTP_PROVIDERS[out['provider']].DEFAULT_URL
-    return out, None
-
-
-class OtpConfigAPIView(_Viewer):
-    def get(self, request):
-        try:
-            data = _otp_overview()
-        except ConfigError as e:
-            return _err(str(e), http.HTTP_503_SERVICE_UNAVAILABLE)
-        return _ok('Mobile OTP configuration', permissions={'can_edit': _can_edit(request)}, viewer=_viewer_info(request), **data)
-
-
-class OtpSaveAPIView(_Editor):
-    def post(self, request):
-        d = request.data
-        try:
-            row = _get_row('otp:main')
-            old_pub, old_sec = _pub(row), (decrypt_secrets(row.secret_blob) if row else {})
-            pub, problem = _otp_inputs(d, old_pub)
-            if problem:
-                return _err(problem)
-            secrets = {'api_key': str(d.get('api_key') or '').strip() or old_sec.get('api_key', ''),
-                       'api_secret': str(d.get('api_secret') or '').strip() or old_sec.get('api_secret', '')}
-            problems = OTP_PROVIDERS[pub['provider']].validate({**pub, **secrets})
-            if problems:
-                audit(request, 'OTP_SAVE', 'otp:main', [], False, 'validation failed')
-                return _err(' '.join(problems))
-            changed = [k for k in pub if pub[k] != {**OTP_DEFAULTS, **old_pub}.get(k)] + [k for k in secrets if secrets[k] != old_sec.get(k)]
-            _write_row('otp:main', 'otp', pub, secrets, _actor(request), validated=True)
-            audit(request, 'OTP_SAVE', 'otp:main', changed, True, '')
-            return _ok('Mobile OTP configuration saved and active.', permissions={'can_edit': True}, **_otp_overview())
-        except ConfigError as e:
-            audit(request, 'OTP_SAVE', 'otp:main', [], False, str(e))
-            return _err(str(e), http.HTTP_409_CONFLICT if 'someone else' in str(e) else http.HTTP_503_SERVICE_UNAVAILABLE)
-
-
-class OtpTestAPIView(_Editor):
-    """Test SMS connection / Verify configuration: validates the stored configuration without sending anything."""
-
-    def post(self, request):
-        try:
-            cfg = get_otp_config()
-        except ConfigError as e:
-            return _err(str(e), http.HTTP_503_SERVICE_UNAVAILABLE)
-        if cfg is None:
-            return _err('No OTP configuration is stored yet.', http.HTTP_404_NOT_FOUND)
-        ok, message = OTP_PROVIDERS[cfg['provider']].test_connection(cfg)
-        audit(request, 'OTP_TEST', 'otp:main', [], ok, '')
-        return Response({'status': 1 if ok else 0, 'valid': ok, 'message': message}, status=200 if ok else 400)
-
-
-class OtpSendTestAPIView(_Editor):
-    """Really sends one OTP through the configured provider to the number the administrator types. Rate limited."""
-
-    def post(self, request):
-        d = request.data
-        mobile = re.sub(r'\D', '', str(d.get('mobile_number') or ''))[-10:]
-        country_code = str(d.get('country_code') or '+91').strip()
-        if len(mobile) != 10 or not re.fullmatch(r'\+\d{1,4}', country_code):
-            return _err('Enter a valid 10-digit mobile number and country code.')
-        try:
-            cfg = get_otp_config()
-        except ConfigError as e:
-            return _err(str(e), http.HTTP_503_SERVICE_UNAVAILABLE)
-        if cfg is None:
-            return _err('Save the OTP configuration first.', http.HTTP_404_NOT_FOUND)
-        key = f'admin-test:{request.user.pk}'
-        st = _state(key)
-        if st and st.last_sent_at and (now() - st.last_sent_at).total_seconds() < 30:
-            return _err('Please wait 30 seconds between test messages.', http.HTTP_429_TOO_MANY_REQUESTS)
-        code = ''.join(random.SystemRandom().choice('0123456789') for _ in range(int(cfg['otp_length'])))
-        res = OTP_PROVIDERS[cfg['provider']].send_otp(cfg, country_code, mobile, code)
-        if st:
-            MobileOtpState.objects.filter(_id=st._id).update(last_sent_at=now())
-        else:
-            MobileOtpState.objects.create(otp_key=key, last_sent_at=now())
-        audit(request, 'OTP_SEND_TEST', 'otp:main', [], res.ok, f'to ***{mobile[-4:]}')
-        return Response({'status': 1 if res.ok else 0, 'sent': res.ok, 'message': ('Test OTP sent to ***' + mobile[-4:]) if res.ok else res.message},
-                        status=200 if res.ok else 400)
-
-
-class OtpStateAPIView(_Editor):
-    def post(self, request):
-        enabled = request.data.get('enabled')
-        if enabled in (None, ''):
-            return _err('enabled (true/false) is required.')
-        try:
-            row = _get_row('otp:main')
-            if not row:
-                return _err('Save the OTP configuration first.', http.HTTP_404_NOT_FOUND)
-            pub = _pub(row)
-            pub['enabled'] = _truthy(enabled)
-            _write_row('otp:main', 'otp', pub, None, _actor(request))
-            audit(request, 'OTP_ENABLE' if pub['enabled'] else 'OTP_DISABLE', 'otp:main', ['enabled'], True, '')
-            return _ok('OTP service ' + ('enabled.' if pub['enabled'] else 'disabled.'), permissions={'can_edit': True}, **_otp_overview())
-        except ConfigError as e:
-            return _err(str(e), http.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 class ConfigAuditAPIView(_Editor):

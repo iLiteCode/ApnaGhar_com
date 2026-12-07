@@ -322,7 +322,7 @@ const Dashboard = () => {
   const history = useHistory();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeSection, setActiveSection] = useState(
-    location.state?.page || "profile",
+    location.state?.page || (new URLSearchParams(location.search).get("section") === "myplans" ? "mySubscriptions" : "profile"),
   );
   const userType = sessionStorage.getItem("user_type");
   const [showModal, setShowModal] = useState(false);

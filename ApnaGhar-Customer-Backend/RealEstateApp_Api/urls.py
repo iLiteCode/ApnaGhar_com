@@ -12,6 +12,8 @@ from .auth_password import (
 )
 from django.conf import settings
 from django.conf.urls.static import static
+from RealEstateApp_Api.sms_otp_admin import (OtpConfigAPIView, OtpSaveAPIView, OtpTestAPIView, OtpSendTestAPIView, OtpStateAPIView, OtpVerifyConfigAPIView, OtpVerifyTestAPIView, OtpLogsAPIView, OtpBalanceAPIView)
+
 urlpatterns = [
     # user...........................................................................................................................................
     path('register_user', UserCreateAPIView.as_view(), name='register_user'),
@@ -324,7 +326,7 @@ urlpatterns += [
 # Dynamic API configuration: Razorpay + Mobile OTP (Admin panel) ..............................................
 from .config_manager import (
     RazorpayConfigAPIView, RazorpaySaveAPIView, RazorpayTestAPIView, RazorpayStateAPIView, RazorpayVerifyAPIView,
-    RazorpayWebhookAPIView, OtpConfigAPIView, OtpSaveAPIView, OtpTestAPIView, OtpSendTestAPIView, OtpStateAPIView, ConfigAuditAPIView,
+    RazorpayWebhookAPIView, ConfigAuditAPIView,
 )
 urlpatterns += [
     path('admin_config/razorpay', RazorpayConfigAPIView.as_view(), name='admin_config_razorpay'),
@@ -354,6 +356,10 @@ urlpatterns += [
     path('admin_config/otp/test', OtpTestAPIView.as_view(), name='admin_config_otp_test'),
     path('admin_config/otp/send_test', OtpSendTestAPIView.as_view(), name='admin_config_otp_send_test'),
     path('admin_config/otp/state', OtpStateAPIView.as_view(), name='admin_config_otp_state'),
+    path('admin_config/otp/verify_config', OtpVerifyConfigAPIView.as_view(), name='admin_config_otp_verify_config'),
+    path('admin_config/otp/verify_test', OtpVerifyTestAPIView.as_view(), name='admin_config_otp_verify_test'),
+    path('admin_config/otp/logs', OtpLogsAPIView.as_view(), name='admin_config_otp_logs'),
+    path('admin_config/otp/balance', OtpBalanceAPIView.as_view(), name='admin_config_otp_balance'),
     path('admin_config/audit', ConfigAuditAPIView.as_view(), name='admin_config_audit'),
 ]
 
@@ -378,6 +384,11 @@ urlpatterns += [path('admin_tours/' + route, view.as_view(), name='admin_tours_'
 from .subscriptions import ROUTES as PLAN_ADMIN_ROUTES
 urlpatterns += [path('admin_plans/' + route, view.as_view(), name='admin_plans_' + route.replace('/', '_')) for route, view in PLAN_ADMIN_ROUTES]
 
+# Payments, receipts and Receipt & Invoice Settings (customer routes need the signed session token) ............
+from .payments import ADMIN_ROUTES as PAYMENT_ADMIN_ROUTES, CUSTOMER_ROUTES as PAYMENT_CUSTOMER_ROUTES
+urlpatterns += [path('admin_plans/' + route, view.as_view(), name='admin_plans_' + route.replace('/', '_')) for route, view in PAYMENT_ADMIN_ROUTES]
+urlpatterns += [path(route, view.as_view(), name=route) for route, view in PAYMENT_CUSTOMER_ROUTES]
+
 # Offers & Coupons (Admin panel, website events, checkout) .....................................................
 from .promotions import ADMIN_ROUTES as OFFER_ADMIN_ROUTES, CHECKOUT_ROUTES, OFFER_PUBLIC_ROUTES
 urlpatterns += [path('admin_offers/' + route, view.as_view(), name='admin_offers_' + route.replace('/', '_')) for route, view in OFFER_ADMIN_ROUTES]
@@ -400,3 +411,12 @@ urlpatterns += [path('admin_app_launch/' + route, view.as_view(), name='admin_ap
 # Homepage search: cities, localities and typed suggestions ....................................................
 from .search_options import SearchOptionsView
 urlpatterns += [path('search_options', SearchOptionsView.as_view(), name='search_options')]
+
+# Legal Management (legal_center.py)
+from .legal_center import ADMIN_ROUTES as LEGAL_ADMIN_ROUTES, PUBLIC_ROUTES as LEGAL_ROUTES
+urlpatterns += [path('admin_legal/' + route, view.as_view(), name='admin_legal_' + route) for route, view in LEGAL_ADMIN_ROUTES]
+urlpatterns += [path(route, view.as_view(), name=route.replace('/', '_')) for route, view in LEGAL_ROUTES]
+
+# Enquiries & Leads (Admin panel) ...........................................................................
+from .enquiry_center import ADMIN_ROUTES as ENQUIRY_ADMIN_ROUTES
+urlpatterns += [path('admin_enquiries/' + route, view.as_view(), name='admin_enquiries_' + route.replace('/', '_')) for route, view in ENQUIRY_ADMIN_ROUTES]

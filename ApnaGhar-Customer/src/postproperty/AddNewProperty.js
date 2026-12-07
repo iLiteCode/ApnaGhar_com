@@ -9538,6 +9538,7 @@ import {
   MdInfoOutline,
 } from "react-icons/md";
 import "./AddNewProperty.css";
+import { imageProblem, explainPostError, stepOfField, FORM_ERROR_KEYS } from "./postingErrors";
 import { groupAmenities, amenityImageUrl } from "../utils/amenityGroups";
 const GOOGLE_MAPS_LIBRARIES = ["places"];
 
@@ -10132,7 +10133,7 @@ Make it engaging, attractive, and human-like.
         "Hospitality",
         "Other",
       ]);
-      setPropertyType("Office Space 18");
+      setPropertyType("Office Space");
     } else if (propertyCategory === "Rent" && buildingType === "Residential") {
       setPropertyTypes([
         "Apartment",
@@ -10146,6 +10147,12 @@ Make it engaging, attractive, and human-like.
         "Other",
       ]);
       setPropertyType("Apartment");
+    }
+  }, [propertyCategory, buildingType]);
+
+  useEffect(() => {
+    if (propertyCategory === "Paying Guest" && buildingType !== "Residential") {
+      setBuildingType("Residential");
     }
   }, [propertyCategory, buildingType]);
 
@@ -10206,6 +10213,19 @@ Make it engaging, attractive, and human-like.
   const [coverImage, setCoverImage] = useState("");
   const imageInputRef = useRef(null);
 
+  const selectCoverImage = (file) => {
+    if (!file) return;
+    const problem = imageProblem(file);
+    if (problem) {
+      toast.error(problem);
+      setFormErrors((prev) => ({ ...prev, cover_image: problem }));
+    } else {
+      setCoverImage(file);
+      setFormErrors((prev) => ({ ...prev, cover_image: undefined }));
+    }
+    if (imageInputRef.current) imageInputRef.current.value = "";
+  };
+
   const handelCoverImageDelete = () => {
     setCoverImage(null);
   };
@@ -10230,27 +10250,22 @@ Make it engaging, attractive, and human-like.
       return; // invalid input
     }
 
-    const maxSize = 50 * 1024 * 1024; // 50MB
-
-    let oversizeFound = false;
-    let oversizedFiles = [];
     let newImages = [];
     let newFiles = [];
+    const problems = [];
 
     for (let file of files) {
-      if (file.size > maxSize) {
-        oversizeFound = true;
-        oversizedFiles.push(file.name);
+      const problem = imageProblem(file);
+      if (problem) {
+        problems.push(problem);
       } else {
         newImages.push(URL.createObjectURL(file));
         newFiles.push(file);
       }
     }
 
-    if (oversizeFound) {
-      toast.error(
-        `The following images are larger than 50MB: ${oversizedFiles.join(", ")}`,
-      );
+    if (problems.length) {
+      toast.error(problems.join(" "));
     }
 
     setPropertyImages((prev) => [...prev, ...newImages]);
@@ -10265,6 +10280,7 @@ Make it engaging, attractive, and human-like.
   const handleDelete2 = (index) => {
     const updatedImages = propertyimages.filter((_, i) => i !== index);
     setPropertyImages(updatedImages);
+    setFileData2((prev) => prev.filter((_, i) => i !== index));
   };
 
   // Video Upload Section -
@@ -10654,11 +10670,34 @@ Make it engaging, attractive, and human-like.
 
   // Inside your component
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitErrors, setSubmitErrors] = useState([]);
+  const submittingRef = useRef(false); // state updates are too slow to stop a fast double click
+
+  const showSubmitFailure = (error) => {
+    const { message, fieldErrors } = explainPostError(error);
+    const mapped = {};
+    Object.entries(fieldErrors).forEach(([field, text]) => {
+      mapped[FORM_ERROR_KEYS[field] || field] = text;
+    });
+    setFormErrors(mapped);
+    const list = Object.values(fieldErrors);
+    setSubmitErrors(list.length ? list : [message]);
+    toast.error(message);
+    const steps = Object.keys(fieldErrors).map(stepOfField);
+    if (steps.length) setActiveStep(Math.min(...steps));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    if (!userId) {
+      toast.error("Your session has expired. Please log in again.");
+      return;
+    }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
+    setSubmitErrors([]);
     const form = new FormData();
     for (const key in formData) {
       if (key === "property_category_type") {
@@ -10703,11 +10742,6 @@ Make it engaging, attractive, and human-like.
     form.append("carpet_area", carpetArea);
     form.append("carpet_area_unit", carpetAreaUnit);
 
-    // Append amenities as array
-    for (let pair of form.entries()) {
-      console.log(pair[0], pair[1]);
-    }
-
     // Location fields
     form.append("address", address);
     form.append("address_area", addressArea);
@@ -10743,37 +10777,21 @@ Make it engaging, attractive, and human-like.
       form.append("property_video", videoFile);
     }
 
+    // never send values left over from another category
+    if (propertyCategory === "Buy") {
+      ["rent", "custom_deposit_amount", "rent_duration"].forEach((key) => form.delete(key));
+    } else {
+      form.delete("property_price");
+    }
+    if (buildingType === "Commercial" || propertyType === "Plot") {
+      form.delete("bhk_type");
+    }
+    // gallery photos travel with the property, so it is saved completely or not at all
+    fileData2.forEach((file) => form.append("property_image", file));
+
     try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_URL}/cust_api/post_property`,
-        form,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
-      );
-
-      const propertyData = response.data;
-      const property_id = propertyData?.data?._id;
-
-      // Upload images
-      let imagesSuccess = 0;
-      let imagesFailure = 0;
-
-      for (let i = 0; i < fileData2.length; i++) {
-        const imageForm = new FormData();
-        imageForm.append("property_id", property_id);
-        imageForm.append("property_image", fileData2[i]);
-
-        const res = await fetch(
-          `${process.env.REACT_APP_API_URL}/cust_api/add_property_images`,
-          {
-            method: "POST",
-            body: imageForm,
-          },
-        );
-      }
+      // axios sets the multipart boundary itself for FormData bodies
+      await axios.post(`${process.env.REACT_APP_API_URL}/cust_api/post_property`, form);
 
       toast.success("Property posted successfully.");
       history.push({
@@ -10781,13 +10799,10 @@ Make it engaging, attractive, and human-like.
         state: { page: "myProperties" },
       });
     } catch (error) {
-      console.error("Error posting property:", error);
-      toast.error("Failed to post property.");
-      history.push({
-        pathname: "/dashboard",
-        state: { page: "myProperties" },
-      });
+      console.error("Error posting property:", error?.response?.status, error?.response?.data);
+      showSubmitFailure(error); // stay on the form: entered data and chosen photos are kept
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -10977,56 +10992,14 @@ Make it engaging, attractive, and human-like.
       //   }
       // }
 
-      if (
-        !(
-          (propertyCategory === "Buy" &&
-            buildingType === "Residential" &&
-            (propertyType === "Apartment" ||
-              propertyType === "Independent House/Villa" ||
-              propertyType === "Plot")) ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Residential" &&
-            propertyType === "Independent/Builder Floor") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Residential" &&
-            propertyType === "1RK/Studio Apartment") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Residential" &&
-            propertyType === "Service Apartment") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Storage ") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Office Space") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Retail") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Office Space in IT/SEZ") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Storage") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Warehouse") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Industry") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Hospitality") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Land")
-        )
-      ) {
-        if (!formData.rent?.trim()) {
-          errors.rent = "Rent is required";
-        } else if (!/^\d+$/.test(formData.rent.trim())) {
-          errors.rent = "Rent must be a numeric value";
+      if (propertyCategory === "Buy") {
+        if (!(Number(formData.property_price) > 0)) {
+          errors.property_price = "Please enter a valid property price";
         }
+      } else if (!formData.rent?.trim()) {
+        errors.rent = "Rent is required";
+      } else if (!/^\d+$/.test(formData.rent.trim())) {
+        errors.rent = "Rent must be a numeric value";
       }
 
       // if (propertyCategory === "Rent") {
@@ -11035,58 +11008,15 @@ Make it engaging, attractive, and human-like.
       //   }
       // }
 
-      if (
-        !(
-          (propertyCategory === "Buy" &&
-            buildingType === "Residential" &&
-            (propertyType === "Apartment" ||
-              propertyType === "Independent House/Villa" ||
-              propertyType === "Plot")) ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Residential" &&
-            propertyType === "Independent/Builder Floor") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Residential" &&
-            propertyType === "1RK/Studio Apartment") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Residential" &&
-            propertyType === "Service Apartment") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Storage") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Office Space") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Retail") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Land") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Office Space in IT/SEZ") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Storage") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Warehouse") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Industry") ||
-          (propertyCategory === "Buy" &&
-            buildingType === "Commercial" &&
-            propertyType === "Hospitality")
-        )
-      ) {
-        if (!formData.custom_deposit_amount?.trim()) {
-          errors.custom_deposit_amount = "security deposit amount is required";
-        }
+      if (propertyCategory !== "Buy" && !String(formData.custom_deposit_amount || "").trim()) {
+        errors.custom_deposit_amount = "security deposit amount is required";
       }
 
       if (
         !(
+          (propertyCategory === "Rent" &&
+            buildingType === "Commercial" &&
+            propertyType === "Storage") ||
           (propertyCategory === "Buy" &&
             buildingType === "Residential" &&
             propertyType === "Plot") ||
@@ -12161,8 +12091,7 @@ Make it engaging, attractive, and human-like.
                                     }
                                   >
                                     <option value="">Select Bathrooms</option>
-                                    <option value="0">0</option>
-                                    <option value="1">1</option>
+                                                                        <option value="1">1</option>
                                     <option value="2">2</option>
                                     <option value="3">3</option>
                                     <option value="4">4</option>
@@ -12356,52 +12285,7 @@ Make it engaging, attractive, and human-like.
                         </div>
                       </div>
                     )} */}
-                            {!(
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                (propertyType === "Apartment" ||
-                                  propertyType === "Independent House/Villa" ||
-                                  propertyType === "Plot")) ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                propertyType === "Independent/Builder Floor") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                propertyType === "1RK/Studio Apartment") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                propertyType === "Service Apartment") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Storage ") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Office Space") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Retail") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Office Space in IT/SEZ") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Storage") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Warehouse") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Industry") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Hospitality") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Land") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                propertyType === "Farmhouse")
-                            ) && (
+                            {propertyCategory !== "Buy" && (
                                 <div>
                                   <label className="font-medium text-gray-700">
                                     Rent{" "}
@@ -12554,52 +12438,7 @@ Make it engaging, attractive, and human-like.
                                 </div>
                               )}
 
-                            {!(
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                (propertyType === "Apartment" ||
-                                  propertyType === "Independent House/Villa" ||
-                                  propertyType === "Plot")) ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                propertyType === "Independent/Builder Floor") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                propertyType === "1RK/Studio Apartment") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                propertyType === "Service Apartment") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Residential" &&
-                                propertyType === "Farmhouse") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Storage") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Office Space") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Retail") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Land") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Office Space in IT/SEZ") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Storage") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Warehouse") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Industry") ||
-                              (propertyCategory === "Buy" &&
-                                buildingType === "Commercial" &&
-                                propertyType === "Hospitality")
-                            ) && (
+                            {propertyCategory !== "Buy" && (
                                 <div>
                                   <label className="font-medium text-gray-700">
                                     Security Deposit Amount{" "}
@@ -13422,7 +13261,7 @@ Make it engaging, attractive, and human-like.
                                 <option value="3">3</option>
                                 <option value="4">4</option>
                                 <option value="5">5</option>
-                                <option value="10+">10+</option>
+                                <option value="10">10+</option>
                               </select>
                             </div>
                           )}
@@ -13445,7 +13284,7 @@ Make it engaging, attractive, and human-like.
                                 <option value="2">2</option>
                                 <option value="3">3</option>
                                 <option value="4">4</option>
-                                <option value="5+">5+</option>
+                                <option value="5">5+</option>
                               </select>
                             </div>
                           )}
@@ -13469,7 +13308,7 @@ Make it engaging, attractive, and human-like.
                                 <option value="0">0</option>
                                 <option value="1">1</option>
                                 <option value="2">2</option>
-                                <option value="3+">3+</option>
+                                <option value="3">3+</option>
                               </select>
                             </div>
                           )}
@@ -14374,7 +14213,7 @@ Make it engaging, attractive, and human-like.
                                 <option value="2-4">2-4</option>
                                 <option value="5-7">5-7</option>
                                 <option value="8-10">8-10</option>
-                                <option value="10+">10+</option>
+                                <option value="10">10+</option>
                               </select>
                             </div>
                           )}
@@ -15431,7 +15270,7 @@ Make it engaging, attractive, and human-like.
                               >
                                 <option value="">Select Purchase Type</option>
                                 <option value="Resale">Resale</option>
-                                <option value="New Bookings">New Bookings</option>
+                                <option value="New bookings">New Bookings</option>
                               </select>
                             </div>
                           )}
@@ -17890,7 +17729,7 @@ fice Space") ||
                                 value={formData.total_beds}
                                 onChange={(e) => {
                                   const value = e.target.value;
-                                  if (/^[a-zA-Z0-9]{0,10}$/.test(value)) {
+                                  if (/^[a-zA-Z0-9]{0,3}$/.test(value)) {
                                     handleInputChange(e);
                                   }
                                 }}
@@ -18862,10 +18701,7 @@ fice Space") ||
                         onDragOver={(e) => e.preventDefault()}
                         onDrop={(e) => {
                           e.preventDefault();
-                          const file = e.dataTransfer.files[0];
-                          if (file && file.type.startsWith("image/")) {
-                            setCoverImage(file);
-                          }
+                          selectCoverImage(e.dataTransfer.files[0]);
                         }}
                       >
                         <h2 className="pyp-panel-title">
@@ -18931,7 +18767,7 @@ fice Space") ||
                             name="cover_image"
                             accept="image/*"
                             ref={imageInputRef}
-                            onChange={(e) => setCoverImage(e.target.files[0])}
+                            onChange={(e) => selectCoverImage(e.target.files[0])}
                             className="hidden"
                           />
                         </div>
@@ -19065,16 +18901,7 @@ fice Space") ||
                         onDragOver={(e) => e.preventDefault()}
                         onDrop={(e) => {
                           e.preventDefault();
-                          const files = Array.from(e.dataTransfer.files);
-                          const imageFiles = files.filter(
-                            (file) =>
-                              file.type.startsWith("image/") &&
-                              file.size <= 5 * 1024 * 1024,
-                          );
-
-                          if (imageFiles.length > 0) {
-                            handleImageUpload2(imageFiles);
-                          }
+                          handleImageUpload2(Array.from(e.dataTransfer.files));
                         }}
                       >
                         <h2 className="pyp-panel-title">
@@ -19179,6 +19006,17 @@ fice Space") ||
             </div>
           </main>
         </div>
+
+        {submitErrors.length > 0 && (
+          <div role="alert" className="max-w-3xl px-4 py-3 mx-auto mb-24 text-sm text-red-700 border border-red-300 rounded-xl bg-red-50">
+            <p className="mb-1 font-semibold">Your property was not posted. Please correct the following and submit again:</p>
+            <ul className="pl-5 list-disc">
+              {submitErrors.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Navigation Buttons - Fixed at Bottom (existing handlers & validation) */}
         <div className="pyp-footer">

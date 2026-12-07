@@ -3,7 +3,7 @@
 import axios from "axios";
 import { toast } from "react-toastify";
 
-const KEYS = ["accessToken", "Country_code", "Mobile_Number", "user_type", "user_name", "user_email"];
+const KEYS = ["accessToken", "Country_code", "Mobile_Number", "user_type", "user_name", "user_email", "sessionToken"];
 let handling = false;
 
 const onBlocked = (data) => {

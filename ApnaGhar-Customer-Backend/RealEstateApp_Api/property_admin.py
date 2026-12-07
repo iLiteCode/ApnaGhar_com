@@ -382,7 +382,8 @@ class PropertyEnquiriesAPIView(_Viewer):
         p = _get(request.data.get('property_id'))
         if p is None:
             return _err('Property not found.', 404, code='property_not_found')
-        qs = PropertyEnquiry.objects.filter(property_id=str(p._id)).order_by('-created_at')
+        from .enquiry_center import visible
+        qs = visible(PropertyEnquiry.objects.filter(property_id=str(p._id)), 'property').order_by('-created_at')
         return _ok('OK', total=qs.count(), items=[{'_id': str(e._id), 'name': e.name, 'contact_number': getattr(e, 'contact_number', ''), 'message': getattr(e, 'message', ''),
                                                     'created_at': _iso(getattr(e, 'created_at', None))} for e in qs[:100]])
 

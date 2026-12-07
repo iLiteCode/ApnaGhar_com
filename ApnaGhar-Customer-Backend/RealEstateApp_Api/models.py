@@ -433,6 +433,15 @@ class Property(models.Model):
     ('10 to 15 Years', '10 to 15 Years'),
     ('15 to 20 Years', '15 to 20 Years'),
     ('Above 20 Years', 'Above 20 Years'),
+    # ranges offered by the "Age of Property" and "Operating Since" dropdowns on the website and in the admin panel
+    ('0-1', '0-1'),
+    ('2-4', '2-4'),
+    ('5-7', '5-7'),
+    ('5-8', '5-8'),
+    ('8-10', '8-10'),
+    ('9-12', '9-12'),
+    ('10+', '10+'),
+    ('13+', '13+'),
 ]
     
     DYNAMIC_PRICING_CHOICES = [

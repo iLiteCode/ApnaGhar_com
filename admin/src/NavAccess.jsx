@@ -60,7 +60,7 @@ export const NavAccessProvider = ({ children }) => {
   }, [loadCounts]);
 
   // A module the server did not grant is never visible. The "basic" set is what every signed-in staff account has.
-  const BASIC = useMemo(() => ["dashboard", "properties", "projects", "amenities", "users", "enquiries", "virtual_tours", "feedback", "plans", "notifications", "offers", "settings", "legal"], []);
+  const BASIC = useMemo(() => ["dashboard", "properties", "projects", "amenities", "users", "enquiries", "virtual_tours", "feedback", "plans", "notifications", "offers", "settings"], []);
   const can = useCallback((m) => !m || (state.admin ? state.modules.includes(m) : state.error ? BASIC.includes(m) : false), [state, BASIC]);
   const value = useMemo(() => ({ ...state, can, reload: load, logout }), [state, can, load, logout]);
   return <NavAccessContext.Provider value={value}>{children}</NavAccessContext.Provider>;
@@ -74,7 +74,7 @@ export const AccessDenied = ({ module }) => {
         <div style={{ fontSize: 42 }} aria-hidden="true">🔒</div>
         <h2 style={{ margin: "8px 0", fontSize: 22, fontWeight: 700, color: "#1f2937" }}>Access restricted</h2>
         <p style={{ margin: "0 0 16px", color: "#6b7280" }}>
-          {admin ? <>You are signed in as <b>{admin.username}</b> ({admin.role}). This page needs a superuser account.</> : "You do not have access to this page."}
+          {admin ? <>You are signed in as <b>{admin.username}</b> ({admin.role}). {module === "legal" ? "Ask a Super Admin to grant you Legal Management permission." : "This page needs a superuser account."}</> : "You do not have access to this page."}
         </p>
         <Link to="/admin" style={{ display: "inline-block", padding: "10px 18px", background: "#7c3aed", color: "#fff", borderRadius: 10, fontWeight: 600, textDecoration: "none" }}>Back to Dashboard</Link>
       </div>

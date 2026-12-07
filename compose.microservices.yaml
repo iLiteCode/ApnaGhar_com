@@ -31,6 +31,10 @@ x-env: &env                                   # environment every Django service
   CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:4000,http://localhost:5173,http://127.0.0.1:5173}   # same as the monolith: browsers call through the gateway
   CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:3000,http://localhost:4000,http://localhost:8000}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  APP_ENV: ${APP_ENV:-production}                                      # "development" enables Local Mock OTP; default is production
+  ENABLE_2FACTOR_TEST_SMS: ${ENABLE_2FACTOR_TEST_SMS:-false}           # real-SMS testing, local only
+  TWOFACTOR_TEMPLATE_NAME: ${TWOFACTOR_TEMPLATE_NAME:-ApnaGharOTP}
+  TWOFACTOR_SENDER_ID: ${TWOFACTOR_SENDER_ID:-APNGHR}
   EVENTS_ENABLED: ${EVENTS_ENABLED:-false}                             # Phase 13: services append events to the MongoDB outbox only when true (the relay/Kafka are never in the request path)
   LOG_FORMAT: json                                                     # structured logs carrying X-Request-ID (correlation id)
   GUNICORN_WORKERS: ${MS_GUNICORN_WORKERS:-1}                          # 1 worker x threads: small container; scale with replicas
@@ -101,6 +105,7 @@ services:
       AUTH_EMAIL_USE_SSL: ${AUTH_EMAIL_USE_SSL:-false}
       AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
       MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}                      # only a fallback; the admin-managed OTP config wins
+      TWOFACTOR_API_KEY: ${TWOFACTOR_API_KEY:-}                # only a fallback; a key saved in the Admin panel wins
       CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}
       CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
       USER_ADMIN_SENSITIVE_EDITORS: ${USER_ADMIN_SENSITIVE_EDITORS:-}      # superuser (default) | staff: who may change e-mail / mobile / role in Admin > Users
@@ -242,6 +247,9 @@ services:
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       RAZORPAY_API_BASE: ${RAZORPAY_API_BASE:-}
+      RAZORPAY_MODE: ${RAZORPAY_MODE:-}                        # "test" refuses live (rzp_live_) credentials for checkout
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4000}   # links in receipt e-mails (Receipt Settings wins)
+      RECEIPT_RETRY_BASE_SECONDS: ${RECEIPT_RETRY_BASE_SECONDS:-}  # first e-mail retry delay; default 60
       CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}        # MUST be identical to the monolith's, or the stored Razorpay secrets cannot be decrypted
       CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
       CONFIG_CACHE_TTL_SECONDS: ${CONFIG_CACHE_TTL_SECONDS:-}
@@ -408,6 +416,7 @@ services:
       <<: *env
       SERVICE_NAME: admin-ops
       MEDIA_ROOT: /app/media
+      TWOFACTOR_API_KEY: ${TWOFACTOR_API_KEY:-}
       MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
       CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}        # MUST equal the monolith's
       CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}

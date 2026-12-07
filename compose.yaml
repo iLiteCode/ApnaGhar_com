@@ -78,6 +78,13 @@ services:
       MONGO_URI: ${MONGO_URI:-mongodb://host.docker.internal:27017/}
       MONGO_DB: ${MONGO_DB:-ApnaGhar}
       MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+      # "development" enables Local Mock OTP. Anything else (the default) is production: Mock OTP is completely disabled.
+      APP_ENV: ${APP_ENV:-production}
+      # 2Factor real-SMS testing: works only with APP_ENV=local/development. There is no production switch.
+      ENABLE_2FACTOR_TEST_SMS: ${ENABLE_2FACTOR_TEST_SMS:-false}
+      TWOFACTOR_API_KEY: ${TWOFACTOR_API_KEY:-}
+      TWOFACTOR_TEMPLATE_NAME: ${TWOFACTOR_TEMPLATE_NAME:-ApnaGharOTP}
+      TWOFACTOR_SENDER_ID: ${TWOFACTOR_SENDER_ID:-APNGHR}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       MEDIA_ROOT: /app/media
@@ -91,6 +98,9 @@ services:
       # Test hook only: point Razorpay credential checks at a mock server. Leave empty in real use.
       RAZORPAY_API_BASE: ${RAZORPAY_API_BASE:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      # "test" refuses live (rzp_live_) credentials for checkout, wherever they are configured. Leave empty in production.
+      RAZORPAY_MODE: ${RAZORPAY_MODE:-}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4000}
       # Test hooks only: point AI provider calls at a mock server. Leave empty in real use.
       AI_OPENAI_API_BASE: ${AI_OPENAI_API_BASE:-}
       AI_ANTHROPIC_API_BASE: ${AI_ANTHROPIC_API_BASE:-}

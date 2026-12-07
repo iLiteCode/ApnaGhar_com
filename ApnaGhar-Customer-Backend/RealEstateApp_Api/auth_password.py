@@ -32,7 +32,7 @@ from rest_framework.views import APIView
 
 from . import auth_settings as asx
 from . import email_service as es
-from .config_manager import otp_verify
+from . import sms_otp
 from .models import AuthAuditLog, AuthChallenge, AuthThrottle, User, UserCredential
 from .serializers import UserSerializer
 
@@ -521,7 +521,7 @@ class PasswordSetAPIView(_Public):
         user = User.objects.filter(mobile_number=mobile, country_code=cc, deleted_at__isnull=True).first() if (mobile and cc) else None
         ok = False
         if user and user.status == 'Verified':
-            ok, _why = otp_verify(cc, mobile, user.otp, otp)
+            ok, _why = sms_otp.verify(cc, mobile, otp, 'password_set')
         if not ok:
             _hit(k_ip, LOGIN_IP_MAX_FAILS)
             if _hit(k_m, LOGIN_MAX_FAILS):
@@ -547,6 +547,7 @@ class PasswordSetAPIView(_Public):
         if errors:
             return _reply(False, errors[0], 'weak_password', errors=errors)
         _store_password(user, password, email_verified=False)       # e-mail still has to be verified before e-mail login works
+        sms_otp.consume_proof(cc, mobile)
         _reset_key(k_m)
         _event(user._id, 'password_set', 'mobile_otp')
         _notify_async('welcome' if str(request.data.get('registration')).lower() in ('true', '1') else 'password_changed', user, lang)

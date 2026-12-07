@@ -1260,7 +1260,7 @@ const ProjectList = () => {
                 <div className="flex flex-wrap items-center gap-2 mt-2" data-testid="project-criteria">
                   {load.state === "ready" && <p className="mr-2 text-sm font-semibold text-gray-700"><span className="text-[#D61F45]" data-no-translate="">{projects.length}</span> <span>Results</span></p>}
                   {[criteria.city, criteria.q].filter(Boolean).map((v) => <span key={v} className="px-3 py-1 text-xs font-semibold rounded-full bg-[#FDE8EC] text-[#BE123C]" data-no-translate="">{v}</span>)}
-                  {[...criteria.sel.types.map((k) => TYPES[k].label), ...criteria.sel.status.map((v) => extraLabel("status", v)), budgetLabel("Projects", "", criteria.min, criteria.max)].filter(Boolean).map((v) => (
+                  {[...criteria.sel.types.map((k) => TYPES[k].label), ...criteria.sel.status.map((v) => extraLabel("status", v)), budgetLabel("Projects", criteria.min, criteria.max)].filter(Boolean).map((v) => (
                     <span key={v} className="px-3 py-1 text-xs font-semibold rounded-full bg-[#FDE8EC] text-[#BE123C]">{v}</span>
                   ))}
                   <Link to="/" className="text-sm font-semibold text-[#D61F45]">Change Search</Link>

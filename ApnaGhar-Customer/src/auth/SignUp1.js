@@ -5,12 +5,13 @@ import OtpVerification from "./OtpVerification";
 import axios from "axios";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { useHistory } from "react-router-dom";
 import Login1 from "../auth/Login1";
 import { AuthModal, Field, FieldError, COUNTRY_CODES } from "./AuthUI";
 import { PasswordInput, PasswordStrength, passwordProblem, post, useAuthConfig, explain } from "./AuthForm";
 import EmailSignupOtp from "./EmailSignupOtp";
 import { useAuthMethod } from "./authMethod";
+import { isLegalRefusal, useSignupLegal } from "../legal/legalApi";
+import { ConsentText, LegalLinks } from "../legal/LegalWidgets";
 
 // Backend role values are unchanged: "Owner" (Buyer/Tenant/Owner) and "Builder/Developer".
 const ROLE_OWNER = "Owner";
@@ -39,6 +40,7 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
   const setSignupMethod = setSharedMethod;
   const [emailOtp, setEmailOtp] = useState(null); // { challengeId, otpLength, expiresIn, resendAfter } once the code has been sent
   const lastChallenge = useRef("");
+  const legal = useSignupLegal(!!isOpen); // the published Terms / Privacy versions shown next to the checkbox
   const isEmailSignup = signupMethod === "email";
   const emailSignupAvailable = authCfg.email_otp_enabled !== false || isEmailSignup; // Admin can switch e-mail OTP off; never hide the tab the user is already on
   const usePassword = isEmailSignup || authCfg.email_password_login_enabled !== false; // Admin can switch e-mail + password login off
@@ -47,8 +49,8 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
   const [cities, setCities] = useState(BASE_CITIES);
 
   const [showOtpModal, setShowOtpModal] = useState(false);
+  const [otpRules, setOtpRules] = useState({}); // code length and resend wait, as reported by the server
   const [showLoginModal, setShowLoginModal] = useState(false);
-  const history = useHistory();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({ name: "", mobile: "", email: "", city: "", companyName: "", agreed: "", password: "", confirmPassword: "" });
 
@@ -119,13 +121,15 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
           email: email.trim(), full_name: name.replace(/\s+/g, " ").trim(), user_type: userType, company_name: isBuilder ? companyName.trim() : "",
           city: city.trim(), password, mobile_number: mobile.trim(), country_code: countryCode, channel: "email",
           registration_method: "email", verification_channel: "email", previous_challenge_id: lastChallenge.current,
+          legal_acceptance: legal.payload(agreed),
         });
         lastChallenge.current = data.challenge_id;
         setEmailOtp({ challengeId: data.challenge_id, otpLength: data.otp_length, expiresIn: data.expires_in, resendAfter: data.resend_after });
         toast.success("OTP sent to your email address.");
       } catch (err) {
         const x = explain(err);
-        if (x.code === "email_exists" || x.code === "invalid_email") setErrors({ ...e, email: x.message });
+        if (isLegalRefusal(x.code)) { setAgreed(false); legal.reload(); setErrors({ ...e, agreed: x.message }); }
+        else if (x.code === "email_exists" || x.code === "invalid_email") setErrors({ ...e, email: x.message });
         else if (x.code === "weak_password") setErrors({ ...e, password: x.message });
         else if (x.code === "invalid_mobile" || x.code === "mobile_required" || x.code === "mobile_exists") setErrors({ ...e, mobile: x.message });
         else if (x.code === "company_required") setErrors({ ...e, companyName: x.message });
@@ -155,10 +159,12 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
         country_code: countryCode,
         email: email.trim(),
         city: city.trim(),
+        legal_acceptance: legal.payload(agreed),
       });
       const data = response.data;
       if (data.status === 1) {
         toast.success("OTP sent successfully!");
+        setOtpRules({ otpLength: data.otp_length, resendAfter: data.resend_after });
         setShowOtpModal(true);
       } else {
         toast.error(data.message || "Something went wrong.");
@@ -166,7 +172,11 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
     } catch (error) {
       const msg = error.response && error.response.data && error.response.data.message;
       const fieldErrs = (error.response && error.response.data && error.response.data.errors) || {};
-      if (fieldErrs.email) {
+      if (isLegalRefusal(error.response?.data?.code)) {
+        setAgreed(false);
+        legal.reload();
+        setErrors({ ...e, agreed: msg });
+      } else if (fieldErrs.email) {
         setErrors({ ...e, email: "This email address is already registered. Please log in or use a different email." });
       } else if (msg === "Mobile number already registered." || msg === "Mobile number already verified.") {
         setErrors({ ...e, mobile: "This mobile number is already registered. Please log in." });
@@ -180,17 +190,6 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const goToPrivacyPolicy = (ev) => {
-    ev.preventDefault();
-    history.push("/privacy-policy");
-    onClose();
-  };
-  const goToTermsAndConditions = (ev) => {
-    ev.preventDefault();
-    history.push("/terms-conditions");
-    onClose();
   };
 
   if (emailOtp) {
@@ -209,6 +208,7 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
   if (showOtpModal) {
     return (
       <OtpVerification
+        {...otpRules}
         mobileNumber={mobile}
         countryCode={countryCode}
         fullName={name.replace(/\s+/g, " ").trim()}
@@ -217,6 +217,7 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
         email={email.trim()}
         city={city.trim()}
         password={usePassword ? password : ""}
+        legalAcceptance={legal.payload(agreed)}
         onClose={onClose}
         onSwitchToSignUp={() => setShowOtpModal(false)}
       />
@@ -364,14 +365,10 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
             type="checkbox" checked={agreed} aria-required="true" aria-invalid={!!errors.agreed}
             onChange={() => { setAgreed(!agreed); clearErr("agreed"); }}
           />
-          <span>
-            I agree to ApnaGhar's{" "}
-            <a href="/terms-conditions" className="au-link" onClick={goToTermsAndConditions}>Terms &amp; Conditions</a>{" "}
-            and{" "}
-            <a href="/privacy-policy" className="au-link" onClick={goToPrivacyPolicy}>Privacy Policy</a>
-          </span>
+          <ConsentText required={legal.required} />
         </label>
         <FieldError id="au-su-agree-err">{errors.agreed}</FieldError>
+        {isBuilder && <LegalLinks types={["builder_policy", "listing_guidelines"]} />}
 
         <button type="submit" className="au-btn au-sticky" disabled={isSubmitting}>
           {isSubmitting

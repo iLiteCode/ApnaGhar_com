@@ -17,7 +17,7 @@ RUN iconv -f UTF-16 -t UTF-8 /tmp/requirements.utf16.txt | tr -d '\r' | sed '/^[
 
 FROM python:3.10-slim-bookworm
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libcairo2 \
+ && apt-get install -y --no-install-recommends libcairo2 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --home /app app
 

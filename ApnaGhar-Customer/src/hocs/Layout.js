@@ -3,6 +3,7 @@ import Footer from "../Header/Footer";
 import HorizontalNav from "../Header/HorizontalNav";
 import { useLocation } from "react-router-dom";
 import { MaintenanceScreen, useSite } from "../site/siteConfig";
+import { ContextLegalLinks, Reacceptance } from "../legal/LegalWidgets";
 
 const Layout = (props) => {
   const location = useLocation();
@@ -20,6 +21,8 @@ const Layout = (props) => {
     <>
       <HorizontalNav />
       {props.children}
+      <ContextLegalLinks />
+      <Reacceptance />
 
       {/* Conditionally render Footer */}
       {!hideFooter && <Footer />}

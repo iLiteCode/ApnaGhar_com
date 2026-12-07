@@ -364,8 +364,9 @@ class ProjectEnquiriesAPIView(_Viewer):
         p = _get(request.data.get('project_id'))
         if p is None:
             return _err('Project not found.', 404, code='project_not_found')
-        items = ProjectEnquiry.objects.filter(project_id=str(p._id)).order_by('-created_at')[:100]
-        return _ok('OK', total=ProjectEnquiry.objects.filter(project_id=str(p._id)).count(),
+        from .enquiry_center import visible
+        items = visible(ProjectEnquiry.objects.filter(project_id=str(p._id)), 'project').order_by('-created_at')[:100]
+        return _ok('OK', total=visible(ProjectEnquiry.objects.filter(project_id=str(p._id)), 'project').count(),
                    items=[{'_id': str(e._id), 'name': e.name, 'contact_number': e.contact_number, 'message': e.message, 'created_at': _iso(e.created_at)} for e in items])
 
 

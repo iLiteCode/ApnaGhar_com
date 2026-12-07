@@ -1,3 +1,6 @@
+from rest_framework.authentication import TokenAuthentication
+from rest_framework.views import APIView
+from RealEstateApp_Api.config_manager import IsAdminViewer
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, viewsets
@@ -797,295 +800,30 @@ class UpdateUserStatus(APIView):
 # --------------------------------- Legals api's --------------------------------- #
 # ------------------------------------------------------------------------------------------------
 
-# Add About Us 
-class AddAboutUs(generics.CreateAPIView):
-    
-    serializer_class = AboutUsSerializer
- 
+# The original add_* routes accepted unauthenticated writes straight to the live pages. They are closed: content is now
+# managed through /cust_api/admin_legal/* (staff token, explicit permission, review and version history).
+class _RetiredLegalWrite(APIView):
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAdminViewer]
+
     def post(self, request, *args, **kwargs):
-
-        about_id = request.data.get('about_id')
-        serializer = self.get_serializer(data = request.data)
-
-        if about_id:
-
-            # MongoDB ObjectId
-            try:
-                if not ObjectId.is_valid(about_id):
-                    raise ValueError
-
-            except (ValueError, TypeError):
-
-                return Response({
-                    "status": 0, 
-                    "msg": "The provided ID is not valid"
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            try:
-                aboutObj = AboutUs.objects.get(_id = ObjectId(about_id))
-
-            except AboutUs.DoesNotExist:
-
-                return Response({
-                    "status": 0, 
-                    "msg": "Something went wrong!"
-                }, status=status.HTTP_404_NOT_FOUND)
-
-            # Update fields
-            aboutObj.content = request.data.get('content', aboutObj.content)
-        
-            # Save the updated about
-            aboutObj.save()
-
-            return Response({
-                "status": 1,
-                "msg": "About us updated successfully!"
-            }, status = status.HTTP_200_OK)
-            
-        # Add new if not exist
-        if serializer.is_valid():
-            
-            aboutObj = AboutUs() 
-            aboutObj.content = request.data.get('content', aboutObj.content)
-
-            # Save the AboutUs object
-            aboutObj.save()
-
-            # Serialize the saved object to ensure correct response
-            response_serializer = self.get_serializer(aboutObj)
-
-            # Return the successful response with serialized data
-            return Response({
-                'status': '1',
-                'msg': 'About Us added successfully!',
-                'data': response_serializer.data 
-            }, status=status.HTTP_201_CREATED)
-        
-        # If data is not valid, return the error response
-        return Response({
-            'status': '0',
-            'msg': 'Error while adding About Us',
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"status": 0, "msg": "This endpoint has been replaced. Use Legal Management in the admin panel."}, status=status.HTTP_410_GONE)
 
 
-
-# Add Terms and Conditions
-class AddTermCondition(generics.CreateAPIView):
-    
-    serializer_class = TermConditionSerializer
- 
-    def post(self, request, *args, **kwargs):
-
-        term_id = request.data.get('term_id')
-        serializer = self.get_serializer(data = request.data)
-
-        if term_id:
-
-            # MongoDB ObjectId
-            try:
-                if not ObjectId.is_valid(term_id):
-                    raise ValueError
-
-            except (ValueError, TypeError):
-
-                return Response({
-                    "status": 0, 
-                    "msg": "The provided ID is not valid"
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            try:
-                termObj = TermCondition.objects.get(_id = ObjectId(term_id))
-
-            except TermCondition.DoesNotExist:
-
-                return Response({
-                    "status": 0, 
-                    "msg": "Something went wrong!"
-                }, status=status.HTTP_404_NOT_FOUND)
-
-            # Update fields
-            termObj.content = request.data.get('content', termObj.content)
-        
-            # Save the updated term
-            termObj.save()
-
-            return Response({
-                "status": 1,
-                "msg": "Terms and Conditions updated successfully!"
-            }, status = status.HTTP_200_OK)
-            
-        # Add new if not exist
-        if serializer.is_valid():
-            
-            termObj = TermCondition() 
-            termObj.content = request.data.get('content', termObj.content)
-
-            # Save the termObj object
-            termObj.save()
-
-            # Serialize the saved object to ensure correct response
-            response_serializer = self.get_serializer(termObj)
-
-            # Return the successful response with serialized data
-            return Response({
-                'status': '1',
-                'msg': 'Terms and Conditions added successfully!',
-                'data': response_serializer.data 
-            }, status=status.HTTP_201_CREATED)
-        
-        # If data is not valid, return the error response
-        return Response({
-            'status': '0',
-            'msg': 'Error while adding Terms and Conditions',
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
+class AddAboutUs(_RetiredLegalWrite):
+    pass
 
 
-
-# Add Privacy and Policies
-class AddPrivacyPolicy(generics.CreateAPIView):
-    
-    serializer_class = PrivacyPolicySerializer
- 
-    def post(self, request, *args, **kwargs):
-
-        privacy_id = request.data.get('privacy_id')
-        serializer = self.get_serializer(data = request.data)
-
-        if privacy_id:
-
-            # MongoDB ObjectId
-            try:
-                if not ObjectId.is_valid(privacy_id):
-                    raise ValueError
-
-            except (ValueError, TypeError):
-
-                return Response({
-                    "status": 0, 
-                    "msg": "The provided ID is not valid"
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            try:
-                privacyObj = PrivacyPolicy.objects.get(_id = ObjectId(privacy_id))
-
-            except PrivacyPolicy.DoesNotExist:
-
-                return Response({
-                    "status": 0, 
-                    "msg": "Something went wrong!"
-                }, status=status.HTTP_404_NOT_FOUND)
-
-            # Update fields
-            privacyObj.content = request.data.get('content', privacyObj.content)
-        
-            # Save the updated privacy
-            privacyObj.save()
-
-            return Response({
-                "status": 1,
-                "msg": "Privacy updated successfully!"
-            }, status = status.HTTP_200_OK)
-            
-        # Add new if not exist
-        if serializer.is_valid():
-            
-            privacyObj = PrivacyPolicy() 
-            privacyObj.content = request.data.get('content', privacyObj.content)
-
-            # Save the privacyObj object
-            privacyObj.save()
-
-            # Serialize the saved object to ensure correct response
-            response_serializer = self.get_serializer(privacyObj)
-
-            # Return the successful response with serialized data
-            return Response({
-                'status': '1',
-                'msg': 'Privacy added successfully!',
-                'data': response_serializer.data 
-            }, status=status.HTTP_201_CREATED)
-        
-        # If data is not valid, return the error response
-        return Response({
-            'status': '0',
-            'msg': 'Error while adding Privacy',
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
+class AddTermCondition(_RetiredLegalWrite):
+    pass
 
 
+class AddPrivacyPolicy(_RetiredLegalWrite):
+    pass
 
-# Add FAQ's
-class AddFaqs(generics.CreateAPIView):
-    
-    serializer_class = FAQSerializer
- 
-    def post(self, request, *args, **kwargs):
 
-        faq_id = request.data.get('faq_id')
-        serializer = self.get_serializer(data = request.data)
-
-        if faq_id:
-
-            # MongoDB ObjectId
-            try:
-                if not ObjectId.is_valid(faq_id):
-                    raise ValueError
-
-            except (ValueError, TypeError):
-
-                return Response({
-                    "status": 0, 
-                    "msg": "The provided ID is not valid"
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            try:
-                faqObj = FAQ.objects.get(_id = ObjectId(faq_id))
-
-            except FAQ.DoesNotExist:
-
-                return Response({
-                    "status": 0, 
-                    "msg": "Something went wrong!"
-                }, status=status.HTTP_404_NOT_FOUND)
-
-            # Update fields
-            faqObj.content = request.data.get('content', faqObj.content)
-        
-            # Save the updated faq
-            faqObj.save()
-
-            return Response({
-                "status": 1,
-                "msg": "FAQ's updated successfully!"
-            }, status = status.HTTP_200_OK)
-            
-        # Add new if not exist
-        if serializer.is_valid():
-            
-            faqObj = FAQ() 
-            faqObj.content = request.data.get('content', faqObj.content)
-
-            # Save the faqObj object
-            faqObj.save()
-
-            # Serialize the saved object to ensure correct response
-            response_serializer = self.get_serializer(faqObj)
-
-            # Return the successful response with serialized data
-            return Response({
-                'status': '1',
-                'msg': 'FAQ\'s added successfully!',
-                'data': response_serializer.data 
-            }, status=status.HTTP_201_CREATED)
-        
-        # If data is not valid, return the error response
-        return Response({
-            'status': '0',
-            'msg': 'Error while adding FAQ\'s',
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
+class AddFaqs(_RetiredLegalWrite):
+    pass
 
 
 # Get Developers
@@ -1255,7 +993,8 @@ class GetPropertyEnquiry(APIView):
     def post(self, request):
         user_id = request.data.get('user_id')
         try:
-            penquiry = PropertyEnquiry.objects.filter(user_id=user_id).order_by('-_id')
+            from RealEstateApp_Api.enquiry_center import visible
+            penquiry = visible(PropertyEnquiry.objects.filter(user_id=user_id), 'property').order_by('-_id')
             serializer = PropertyEnquirySerializer(penquiry, many=True)
             if penquiry:
                 return Response({"status": 1, "message": "fetched successfully", "data": serializer.data }, status=status.HTTP_200_OK)
@@ -1521,9 +1260,13 @@ class UpdateProjectStatus(APIView):
 
 class GetPropertyEnquiries(APIView):
     def get(self, request):
+        from RealEstateApp_Api import subscriptions
+        if not subscriptions.is_admin_request(request):        # every customer's contact details: admins only
+            return Response({"status": 0, "msg": "Admin login required."}, status=status.HTTP_401_UNAUTHORIZED)
         try:
             # Fetch all enquiries
-            penq = PropertyEnquiry.objects.all().order_by('-_id')
+            from RealEstateApp_Api.enquiry_center import visible
+            penq = visible(PropertyEnquiry.objects.all(), 'property').order_by('-_id')
 
             # Filter out invalid property_ids
             penq = [enq for enq in penq if enq.property_id and ObjectId.is_valid(str(enq.property_id))]

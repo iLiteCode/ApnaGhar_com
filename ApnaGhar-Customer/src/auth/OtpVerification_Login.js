@@ -13,10 +13,13 @@ const OtpVerification_Login = ({
   countryCode,
   onClose,
   onSwitchToLogIn,
+  otpLength = 4,
+  resendAfter = 30,
 }) => {
-  const [otp, setOtp] = useState(["", "", "", ""]);
-  const [timer, setTimer] = useState(30);
+  const [otp, setOtp] = useState(() => Array(otpLength).fill(""));
+  const [timer, setTimer] = useState(resendAfter);
   const [isError, setIsError] = useState(false);
+  const [errorText, setErrorText] = useState("");
   const inputRefs = useRef([]);
   const history = useHistory();
   const [showLoginModal, setShowLoginModal] = useState(false);
@@ -43,8 +46,8 @@ const OtpVerification_Login = ({
   };
 
   const handleResendOtp = async () => {
-    setTimer(30);
-    setOtp(["", "", "", ""]);
+    setTimer(resendAfter);
+    setOtp(Array(otp.length).fill(""));
     setIsError(false);
 
     try {
@@ -63,6 +66,8 @@ const OtpVerification_Login = ({
       const data = await response.json();
 
       if (response.ok && data.status === 1) {
+        if (data.otp_length) setOtp(Array(data.otp_length).fill(""));
+        if (data.resend_after) setTimer(data.resend_after);
         toast.success("New OTP sent successfully!");
       } else {
         toast.error(data.message || "Failed to resend OTP.");
@@ -109,6 +114,7 @@ const OtpVerification_Login = ({
     } catch (error) {
       const errorMsg = error.response?.data?.message;
       setIsError(true);
+      setErrorText(errorMsg || "");
 
       if (
         errorMsg === "Mobile number is not verified. Please verify OTP first."
@@ -141,7 +147,7 @@ const OtpVerification_Login = ({
     const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, otp.length);
     if (!digits) return;
     e.preventDefault();
-    const next = ["", "", "", ""];
+    const next = Array(otp.length).fill("");
     digits.split("").forEach((d, i) => { next[i] = d; });
     setOtp(next);
     inputRefs.current[Math.min(digits.length, otp.length - 1)]?.focus();
@@ -188,7 +194,7 @@ const OtpVerification_Login = ({
           ))}
         </div>
 
-        {isError && <p className="au-err" role="alert" style={{ justifyContent: "center" }}>Oops! Seems Like You've Entered a Wrong OTP.</p>}
+        {isError && <p className="au-err" role="alert" style={{ justifyContent: "center" }}>{errorText && errorText !== "Invalid OTP" ? errorText : "Oops! Seems Like You've Entered a Wrong OTP."}</p>}
 
         <div className="au-otp-meta">
           <button type="button" onClick={handleResendOtp} className="au-link" disabled={timer > 0}>Resend OTP</button>

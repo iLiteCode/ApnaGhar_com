@@ -16,12 +16,17 @@ const OtpVerification = ({
   email,
   city,
   password,
+  legalAcceptance,
   onClose,
   onSwitchToSignUp,
+  otpLength = 4,
+  resendAfter = 30,
 }) => {
-  const [otp, setOtp] = useState(["", "", "", ""]);
-  const [timer, setTimer] = useState(30);
+  const [otp, setOtp] = useState(() => Array(otpLength).fill(""));
+  const [timer, setTimer] = useState(resendAfter);
   const [isError, setIsError] = useState(false);
+  const [errorText, setErrorText] = useState("");
+  const verifiedCode = useRef(""); // a code works once: after it is accepted, a retry of the later steps must not verify it again
   const inputRefs = useRef([]);
   const history = useHistory();
   // Inside your component
@@ -47,8 +52,8 @@ const OtpVerification = ({
   };
 
   const handleResendOtp = async () => {
-    setTimer(30);
-    setOtp(["", "", "", ""]);
+    setTimer(resendAfter);
+    setOtp(Array(otp.length).fill(""));
     setIsError(false);
 
     try {
@@ -67,6 +72,8 @@ const OtpVerification = ({
       const data = await response.json();
 
       if (response.ok && data.status === 1) {
+        if (data.otp_length) setOtp(Array(data.otp_length).fill(""));
+        if (data.resend_after) setTimer(data.resend_after);
         toast.success("New OTP sent successfully!");
       } else {
         toast.error(data.message || "Failed to resend OTP.");
@@ -83,24 +90,28 @@ const OtpVerification = ({
       /* ---------- 1 Verify OTP ---------- */
 
       const enteredOtp = otp.join("").trim();
-      if (!enteredOtp) {
-        toast.error("Please enter the OTP.");
+      if (enteredOtp.length !== otp.length) {
+        toast.error(`Please enter the ${otp.length}-digit OTP.`);
         return;
       }
 
-      const { data: verifyData } = await axios.post(
-        `${process.env.REACT_APP_API_URL}/cust_api/verify-otp`,
-        {
-          country_code: countryCode,
-          mobile_number: mobileNumber,
-          otp: enteredOtp,
-        },
-      );
+      if (verifiedCode.current !== enteredOtp) {
+        const { data: verifyData } = await axios.post(
+          `${process.env.REACT_APP_API_URL}/cust_api/verify-otp`,
+          {
+            country_code: countryCode,
+            mobile_number: mobileNumber,
+            otp: enteredOtp,
+          },
+        );
 
-      if (verifyData?.status !== 1) {
-        setIsError(true);
-        toast.error(verifyData?.message || "OTP verification failed.");
-        return;
+        if (verifyData?.status !== 1) {
+          setIsError(true);
+          setErrorText(verifyData?.message || "");
+          toast.error(verifyData?.message || "OTP verification failed.");
+          return;
+        }
+        verifiedCode.current = enteredOtp;
       }
 
       stage = "register";
@@ -115,6 +126,7 @@ const OtpVerification = ({
           user_type: userType,
           email: email,
           city: city,
+          legal_acceptance: legalAcceptance,
           // company name is only sent for Builder / Developer accounts
           ...(userType === "Builder/Developer" && companyName ? { company_name: companyName } : {}),
         },
@@ -209,7 +221,7 @@ const OtpVerification = ({
       // fetchHomeData();
     } catch (err) {
       console.error(err);
-      if (stage === "verify" && err.response?.status === 400) { setIsError(true); setIsSubmitting(false); toast.error(err.response?.data?.message || "OTP verification failed."); return; }
+      if (stage === "verify" && err.response?.status === 400) { setIsError(true); setErrorText(err.response?.data?.message || "");setIsSubmitting(false); toast.error(err.response?.data?.message || "OTP verification failed."); return; }
       onClose();
       toast.error(
         err.response?.data?.message ||
@@ -229,7 +241,7 @@ const OtpVerification = ({
     const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, otp.length);
     if (!digits) return;
     e.preventDefault();
-    const next = ["", "", "", ""];
+    const next = Array(otp.length).fill("");
     digits.split("").forEach((d, i) => { next[i] = d; });
     setOtp(next);
     inputRefs.current[Math.min(digits.length, otp.length - 1)]?.focus();
@@ -270,7 +282,7 @@ const OtpVerification = ({
           ))}
         </div>
 
-        {isError && <p className="au-err" role="alert" style={{ justifyContent: "center" }}>Oops! Seems Like You've Entered a Wrong OTP.</p>}
+        {isError && <p className="au-err" role="alert" style={{ justifyContent: "center" }}>{errorText && errorText !== "Invalid OTP" ? errorText : "Oops! Seems Like You've Entered a Wrong OTP."}</p>}
 
         <div className="au-otp-meta">
           <button type="button" onClick={handleResendOtp} className="au-link" disabled={timer > 0}>Resend OTP</button>

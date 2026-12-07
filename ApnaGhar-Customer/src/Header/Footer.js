@@ -452,6 +452,13 @@ const Footer = () => {
 
   // UI ONLY: the `label` strings now read as in the reference ("About Us" instead
   // of "About"). Every `path` is unchanged, so routing is exactly as before.
+  const FOOTER_LEGAL = [
+    ["/privacy-policy", "Privacy Policy"], ["/terms-conditions", "Terms of Service"], ["/refund-policy", "Refund Policy"],
+    ["/cancellation-policy", "Cancellation Policy"], ["/cookies-policy", "Cookie Policy"], ["/disclaimer", "Disclaimer"],
+    ["/listing-guidelines", "Listing Guidelines"], ["/builder-policy", "Builder Policy"], ["/safety-guidelines", "Safety Guidelines"],
+    ["/grievance-redressal", "Grievance Redressal"], ["/legal", "All Policies"],
+  ];
+
   const companyLinks = [
     { label: "About Us", path: "/about-us" },
     { label: "Blog", path: "/blog" },
@@ -790,34 +797,23 @@ const Footer = () => {
           © 2026 Apnaghar.com — All rights reserved.
         </span>
 
-        <div style={styles.legalLinks}>
-          <Link
-            to="/privacy-policy"
-            style={{
-              ...styles.legalLink,
-              ...(hoveredKey === "legal-privacy" ? styles.legalLinkHover : null),
-            }}
-            onMouseEnter={() => setHoveredKey("legal-privacy")}
-            onMouseLeave={() => setHoveredKey(null)}
-          >
-            Privacy Policy
-          </Link>
-
-          <span style={styles.legalDivider}>|</span>
-
-          <Link
-            to="/terms-conditions"
-            style={{
-              ...styles.legalLink,
-              ...(hoveredKey === "legal-terms" ? styles.legalLinkHover : null),
-            }}
-            onMouseEnter={() => setHoveredKey("legal-terms")}
-            onMouseLeave={() => setHoveredKey(null)}
-          >
-            Terms of Service
-          </Link>
-
-          <span style={styles.legalDivider}>|</span>
+        <div style={{ ...styles.legalLinks, flexWrap: "wrap", rowGap: 6, justifyContent: "center" }}>
+          {FOOTER_LEGAL.map(([path, label]) => (
+            <React.Fragment key={path}>
+              <Link
+                to={path}
+                style={{
+                  ...styles.legalLink,
+                  ...(hoveredKey === `legal-${path}` ? styles.legalLinkHover : null),
+                }}
+                onMouseEnter={() => setHoveredKey(`legal-${path}`)}
+                onMouseLeave={() => setHoveredKey(null)}
+              >
+                {label}
+              </Link>
+              <span style={styles.legalDivider}>|</span>
+            </React.Fragment>
+          ))}
 
           {/* NEW: third link from the design. There was no Sitemap route in your
               code, so this points at /sitemap — create that route, or change the

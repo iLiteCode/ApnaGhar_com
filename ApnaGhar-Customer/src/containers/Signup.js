@@ -6,6 +6,8 @@ import { connect } from "react-redux";
 import { signup } from "../store/actions/auth";
 import setAlert from "../store/actions/alert";
 import axios from "axios";
+import { isLegalRefusal, useSignupLegal } from "../legal/legalApi";
+import { ConsentText } from "../legal/LegalWidgets";
 import { FaFacebook, FaGoogle, FaTwitter } from "react-icons/fa";
 
 let globalPassword = "";
@@ -30,9 +32,12 @@ const Signup = ({ setAlert, isAuthenticated, signup, location }) => {
 
   const [formData, setFormData] = useState(initialFormData);
   const [otpSent, setOtpSent] = useState(false);
+  const otpBusy = React.useRef(false);
   const [isVerified, setIsVerified] = useState(false);
   const [alertMessage, setAlertMessage] = useState(null);
   const [alertType, setAlertType] = useState(null);
+  const [agreed, setAgreed] = useState(false);
+  const legal = useSignupLegal();
 
   const {
     email,
@@ -109,10 +114,11 @@ const Signup = ({ setAlert, isAuthenticated, signup, location }) => {
           country_code,
           mobile_number,
           email,
+          legal_acceptance: legal.payload(agreed),
         }
       );
 
-      if (res.data.status === 1 && res.data.otp) {
+      if (res.data.status === 1) {
         setOtpSent(true); // OTP was sent successfully
         showAlert("OTP sent successfully!", "success");
       } else {
@@ -126,6 +132,7 @@ const Signup = ({ setAlert, isAuthenticated, signup, location }) => {
         error.response && error.response.data && error.response.data.message
           ? error.response.data.message
           : "Failed to send OTP. Please try again later.";
+      if (isLegalRefusal(error.response?.data?.code)) { setAgreed(false); legal.reload(); }
       showAlert(errorMessage, "danger");
     }
   };
@@ -201,6 +208,7 @@ const Signup = ({ setAlert, isAuthenticated, signup, location }) => {
       formDataToSubmit.append("dynamic_pricing", "OFF");
       formDataToSubmit.append("token", otp);
       formDataToSubmit.append("status", "Active");
+      formDataToSubmit.append("legal_acceptance", JSON.stringify(legal.payload(agreed)));
 
       const res = await axios.post(
         `${process.env.REACT_APP_API_URL}/cust_api/register_user`,
@@ -346,11 +354,22 @@ const Signup = ({ setAlert, isAuthenticated, signup, location }) => {
       return;
     }
 
+    if (!agreed) {
+      showAlert("Please accept the Terms & Conditions and Privacy Policy to continue.", "danger");
+      return;
+    }
+
     // Handle OTP verification and registration
-    if (!otpSent) {
-      sendOTP();
-    } else {
-      await verifyOTP();
+    if (otpBusy.current) return; // repeated clicks must not request a second SMS
+    otpBusy.current = true;
+    try {
+      if (!otpSent) {
+        await sendOTP();
+      } else {
+        await verifyOTP();
+      }
+    } finally {
+      otpBusy.current = false;
     }
   };
 
@@ -567,6 +586,10 @@ const Signup = ({ setAlert, isAuthenticated, signup, location }) => {
           )}
 
           <div className="text-center">
+          <label className="flex items-start gap-2 text-sm text-gray-700">
+            <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <ConsentText required={legal.required} />
+          </label>
             <button
               type="submit"
               className="w-full text-center justify-center align-center bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 rounded-lg"

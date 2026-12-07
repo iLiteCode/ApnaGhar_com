@@ -4,6 +4,7 @@ import "./navfeatures/theme.css";
 import ReactDOM from "react-dom";
 import App from "./App";
 import "./auth/accountGuard";
+import "./auth/customerSession";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 

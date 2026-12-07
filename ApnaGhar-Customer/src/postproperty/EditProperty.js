@@ -5709,7 +5709,7 @@ Make it engaging, attractive, and human-like.
                           >
                             <option value="">Select Purchase Type</option>
                             <option value="Resale">Resale</option>
-                            <option value="New Bookings">New Bookings</option>
+                            <option value="New bookings">New Bookings</option>
                           </select>
                         </div>
                       )}
