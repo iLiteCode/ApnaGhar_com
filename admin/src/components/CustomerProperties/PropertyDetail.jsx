@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom"; // import for routing
 import { useParams, useLocation } from "react-router-dom";
 import ContactDetails from "../AdminProperties/ContactDetails";
 import { PiCricketThin } from "react-icons/pi";
+import { Allowed } from "../../NavAccess";
 
 
 
@@ -469,37 +470,45 @@ const PropertyDetail = () => {
           {/* Approve/Disapprove Buttons */}
           {propertyDetails.admin_approval === "Pending" ? (
             <div>
-              <button
+              <Allowed need={["property_approvals.approve"]}>
+<button
                 className="btn btn-success me-2"
                 onClick={() => handleApproval("Approved", propertyDetails._id)}
                 disabled={loading}
               >
                 {loading ? "Processing..." : "Approve"}
               </button>
-              <button
+</Allowed>
+              <Allowed need={["property_approvals.reject"]}>
+<button
                 className="btn btn-danger"
                 onClick={() => handleApproval("Disapproved", propertyDetails._id)}
                 disabled={loading}
               >
                 {loading ? "Processing..." : "Disapprove"}
               </button>
+</Allowed>
             </div>
           ) : propertyDetails.admin_approval === "Approved" ? (
-            <button
+            <Allowed need={["property_approvals.reject"]}>
+<button
               className="btn btn-danger"
               onClick={() => handleApproval("Disapproved", propertyDetails._id)}
               disabled={loading}
             >
               {loading ? "Processing..." : "Disapprove"}
             </button>
+</Allowed>
           ) : (
-            <button
+            <Allowed need={["property_approvals.approve"]}>
+<button
               className="btn btn-success"
               onClick={() => handleApproval("Approved", propertyDetails._id)}
               disabled={loading}
             >
               {loading ? "Processing..." : "Approve"}
             </button>
+</Allowed>
           )}
         </div>
 

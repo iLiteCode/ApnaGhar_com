@@ -18,6 +18,7 @@ from bson import ObjectId
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
+from . import rbac
 from . import auth_password as ap
 from .config_manager import ConfigError, _Editor, _Viewer, _err, _get_row, _ok, _pub, _write_row
 from .models import Amenity, ProjectAdminAudit, Property, PropertyEnquiry, PropertyImage, User, ViewProperty
@@ -664,7 +665,10 @@ class PropertyUpdateAPIView(_Editor):
 # ---------------------------------------------------------------------------------------------------------------- settings
 class PropertySettingsAPIView(_Viewer):
     def post(self, request):
-        return _ok('OK', settings=get_settings(), can_edit=bool(request.user.is_superuser), viewer={'username': request.user.username, 'is_superuser': bool(request.user.is_superuser)},
+        cfg = get_settings()
+        if not request.user.is_superuser:
+            cfg = {k: v for k, v in cfg.items() if k in rbac.PAGE_RULE_KEYS}
+        return _ok('OK', settings=cfg, can_edit=bool(request.user.is_superuser), viewer={'username': request.user.username, 'is_superuser': bool(request.user.is_superuser)},
                    options={'page_sizes': list(PAGE_SIZES), 'sorts': list(SORTS)})
 
 

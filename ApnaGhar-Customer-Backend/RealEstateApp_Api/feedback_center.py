@@ -15,6 +15,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from rest_framework.response import Response
 
+from . import rbac
 from . import email_service as es
 from . import notify_center, redis_cache
 from .admin_common import (EMAIL_RE, IST, AdminView, PublicView, Refused, admin_name, admins, audit, aware, customer, db, intval, iso, ist_day, now, ok, oid, paginate,
@@ -176,7 +177,7 @@ class _F(AdminView):
     manage = False
 
     def check(self, request):
-        if self.manage and not (request.user.is_superuser or get_settings()['staff_can_manage']):
+        if self.manage and not rbac.has(request.user, 'feedback.edit'):
             raise Refused('Your admin account may view feedback but not change it.', 403, 'forbidden')
 
 
@@ -265,7 +266,7 @@ class ListView(_F):
         rows, meta = paginate(_filtered(d, everything), d)
         cfg = get_settings()
         return ok('OK', feedback=rows, **meta, stats=stats_of(everything), settings=cfg,
-                  viewer={'id': str(request.user.pk), 'is_superuser': bool(request.user.is_superuser), 'can_manage': bool(request.user.is_superuser or cfg['staff_can_manage'])},
+                  viewer={'id': str(request.user.pk), 'is_superuser': bool(request.user.is_superuser), 'can_manage': rbac.has(request.user, 'feedback.edit')},
                   options={'categories': list(CATEGORIES), 'statuses': list(STATUSES), 'priorities': list(PRIORITIES), 'user_types': ['Owner', 'Agent', 'Builder', 'Cp'],
                            'admins': [{'id': a['id'], 'name': a['name']} for a in admins().values() if a['is_active']]})
 
@@ -290,7 +291,7 @@ def _detail(fid):
 class DetailView(_F):
     def run(self, request, d):
         f = _get(d)
-        if (f.get('status') or 'new') == 'new' and (request.user.is_superuser or get_settings()['staff_can_manage']):
+        if (f.get('status') or 'new') == 'new' and rbac.has(request.user, 'feedback.edit'):
             _c().update_one({'_id': f['_id']}, {'$set': {'status': 'pending'}, '$push': {'activity': _event('opened', admin_name(request), 'Marked as pending after viewing.')}})
         return ok('OK', feedback=_detail(f['_id']), email_configured=es.email_available())
 

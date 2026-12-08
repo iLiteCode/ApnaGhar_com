@@ -86,10 +86,7 @@ def log_action(request, action, doc=None, detail='', success=True):
 def permissions_of(user):
     if not (user and user.is_authenticated and user.is_active and user.is_staff):
         return []
-    if user.is_superuser:
-        return list(PERMISSIONS)
-    row = db().legal_settings.find_one({'_id': f'perm:{user.pk}'}) or {}
-    return [p for p in PERMISSIONS if p in (row.get('permissions') or [])]
+    return list(PERMISSIONS) if user.is_superuser else []          # Legal Management is exclusive to the Super Admin
 
 
 def content_hash(title, description, content, effective_date):
@@ -838,11 +835,7 @@ class SettingsView(_Legal):
     perm = 'legal.manage_settings'
 
     def run(self, request, d):
-        staff = []
-        if request.user.is_superuser:
-            for a in sorted(admins().values(), key=lambda a: a['name'].lower()):
-                row = db().legal_settings.find_one({'_id': f"perm:{a['id']}"}) or {}
-                staff.append({**a, 'permissions': list(PERMISSIONS) if a['is_superuser'] else row.get('permissions', [])})
+        staff = []          # per-staff legal permissions were retired with Staff Admin role-based access
         from .site_config import values as general
         g = general()
         business = {k: g.get(k, '') for k in ('business_name', 'registration_info', 'gst_number', 'address', 'office_address', 'city', 'state', 'pin_code', 'contact', 'emaild_id')}
@@ -868,19 +861,7 @@ class PermissionsSaveView(_Legal):
     perm = None
 
     def run(self, request, d):
-        if not request.user.is_superuser:
-            log_action(request, 'permission_denied', detail='permissions change', success=False)
-            raise Refused('Only a Super Admin can assign permissions.', 403, 'forbidden')
-        target = admins().get(str(d.get('admin_id')))
-        if not target or target['is_superuser']:
-            raise Refused('Choose a staff account.', 404, 'not_found')
-        wanted = d.get('permissions') if isinstance(d.get('permissions'), list) else []
-        perms = [p for p in PERMISSIONS if p in wanted]
-        if perms and 'legal.view' not in perms:
-            perms.insert(0, 'legal.view')
-        db().legal_settings.update_one({'_id': f"perm:{target['id']}"}, {'$set': {'permissions': perms, 'updated_by': admin_name(request), 'updated_at': now()}}, upsert=True)
-        log_action(request, 'permissions', detail=f"{target['name']}: {', '.join(perms) or 'none'}")
-        return ok('Permissions saved.', permissions=perms)
+        raise Refused('Legal Management is available to the Super Admin only.', 403, 'forbidden')
 
 
 # ------------------------------------------------------------------ FAQ ----------------------------------------------------------------

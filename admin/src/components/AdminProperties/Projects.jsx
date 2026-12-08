@@ -9,6 +9,8 @@ import {
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
+import { useListingActions } from "./listingAccess";
+
 const BASE = process.env.REACT_APP_API_BASE_URL;
 const CUSTOMER_SITE = `${window.location.protocol}//${window.location.hostname}:4000`;
 const SORTS = [["created_desc", "Newest first"], ["created_asc", "Oldest first"], ["name_asc", "Name A-Z"], ["name_desc", "Name Z-A"], ["price_asc", "Price low to high"], ["price_desc", "Price high to low"], ["views_desc", "Most viewed"], ["enquiries_desc", "Most enquiries"]];
@@ -89,6 +91,7 @@ const Bars = ({ items, unit = "" }) => {
 
 // ------------------------------------------------------------------------------------------------ action menu
 const ActionMenu = ({ p, onAct, onClose, anchor }) => {
+  const { may } = useListingActions("projects");
   const ref = useRef(null);
   useEffect(() => {
     const h = (e) => ref.current && !ref.current.contains(e.target) && onClose();
@@ -112,7 +115,7 @@ const ActionMenu = ({ p, onAct, onClose, anchor }) => {
   const top = anchor.bottom + 4 + h > window.innerHeight ? Math.max(8, anchor.top - h - 4) : anchor.bottom + 4;
   return (
     <div ref={ref} role="menu" aria-label="Project actions" style={{ position: "fixed", top, left: Math.max(8, anchor.right - 240), width: 240, maxHeight: "80vh", overflowY: "auto" }} className="z-[1040] py-1 bg-white border border-gray-200 rounded-lg shadow-xl">
-      {items.map(([k, icon, label, danger]) => (
+      {items.filter(([k]) => may(k)).map(([k, icon, label, danger]) => (
         <button key={k} role="menuitem" type="button" onClick={() => { onClose(); onAct(k, p); }} className={cls("flex items-center w-full gap-3 px-4 py-2 text-sm text-left hover:bg-purple-50", danger ? "text-red-600" : "text-gray-700")}>
           <FontAwesomeIcon icon={icon} className="w-4" />{label}</button>
       ))}
@@ -122,6 +125,7 @@ const ActionMenu = ({ p, onAct, onClose, anchor }) => {
 
 // ------------------------------------------------------------------------------------------------ page
 const Projects = () => {
+  const access = useListingActions("projects");
   const navigate = useNavigate();
   const location = useLocation();
   const [stats, setStats] = useState(null);
@@ -188,7 +192,7 @@ const Projects = () => {
   const done = (msg) => { toast.success(msg); closeModal(); refresh(); };
   const pickScope = (s) => { navigate(s === "all" ? "/projects" : `/projects?scope=${s}`, { replace: true }); };
   const applyFilters = () => { setApplied(filters); setPage(1); };
-  const clearAll = () => { setFilters(EMPTY_FILTERS); setApplied(EMPTY_FILTERS); setSearch(""); setScope("all"); setSort(""); setPage(1); };
+  const clearAll = () => { setFilters(EMPTY_FILTERS); setApplied(EMPTY_FILTERS); setSearch(""); if (access.seesAll) setScope("all"); setSort(""); setPage(1); };
   const activeFilters = Object.values(applied).filter(Boolean).length + (scope !== "all" ? 1 : 0) + (debounced ? 1 : 0);
 
   const exportCsv = async () => {
@@ -231,17 +235,17 @@ const Projects = () => {
         <div><h2 className="m-0 text-2xl font-bold text-gray-800">Project Management</h2><p className="m-0 mt-1 text-sm text-gray-500">Manage, review, approve and monitor all real estate projects.</p></div>
         <div className="flex flex-wrap gap-2">
           <Btn tone="light" onClick={refresh}><FontAwesomeIcon icon={faSyncAlt} className="mr-2" />Refresh</Btn>
-          <Btn tone="light" onClick={exportCsv}><FontAwesomeIcon icon={faFileCsv} className="mr-2" />Export CSV</Btn>
+          {access.canExport && <Btn tone="light" onClick={exportCsv}><FontAwesomeIcon icon={faFileCsv} className="mr-2" />Export CSV</Btn>}
           <Btn tone="light" onClick={() => setModal({ kind: "analytics" })}><FontAwesomeIcon icon={faChartBar} className="mr-2" />Analytics</Btn>
-          <Link to="/amenities" className="px-4 py-2 text-sm font-semibold text-gray-700 no-underline bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200"><FontAwesomeIcon icon={faSmile} className="mr-2" />Amenities</Link>
-          <Btn tone="light" onClick={() => setModal({ kind: "settings" })}><FontAwesomeIcon icon={faCog} className="mr-2" />Project Settings</Btn>
-          <Link to="/add-project" className="px-4 py-2 text-sm font-semibold text-white no-underline bg-purple-600 rounded-lg shadow-sm hover:bg-purple-700"><FontAwesomeIcon icon={faPlus} className="mr-2" />Add New Project</Link>
+          {access.amenities && <Link to="/amenities" className="px-4 py-2 text-sm font-semibold text-gray-700 no-underline bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200"><FontAwesomeIcon icon={faSmile} className="mr-2" />Amenities</Link>}
+          {access.isSuper && <Btn tone="light" onClick={() => setModal({ kind: "settings" })}><FontAwesomeIcon icon={faCog} className="mr-2" />Project Settings</Btn>}
+          {access.canCreate && <Link to="/add-project" className="px-4 py-2 text-sm font-semibold text-white no-underline bg-purple-600 rounded-lg shadow-sm hover:bg-purple-700"><FontAwesomeIcon icon={faPlus} className="mr-2" />Add New Project</Link>}
         </div>
       </div>
 
       {statsError && !error && <ErrBox>Statistics could not be loaded: {statsError} <button type="button" className="ml-2 underline" onClick={loadStats}>Retry</button></ErrBox>}
       <div className="grid grid-cols-2 gap-3 mb-5 md:grid-cols-4">
-        {cards.map(([label, n, icon, tone, sc]) => (
+        {cards.filter(([, , , , sc]) => access.seesAll || ["pending", "rejected"].includes(sc)).map(([label, n, icon, tone, sc]) => (
           <button key={label} type="button" onClick={() => pickScope(sc)} aria-pressed={scope === sc} className={cls("flex items-center gap-3 p-3 text-left transition bg-white border shadow-sm rounded-xl hover:shadow-md hover:-translate-y-0.5", scope === sc ? "border-purple-500 ring-2 ring-purple-200" : "border-gray-100")}>
             <span className={cls("flex items-center justify-center w-10 h-10 rounded-lg shrink-0", tone)}><FontAwesomeIcon icon={icon} /></span>
             <span><span className="block text-2xl font-bold leading-tight text-gray-800">{n === undefined ? (statsError ? "—" : "…") : n}</span><span className="block text-xs text-gray-500">{label}</span></span>
@@ -250,7 +254,7 @@ const Projects = () => {
       </div>
 
       <div className="p-4 mb-4 bg-white border border-gray-100 shadow-sm rounded-xl">
-        <div className="flex flex-wrap gap-2 mb-3">{tabs.map(([k, l]) => <button key={k} type="button" onClick={() => pickScope(k)} className={cls("px-4 py-1.5 text-sm font-semibold rounded-full", scope === k ? "bg-purple-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200")}>{l}</button>)}</div>
+        <div className="flex flex-wrap gap-2 mb-3">{tabs.filter(([k]) => access.seesAll || ["pending", "rejected"].includes(k)).map(([k, l]) => <button key={k} type="button" onClick={() => pickScope(k)} className={cls("px-4 py-1.5 text-sm font-semibold rounded-full", scope === k ? "bg-purple-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200")}>{l}</button>)}</div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px]"><FontAwesomeIcon icon={faSearch} className="absolute text-gray-400 left-3 top-3" /><input style={{ paddingLeft: 38 }} className={inputCls} placeholder="Search project, builder, city, locality, RERA or project ID" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Search projects" /></div>
           <select style={{ width: "auto" }} className={inputCls} value={sort || cfg?.default_sort || "created_desc"} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sort">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -409,11 +413,12 @@ const QuickModal = ({ p, onClose, onDone }) => {
 const Row = ({ k, children }) => <div className="py-2 border-b border-gray-100"><dt className="text-xs text-gray-500">{k}</dt><dd className="m-0 text-sm font-medium text-gray-800 break-words">{children || "—"}</dd></div>;
 const Section = ({ title, children }) => <><h4 className="mt-5 mb-1 text-sm font-bold tracking-wide text-purple-700 uppercase">{title}</h4><dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">{children}</dl></>;
 const DetailsModal = ({ id, onClose, onAct }) => {
+  const { may } = useListingActions("projects");
   const [d, setD] = useState(null); const [err, setErr] = useState("");
   useEffect(() => { api("detail", { project_id: id }).then((r) => setD(r.project)).catch((e) => setErr(e.message)); }, [id]);
   const map = d && d.latitude && d.longitude ? `https://www.google.com/maps?q=${encodeURIComponent(d.latitude + "," + d.longitude)}` : "";
   return (
-    <Modal side title="Project Details" onClose={onClose} footer={d ? <><Btn tone="light" onClick={() => { onClose(); onAct("preview", d); }}>Preview Customer Page</Btn>{d.state !== "deleted" && <Btn onClick={() => { onClose(); onAct("edit", d); }}>Edit Project</Btn>}</> : null}>
+    <Modal side title="Project Details" onClose={onClose} footer={d ? <><Btn tone="light" onClick={() => { onClose(); onAct("preview", d); }}>Preview Customer Page</Btn>{d.state !== "deleted" && may("edit") && <Btn onClick={() => { onClose(); onAct("edit", d); }}>Edit Project</Btn>}</> : null}>
       {err && <ErrBox>{err}</ErrBox>}{!d && !err && <p className="text-center text-gray-500">Loading…</p>}
       {d && (<>
         <img src={img(d.cover_image)} alt="" className="object-cover w-full mb-3 rounded-xl h-52" onError={(e) => { e.currentTarget.src = PLACEHOLDER; }} />

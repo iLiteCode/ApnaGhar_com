@@ -32,6 +32,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import rbac
 from . import config_manager as cm
 from . import email_service as es
 from . import redis_cache
@@ -769,7 +770,7 @@ def clean(d, current, cfg, *, coupon):
 
 # ------------------------------------------------------------------------------------------------------------------ admin
 def can_manage(user, cfg):
-    return bool(user.is_superuser or cfg['staff_can_manage'])
+    return rbac.has(user, 'offers.create', 'offers.edit', 'offers.delete', 'offers.approve', 'offers.reject')
 
 
 class _Ofr(_Viewer):

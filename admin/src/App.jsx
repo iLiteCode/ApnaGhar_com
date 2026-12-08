@@ -20,6 +20,7 @@ import ReceiptSettings from "./components/Admin/ReceiptSettings";
 import OtpSettings from "./components/Admin/OtpSettings";
 import EmailSettings from "./components/Admin/EmailSettings";
 import AiSettings from "./components/Admin/AiSettings";
+import PlacesSettings from "./components/Admin/PlacesSettings";
 import Description from "./components/Admin/Description";
 import DynamicPricing from "./components/Admin/DynamicPricing";
 import TimeSlot from "./components/Admin/TimeSlot";
@@ -38,7 +39,7 @@ import Properties from "./components/AdminProperties/Properties";
 import Projects from "./components/AdminProperties/Projects";
 import AdminAccounts from "./components/Admin/AdminAccounts";
 import AuditLogs from "./components/Admin/AuditLogs";
-import { NavAccessProvider, RequireModule } from "./NavAccess";
+import { NavAccessProvider, RouteGuard } from "./NavAccess";
 import AddProperty from "./components/AdminProperties/AddProperty";
 import AddProject from "./components/AdminProperties/AddProject";
 import UpdateProperty from "./components/AdminProperties/UpdateProperty";
@@ -112,8 +113,6 @@ const App = () => {
   );
 };
 
-const legal = (page) => <RequireModule module="legal">{page}</RequireModule>;
-
 const ConditionalContent = () => {
   const location = useLocation();
   const { isAuthenticated,isSidebarOpen } = useContext(MyContext);
@@ -136,6 +135,8 @@ const ConditionalContent = () => {
   return (
     <NavAccessProvider>
       <Sidebar />
+      {/* one guard for every page: see access.js */}
+      <RouteGuard>
       <Routes>
         {/* Admin routes */}
         <Route path="/profile" element={<Profile />} />
@@ -148,18 +149,19 @@ const ConditionalContent = () => {
         <Route path="/admin-settings/otp-setting" element={<OtpSettings />} />
         <Route path="/admin-settings/email-setting" element={<EmailSettings />} />
         <Route path="/admin-settings/ai-api-key-setting" element={<AiSettings />} />
+        <Route path="/admin-settings/google-places-settings" element={<PlacesSettings />} />
         {/* <Route path="/admin-settings/descriptions" element={<Description />} /> */}
         <Route path="/admin-settings/dynamic-price" element={<DynamicPricing />} />
 
 
         {/* Legals */}
-        {LEGAL_PAGES.map((p) => <Route key={p.type} path={p.path} element={legal(<LegalDocumentEditor key={p.type} type={p.type} />)} />)}
-        <Route path="/legal" element={legal(<LegalOverview />)} />
-        <Route path="/legal/document/:id" element={legal(<LegalDocumentEditor key="custom" />)} />
-        <Route path="/faq" element={legal(<FaqManager />)} />
-        <Route path="/legal/versions" element={legal(<VersionHistory />)} />
-        <Route path="/legal/acceptance" element={legal(<PolicyAcceptance />)} />
-        <Route path="/legal/settings" element={legal(<LegalSettings />)} />
+        {LEGAL_PAGES.map((p) => <Route key={p.type} path={p.path} element={<LegalDocumentEditor key={p.type} type={p.type} />} />)}
+        <Route path="/legal" element={<LegalOverview />} />
+        <Route path="/legal/document/:id" element={<LegalDocumentEditor key="custom" />} />
+        <Route path="/faq" element={<FaqManager />} />
+        <Route path="/legal/versions" element={<VersionHistory />} />
+        <Route path="/legal/acceptance" element={<PolicyAcceptance />} />
+        <Route path="/legal/settings" element={<LegalSettings />} />
 
         {/* Customer routes  */}
         <Route path="/customers" element={<CustomerList />} />
@@ -204,10 +206,11 @@ const ConditionalContent = () => {
         <Route path="/update-plan/:plan_id" element={<SubscriptionManagement />} />
         <Route path="/plans-purchase-history" element={<SubscriptionManagement />} />
 
-        {/* System management (superuser only: the pages are guarded here and their APIs refuse everyone else) */}
-        <Route path="/admin-accounts" element={<RequireModule module="admin_accounts"><AdminAccounts /></RequireModule>} />
-        <Route path="/audit-logs" element={<RequireModule module="audit_logs"><AuditLogs /></RequireModule>} />
+        {/* System management (Super Admin only) */}
+        <Route path="/admin-accounts" element={<AdminAccounts />} />
+        <Route path="/audit-logs" element={<AuditLogs />} />
       </Routes>
+      </RouteGuard>
       {/* </div> */}
     </NavAccessProvider>
   );

@@ -19,6 +19,7 @@ const OtpVerification = ({
   legalAcceptance,
   onClose,
   onSwitchToSignUp,
+  onDuplicate,
   otpLength = 4,
   resendAfter = 30,
 }) => {
@@ -222,6 +223,7 @@ const OtpVerification = ({
     } catch (err) {
       console.error(err);
       if (stage === "verify" && err.response?.status === 400) { setIsError(true); setErrorText(err.response?.data?.message || "");setIsSubmitting(false); toast.error(err.response?.data?.message || "OTP verification failed."); return; }
+      if (err.response?.status === 409 && onDuplicate) { onDuplicate(err.response.data.code, err.response.data.message); return; }
       onClose();
       toast.error(
         err.response?.data?.message ||

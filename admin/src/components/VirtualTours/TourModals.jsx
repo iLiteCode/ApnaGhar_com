@@ -147,7 +147,7 @@ export const EditModal = ({ tour, meta, onClose, onDone }) => {
   const [loadErr, setLoadErr] = useState("");
   useEffect(() => { api("detail", { tour_id: tour._id }).then((d) => setV({ platform: d.tour.platform, meeting_link: d.tour.meeting_link, duration: d.tour.duration, customer_message: d.tour.customer_message, admin_notes: d.tour.admin_notes })).catch((e) => setLoadErr(e.message)); }, [tour._id]);
   const set = (k, x) => setV((p) => ({ ...p, [k]: x }));
-  const canLookup = meta.viewer.is_superuser || meta.settings.staff_can_create;
+  const canLookup = meta.viewer.is_superuser || meta.viewer.can_create || !!meta.viewer.can_edit;
   const submit = () => {
     const u = v.platform === "apnaghar" ? "" : urlProblem(v.platform, v.meeting_link.trim());
     setLocal(u ? { meeting_link: u } : {});
@@ -370,7 +370,6 @@ export const SettingsModal = ({ meta, onClose, onSaved }) => {
           <Field label="Automatic assignment" error={fieldErr.auto_assign}><select className={inputCls} disabled={!canEdit} value={s.auto_assign} onChange={(e) => set("auto_assign", e.target.value)}><option value="none">Off</option><option value="least_loaded">Least busy admin</option></select></Field>
           <Field label="Staff Admins can access" error={fieldErr.staff_visibility}><select className={inputCls} disabled={!canEdit} value={s.staff_visibility} onChange={(e) => set("staff_visibility", e.target.value)}><option value="assigned">Only tours assigned to them</option><option value="all">All tours</option></select></Field>
         </div>
-        {tog("staff_can_create", "Staff Admins may schedule new tours")}
         <ErrBox>{err}</ErrBox>
       </div>
     </Modal>

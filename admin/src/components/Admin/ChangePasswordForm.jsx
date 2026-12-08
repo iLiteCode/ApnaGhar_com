@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useNavAccess } from "../../NavAccess";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLock, faKey, faCog } from "@fortawesome/free-solid-svg-icons";
 
@@ -9,7 +9,7 @@ const ChangePasswordForm = () => {
   const [newPassword, setNewPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const navigate = useNavigate();
+  const { admin } = useNavAccess();
   const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -33,8 +33,9 @@ const ChangePasswordForm = () => {
   };
 
   const handleConfirmReLogin = () => {
-    // Redirect to login page
-    navigate("/");
+    // the server ended every session of this account: drop the old token and start at the login page
+    sessionStorage.removeItem("token");
+    window.location.assign(`${process.env.PUBLIC_URL || "/admin"}/`);
   };
 
   return (
@@ -42,6 +43,7 @@ const ChangePasswordForm = () => {
       <div className="w-100 container-fluid mt-28">
         {error && <div className="alert alert-danger">{error}</div>}
         {success && <div className="alert alert-success">{success}</div>}
+        {admin?.must_change_password && <div role="status" className="alert alert-warning">You are signed in with a temporary password. Choose your own password to continue.</div>}
 
         <div className="p-2 bg-white border rounded shadow-lg">
           <h4 className="p-2 m-2 text-center bg-white border rounded shadow-sm h4">
@@ -86,6 +88,7 @@ const ChangePasswordForm = () => {
                   placeholder="New Password"
                   required
                 />
+                <small className="text-muted">At least 10 characters with upper and lower case, a number and a symbol.</small>
               </div>
             </div>
             <div className="pt-4">

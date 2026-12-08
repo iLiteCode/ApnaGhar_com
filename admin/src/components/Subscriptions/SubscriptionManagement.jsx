@@ -11,27 +11,34 @@ import { api, Chip, fmtDay, fromMinor, PlanBanner, PlanCard, rupees, StatusChip,
 import PaymentsCenter from "./PaymentsCenter";
 import { Tabs } from "../shared/adminKit";
 import { ComparisonModal, ConfirmAction, DetailsModal, PlanForm, PreviewModal, SettingsModal, SubscribersModal, SubscriptionTable } from "./PlanModals";
+import { useModuleCan } from "../../NavAccess";
 
 const EMPTY = { search: "", status: "current", category: "", user_type: "", price_min: "", price_max: "", validity_unit: "", discount: "", featured: "" };
 const SORTS = [["order", "Display order"], ["created_desc", "Newest first"], ["created_asc", "Oldest first"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"],
   ["subscribers_desc", "Most subscribers"], ["subscribers_asc", "Fewest subscribers"], ["name_asc", "Name A–Z"]];
 
-const menuItems = (p, viewer) => {
-  const m = viewer?.can_manage;
+const menuItems = (p, viewer, may, history) => {
   const items = [["view", Eye, "View Plan Details"]];
-  if (m && !p.archived) {
-    items.push(["edit", Pencil, "Edit Plan"], ["duplicate", Copy, "Duplicate Plan"], p.status === "Active" ? ["deactivate", PauseCircle, "Deactivate Plan"] : ["activate", PlayCircle, "Activate Plan"],
-      p.is_recommended ? ["unrecommend", StarOff, "Remove Recommended Status"] : ["recommend", Star, "Mark as Recommended"]);
+  if (!p.archived) {
+    if (may.edit) items.push(["edit", Pencil, "Edit Plan"]);
+    if (may.create) items.push(["duplicate", Copy, "Duplicate Plan"]);
+    if (may.edit) {
+      items.push(p.status === "Active" ? ["deactivate", PauseCircle, "Deactivate Plan"] : ["activate", PlayCircle, "Activate Plan"],
+        p.is_recommended ? ["unrecommend", StarOff, "Remove Recommended Status"] : ["recommend", Star, "Mark as Recommended"]);
+    }
   }
-  items.push(["subscribers", Users, "View Subscribers"], ["history", Receipt, "View Purchase History"], ["preview", Smartphone, "Preview Customer Plan"]);
-  if (m) items.push(p.archived ? ["restore", ArchiveRestore, "Restore Archived Plan"] : ["archive", Archive, "Archive Plan"]);
+  if (history) items.push(["subscribers", Users, "View Subscribers"], ["history", Receipt, "View Purchase History"]);
+  items.push(["preview", Smartphone, "Preview Customer Plan"]);
+  if (may.edit) items.push(p.archived ? ["restore", ArchiveRestore, "Restore Archived Plan"] : ["archive", Archive, "Archive Plan"]);
   if (viewer?.is_superuser && p.purchases === 0) items.push(["delete", Trash2, "Delete Plan"]);
   return items;
 };
 
 const ActionMenu = ({ plan, anchor, viewer, onAct, onClose }) => {
   const ref = useRef(null);
-  const items = menuItems(plan, viewer);
+  const may = useModuleCan("plans");
+  const history = useModuleCan("plan_history").view;
+  const items = menuItems(plan, viewer, may, history);
   useEffect(() => {
     ref.current?.querySelector("button")?.focus();
     const out = (e) => ref.current && !ref.current.contains(e.target) && onClose();
@@ -61,6 +68,8 @@ const SubscriptionManagement = () => {
   const navigate = useNavigate();
   const { plan_id: routePlan } = useParams();
   const historyPage = location.pathname.endsWith("plans-purchase-history");
+  const may = useModuleCan("plans");
+  const history = useModuleCan("plan_history");
   const [f, setF] = useState(EMPTY);
   const [sort, setSort] = useState("order");
   const [search, setSearch] = useState("");
@@ -86,9 +95,9 @@ const SubscriptionManagement = () => {
   const opened = useRef("");
   useEffect(() => {
     if (!d || opened.current === location.pathname) return;
-    if (location.pathname.endsWith("/add-plan")) { opened.current = location.pathname; if (d.viewer.can_manage) setModal({ kind: "form", plan: null }); else toast.info("Your account may view plans but not create them."); }
-    else if (routePlan) { opened.current = location.pathname; const p = d.plans.find((x) => x._id === routePlan); if (p && d.viewer.can_manage) setModal({ kind: "form", plan: p }); }
-  }, [d, location.pathname, routePlan]);
+    if (location.pathname.endsWith("/add-plan")) { opened.current = location.pathname; if (may.create) setModal({ kind: "form", plan: null }); else toast.info("Your account may view plans but not create them."); }
+    else if (routePlan) { opened.current = location.pathname; const p = d.plans.find((x) => x._id === routePlan); if (p && may.edit) setModal({ kind: "form", plan: p }); }
+  }, [d, location.pathname, routePlan, may]);
 
   const refresh = () => setVersion((n) => n + 1);
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
@@ -127,15 +136,15 @@ const SubscriptionManagement = () => {
         <div className="flex flex-wrap gap-2">
           <Btn tone="light" onClick={refresh}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Refresh</Btn>
           <Btn tone="light" onClick={() => setModal({ kind: "compare" })}><Columns3 size={15} />Plan Comparison</Btn>
-          {historyPage ? <Btn tone="light" onClick={() => navigate("/plans-purchase")}><ArrowLeft size={15} />Back to Plans</Btn> : <Btn tone="light" onClick={() => navigate("/plans-purchase-history")}><History size={15} />Plan History</Btn>}
-          <Btn tone="navy" onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Subscription Settings</Btn>
-          <Btn disabled={!viewer?.can_manage} title={viewer && !viewer.can_manage ? "Your account may view plans but not change them" : undefined} onClick={() => setModal({ kind: "form", plan: null })}><Plus size={16} />Create New Plan</Btn>
+          {historyPage ? may.view && <Btn tone="light" onClick={() => navigate("/plans-purchase")}><ArrowLeft size={15} />Back to Plans</Btn> : history.view && <Btn tone="light" onClick={() => navigate("/plans-purchase-history")}><History size={15} />Plan History</Btn>}
+          {may.isSuper && <Btn tone="navy" onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Subscription Settings</Btn>}
+          {may.create && <Btn disabled={!viewer} onClick={() => setModal({ kind: "form", plan: null })}><Plus size={16} />Create New Plan</Btn>}
         </div>
       </header>
 
       {d && !d.gateway.enabled && <div className="px-3 py-2 mb-3 text-sm border rounded-lg text-amber-800 bg-amber-50 border-amber-200">Online payments are not configured, so customers cannot buy paid plans yet. <button type="button" className="underline" onClick={() => navigate("/admin-settings/razorpay-setting")}>Open Razorpay settings</button></div>}
       {d && !d.settings.enabled && <div className="px-3 py-2 mb-3 text-sm border rounded-lg text-amber-800 bg-amber-50 border-amber-200">The subscription service is switched off: the website shows no plans.</div>}
-      {viewer && !viewer.can_manage && <div className="mb-3 text-xs text-[#64748B]">Signed in as a Staff Admin: plans and subscriptions are read-only.</div>}
+      {viewer && !may.create && !may.edit && <div className="mb-3 text-xs text-[#64748B]">Your account can view plans and subscriptions but not change them.</div>}
 
       {!historyPage && <><div className="grid grid-cols-2 gap-3 mb-2 lg:grid-cols-4">
         {cards.map(([label, value, Icon, tone, filter]) => {
@@ -203,7 +212,7 @@ const SubscriptionManagement = () => {
 
       {menu && <ActionMenu plan={menu.plan} anchor={menu.anchor} viewer={viewer} onAct={act} onClose={closeMenu} />}
       {d && modal?.kind === "form" && <PlanForm plan={modal.plan} meta={d} onClose={close} onDone={done} />}
-      {modal?.kind === "view" && <DetailsModal id={modal.plan._id} canManage={viewer?.can_manage} onAct={act} onClose={close} />}
+      {modal?.kind === "view" && <DetailsModal id={modal.plan._id} canManage={may.edit} onAct={act} onClose={close} />}
       {modal?.kind === "preview" && <PreviewModal plan={modal.plan} onClose={close} />}
       {modal?.kind === "subscribers" && <SubscribersModal plan={modal.plan} title="Plan Subscribers" initialState="active" viewer={viewer} onClose={close} onChanged={(r) => { toast.success(r.message); refresh(); }} />}
       {modal?.kind === "history" && <SubscribersModal plan={modal.plan} title="Purchase History" initialState="" viewer={viewer} onClose={close} onChanged={(r) => { toast.success(r.message); refresh(); }} />}

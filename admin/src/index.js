@@ -2,14 +2,10 @@ import React from "react";
 import ReactDOM from "react-dom";
 import App from "./App.jsx";
 import "bootstrap/dist/css/bootstrap.min.css";
-import axios from "axios";
+import { installApiAuth } from "./apiAuth";
 
-// Posting from the Admin panel identifies the admin, so website feature switches and maintenance mode never block it.
-axios.interceptors.request.use((config) => {
-  const token = sessionStorage.getItem("token");
-  if (token && /\/cust_api\/(post_property|add_property_images|update_property)/.test(config.url || "")) config.headers.Authorization = `Token ${token}`;
-  return config;
-});
+// Calls from the Admin panel identify the admin: the server checks permissions, and website feature switches never block it.
+installApiAuth();
 
 ReactDOM.render(
   <React.StrictMode>

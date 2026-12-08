@@ -4,19 +4,21 @@ import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import {
   AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Download, ExternalLink, Eye, Flag, Inbox, List, Mail, MessageCircle, Pencil, Phone, PhoneCall, Plus, RefreshCw,
-  Settings2, Sparkles, Trash2, XCircle,
+  Sparkles, Trash2, XCircle,
 } from "lucide-react";
 import { Avatar, Btn, cx, inputCls, Thumb } from "../VirtualTours/tourUi";
 import { csv, Empty, Failed, Page, Pager, SearchBox, Skeleton, TableShell, Tabs, Td, useDebounced, useLoad, useMenu, when } from "../shared/adminKit";
 import { api, CATEGORY, KIND, listingPath, mailHref, NA, openWhatsApp, PriorityPill, STATUS, StatusPill, telHref } from "./enquiryShared";
-import { ActionDialog, AddEnquiry, PermissionsDialog } from "./EnquiryDialogs";
+import { ActionDialog, AddEnquiry } from "./EnquiryDialogs";
 import EnquiryDrawer from "./EnquiryDrawer";
 import EnquiryAnalytics from "./EnquiryAnalytics";
+import { useModuleCan } from "../../NavAccess";
 
 const EMPTY = { search: "", listing: "", kind: "", category: "", city: "", status: "", priority: "", followup: "", date_from: "", date_to: "" };
 const COLUMNS = ["Enquiry ID", "Customer", "Contact Details", "Property / Project", "Message", "Priority", "Status", "Enquiry Date", "Follow-up", "Actions"];
 
 const InquiriesList = () => {
+  const may = useModuleCan("enquiries");
   const navigate = useNavigate();
   const [filters, setFilters] = useState(EMPTY);
   const [sort, setSort] = useState("newest");
@@ -27,7 +29,6 @@ const InquiriesList = () => {
   const [open, setOpen] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [adding, setAdding] = useState(false);
-  const [permissions, setPermissions] = useState(false);
   const [exporting, setExporting] = useState(false);
   const menu = useMenu();
 
@@ -38,8 +39,7 @@ const InquiriesList = () => {
 
   const set = (patch) => { setFilters((f) => ({ ...f, ...patch })); setPage(1); };
   const changed = () => setVersion((n) => n + 1);
-  const done = (r) => { toast.success(r.message); setDialog(null); setAdding(false); setPermissions(false); changed(); };
-  const viewer = d?.viewer;
+  const done = (r) => { toast.success(r.message); setDialog(null); setAdding(false); changed(); };
   const dirty = JSON.stringify(filters) !== JSON.stringify(EMPTY) || sort !== "newest";
 
   const cards = [
@@ -56,7 +56,7 @@ const InquiriesList = () => {
   const act = (kind, r, followup) => setDialog({ kind, r, followup });
 
   const items = (r) => {
-    const can = viewer?.can_manage;
+    const can = may.edit;
     return [
       ["View Details", Eye, () => setOpen(r)],
       r.listing_available && [`View ${KIND[r.kind]}`, ExternalLink, () => navigate(listingPath(r))],
@@ -69,7 +69,7 @@ const InquiriesList = () => {
       can && ["Change Priority", Flag, () => act("priority", r)],
       can && r.status !== "converted" && ["Mark as Converted", CheckCircle2, () => act("convert", r)],
       can && r.status !== "closed" && ["Close Enquiry", XCircle, () => act("close", r), true],
-      viewer?.can_delete && ["Delete Enquiry", Trash2, () => act("delete", r), true],
+      may.delete && ["Delete Enquiry", Trash2, () => act("delete", r), true],
     ].filter(Boolean);
   };
 
@@ -94,10 +94,9 @@ const InquiriesList = () => {
   return (
     <Page title="Enquiries & Leads" subtitle="Manage property enquiries, track customer interest and convert leads into successful property deals."
       actions={<>
-        {viewer?.is_superuser && <Btn tone="light" title="Staff permissions" aria-label="Staff permissions" onClick={() => setPermissions(true)}><Settings2 size={15} /></Btn>}
         <Btn tone="light" onClick={() => { changed(); }} disabled={loading}><RefreshCw size={15} className={cx(loading && "animate-spin")} />Refresh</Btn>
-        <Btn tone="light" onClick={exportCsv} disabled={exporting || !d}><Download size={15} />{exporting ? "Exporting…" : "Export CSV"}</Btn>
-        {viewer?.can_manage && <Btn onClick={() => setAdding(true)}><Plus size={15} />Add Enquiry</Btn>}
+        {may.export && <Btn tone="light" onClick={exportCsv} disabled={exporting || !d}><Download size={15} />{exporting ? "Exporting…" : "Export CSV"}</Btn>}
+        {may.create && <Btn onClick={() => setAdding(true)}><Plus size={15} />Add Enquiry</Btn>}
       </>}>
 
       <div className="grid grid-cols-2 gap-3 mb-4 md:grid-cols-3 xl:grid-cols-6">
@@ -179,7 +178,6 @@ const InquiriesList = () => {
       {open && <EnquiryDrawer key={open._id} target={open} version={version} locked={Boolean(dialog)} onClose={() => setOpen(null)} onAct={act} onChanged={changed} />}
       {dialog && <ActionDialog dialog={dialog} admins={d?.admins || []} onClose={() => setDialog(null)} onDone={(r) => { if (dialog.kind === "delete") setOpen(null); done(r); }} />}
       {adding && <AddEnquiry onClose={() => setAdding(false)} onDone={done} />}
-      {permissions && <PermissionsDialog onClose={() => setPermissions(false)} onDone={done} />}
       <ToastContainer position="bottom-right" autoClose={4000} style={{ zIndex: 2000 }} />
     </Page>
   );

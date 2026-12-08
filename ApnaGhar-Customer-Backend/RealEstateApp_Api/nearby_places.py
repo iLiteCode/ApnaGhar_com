@@ -5,11 +5,12 @@ POST /cust_api/get_nearby_places  { property_id, category, radius_km [, latitude
 
 * The search always uses the coordinates stored on the PROPERTY record. A client may also send latitude/longitude,
   but they must agree with the record, so this endpoint cannot be used as a free "search anywhere" proxy.
-* Providers (NEARBY_PROVIDERS, default "google,overpass"): Google Places API (New) when GOOGLE_PLACES_API_KEY is set,
-  OpenStreetMap (Overpass, several mirrors raced with a short hedge delay) otherwise or when Google fails.
-* Results are cached in-process (L1) and in MongoDB `nearby_cache` (L2, shared by every replica). The cache stores the
-  provider's raw places; distances are recomputed for each request from the property's own coordinates, and a larger
-  cached radius is reused for a smaller one.
+* { property_id, categories, radius_km, cached_only: 1 } returns only what is already cached; no provider is called.
+* Providers (NEARBY_PROVIDERS, default "google,overpass"): Google Places API (New) when a key is configured
+  (Admin > Settings > Google Places, else GOOGLE_PLACES_API_KEY), OpenStreetMap (Overpass) otherwise or when Google fails.
+* Caching: OpenStreetMap results (ODbL) are cached in memory, Redis and MongoDB `nearby_cache`; after the fresh period
+  they are still served at once while a refresh runs in the background. Google content is NOT stored (Google Maps
+  Platform terms); identical simultaneous Google lookups are only shared while they are running.
 * Distances are straight-line (haversine). No travel time / road distance is returned: no routing provider is configured.
 * Nothing is invented: a field the provider did not return is null.
 """
@@ -23,16 +24,18 @@ import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from concurrent.futures import TimeoutError as FutureTimeout
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import requests
 from bson import ObjectId
+from requests.adapters import HTTPAdapter
 from cachetools import TTLCache
 from django.utils.timezone import now
-from rest_framework import status as http
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from . import places_config as pc
+from . import redis_cache as rc
 from .models import NearbyCache, Project, Property
 
 log = logging.getLogger('nearby')
@@ -47,23 +50,25 @@ def _env(name, default=''):
 
 
 PROVIDERS = [p.strip().lower() for p in _env('NEARBY_PROVIDERS', 'google,overpass').split(',') if p.strip()]
-GOOGLE_KEY = _env('GOOGLE_PLACES_API_KEY')
-# Ordered: the FIRST is the primary, the rest are fallbacks tried one at a time (never in parallel).
-# Defaults were chosen by measurement (see the report); maps.mail.ru answered 504 / timeouts and is not used.
+# Public Overpass servers, best first. They are slow or busy at times, so a second one is started when the first has not
+# answered after NEARBY_HEDGE_S, and the server that answered last is asked first next time.
 OVERPASS_URLS = [u.strip() for u in _env(
     'OVERPASS_URLS',
-    'https://overpass.openstreetmap.fr/api/interpreter,https://overpass-api.de/api/interpreter,'
-    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter,'
+    'https://overpass.kumi.systems/api/interpreter,https://overpass.openstreetmap.fr/api/interpreter',
 ).split(',') if u.strip()]
 USER_AGENT = _env('NEARBY_USER_AGENT', 'ApnaGhar-Nearby/1.0')
 CONNECT_TIMEOUT_S = float(_env('NEARBY_CONNECT_TIMEOUT', '3'))
-PROVIDER_TIMEOUT_S = float(_env('NEARBY_READ_TIMEOUT', _env('NEARBY_PROVIDER_TIMEOUT', '12')))   # read timeout per attempt
+PROVIDER_TIMEOUT_S = float(_env('NEARBY_READ_TIMEOUT', _env('NEARBY_PROVIDER_TIMEOUT', '20')))   # read timeout per attempt
+HEDGE_S = float(_env('NEARBY_HEDGE_S', '2.5'))                  # start the next mirror if no answer yet
+STALE_TTL_S = int(_env('NEARBY_STALE_TTL_SECONDS', str(30 * 86400)))     # how long an old OSM answer may still be served
+RATE_PER_MINUTE = int(_env('NEARBY_RATE_PER_MINUTE', '60'))    # provider lookups one visitor may cause per minute
 RETRIES = int(_env('NEARBY_RETRIES', '1'))                      # extra attempts on the SAME mirror, only for quick transient errors
 BACKOFF_S = float(_env('NEARBY_BACKOFF_S', '0.5'))              # exponential: 0.5 s, 1 s, 2 s ...
 BREAKER_FAILURES = int(_env('NEARBY_BREAKER_FAILURES', '2'))    # consecutive failures that put a mirror on cooldown
 BREAKER_COOLDOWN_S = float(_env('NEARBY_BREAKER_COOLDOWN', '60'))
 DEADLINE_S = float(_env('NEARBY_DEADLINE', '30'))                   # background work on the providers may take this long
-REQUEST_WAIT_S = float(_env('NEARBY_REQUEST_WAIT', '18'))           # a browser request waits at most this long
+REQUEST_WAIT_S = float(_env('NEARBY_REQUEST_WAIT', '20'))           # a browser request waits at most this long
 CACHE_TTL_S = int(_env('NEARBY_CACHE_TTL_SECONDS', str(3 * 86400)))
 EMPTY_TTL_S = int(_env('NEARBY_EMPTY_CACHE_TTL_SECONDS', str(86400)))
 L1_TTL_S = 900
@@ -74,8 +79,8 @@ OVERPASS_CAP = 400                 # elements requested per Overpass query
 
 _l1 = TTLCache(maxsize=2000, ttl=L1_TTL_S)
 _l1_lock = threading.Lock()
-_flight_locks = {}
-_flight_guard = threading.Lock()
+_hits = TTLCache(maxsize=5000, ttl=60)
+_hits_lock = threading.Lock()
 _pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix='nearby')            # single upstream attempts
 _work_pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix='nearby-work')  # whole provider lookups (own pool: no nested-wait deadlock)
 _work = {}                                                                         # cache key -> running lookup (shared by every waiter)
@@ -83,13 +88,16 @@ _work_guard = threading.Lock()
 _upstream = threading.BoundedSemaphore(10)   # Google: at most 10 requests at once per process
 # Public Overpass servers allow only a couple of simultaneous queries per client IP and throttle the rest, so we queue
 # our own requests instead of flooding them (the wait counts towards the request deadline).
-_overpass_slots = threading.BoundedSemaphore(int(_env('NEARBY_OVERPASS_CONCURRENCY', '3')))
+_overpass_slots = threading.BoundedSemaphore(int(_env('NEARBY_OVERPASS_CONCURRENCY', '4')))
+_http = requests.Session()                                    # keep-alive connections to the providers
+_http.mount('https://', HTTPAdapter(pool_connections=10, pool_maxsize=20))
+_http.mount('http://', HTTPAdapter(pool_connections=4, pool_maxsize=20))
 
 
 class ProviderError(Exception):
-    def __init__(self, provider, message, retryable=True):
+    def __init__(self, provider, message, retryable=True, code='provider_unavailable'):
         super().__init__(f'{provider}: {message}')
-        self.provider, self.retryable = provider, retryable
+        self.provider, self.retryable, self.code = provider, retryable, code
 
 
 # --------------------------------------------------------------------------------------------------
@@ -149,12 +157,12 @@ CATEGORIES = {
                         osm=['nwr["railway"~"^(station|halt)$"]'], keep=lambda t: not _is_metro(t) and _is_suburban(t),
                         google={'text': 'local train station'}),
     'airport': dict(label='Airports', group='transit', limit=10, dedupe_m=1500, max_km=60, floor_km=50,
-                    osm=['nwr["aeroway"="aerodrome"]["iata"]'], google={'types': ['airport']}),
+                    osm=['nwr["aeroway"="aerodrome"]["iata"]'], google={'types': ['airport', 'international_airport']}),
     'bus_terminal': dict(label='Bus Terminals', group='transit', limit=20, dedupe_m=250, max_km=15,
                          osm=['nwr["amenity"="bus_station"]'], google={'types': ['bus_station']}),
     # ---- Education
     'school': dict(label='Schools', group='education', limit=40, dedupe_m=100, max_km=15,
-                   osm=['nwr["amenity"="school"]'], google={'types': ['school']}),
+                   osm=['nwr["amenity"="school"]'], google={'types': ['school', 'primary_school', 'secondary_school']}),
     'college': dict(label='Colleges', group='education', limit=30, dedupe_m=150, max_km=15,
                     osm=['nwr["amenity"="college"]'], google={'text': 'college'}),
     'university': dict(label='Universities', group='education', limit=20, dedupe_m=300, max_km=15,
@@ -168,7 +176,7 @@ CATEGORIES = {
     'clinic': dict(label='Clinics', group='education', limit=40, dedupe_m=80, max_km=10,
                    osm=['nwr["amenity"~"^(clinic|doctors)$"]', 'nwr["healthcare"~"^(clinic|doctor)$"]'], google={'types': ['doctor']}),
     'pharmacy': dict(label='Medical Stores', group='education', limit=40, dedupe_m=60, max_km=10,
-                     osm=['nwr["amenity"="pharmacy"]', 'nwr["healthcare"="pharmacy"]'], google={'types': ['pharmacy']}),
+                     osm=['nwr["amenity"="pharmacy"]', 'nwr["healthcare"="pharmacy"]'], google={'types': ['pharmacy', 'drugstore']}),
     'emergency': dict(label='Emergency Services', group='education', limit=30, dedupe_m=150, max_km=15,
                       osm=['nwr["amenity"~"^(fire_station|police)$"]', 'nwr["emergency"="ambulance_station"]'],
                       google={'types': ['fire_station', 'police']}),
@@ -187,16 +195,16 @@ CATEGORIES = {
                           keep=lambda t: bool(_BUSINESS_NAME_RE.search(f"{t.get('name', '')} {t.get('name:en', '')}")),
                           google={'text': 'business park'}),
     'corporate_office': dict(label='Corporate Offices', group='lifestyle', limit=30, dedupe_m=80, max_km=10,
-                             osm=['nwr["office"~"^(company|corporate)$"]["name"]'], google={'text': 'corporate office'}),
+                             osm=['nwr["office"~"^(company|corporate)$"]["name"]'], google={'types': ['corporate_office']}),
     'commercial_hub': dict(label='Commercial Hubs', group='lifestyle', limit=30, dedupe_m=300, max_km=15,
                            osm=['way["building"="commercial"]["name"]'],
                            keep=lambda t: bool(_HUB_NAME_RE.search(f"{t.get('name', '')} {t.get('name:en', '')}")),
-                           google={'text': 'commercial hub'}),
+                           google={'types': ['business_center']}),
     # ---- Shopping and entertainment
     'mall': dict(label='Malls', group='lifestyle', limit=30, dedupe_m=300, max_km=15,
                  osm=['nwr["shop"="mall"]'], google={'types': ['shopping_mall']}),
     'market': dict(label='Markets', group='lifestyle', limit=30, dedupe_m=150, max_km=15,
-                   osm=['nwr["amenity"="marketplace"]'], google={'text': 'market'}),
+                   osm=['nwr["amenity"="marketplace"]'], google={'types': ['market']}),
     'supermarket': dict(label='Supermarkets', group='lifestyle', limit=40, dedupe_m=80, max_km=10,
                         osm=['nwr["shop"="supermarket"]'], google={'types': ['supermarket']}),
     'restaurant': dict(label='Restaurants', group='lifestyle', limit=40, dedupe_m=40, max_km=5,
@@ -217,9 +225,21 @@ CATEGORIES = {
     'park': dict(label='Parks', group='other', limit=30, dedupe_m=100, max_km=10,
                  osm=['nwr["leisure"="park"]'], google={'types': ['park']}),
     'garden': dict(label='Gardens', group='other', limit=30, dedupe_m=100, max_km=10,
-                   osm=['nwr["leisure"="garden"]["name"]'], google={'text': 'garden'}),
+                   osm=['nwr["leisure"="garden"]["name"]'], google={'types': ['garden']}),
     'religious': dict(label='Religious Places', group='other', limit=40, dedupe_m=40, max_km=5,
-                      osm=['nwr["amenity"="place_of_worship"]'], google={'types': ['hindu_temple', 'mosque', 'church', 'sikh_temple']}),
+                      osm=['nwr["amenity"="place_of_worship"]'], google={'types': ['hindu_temple', 'mosque', 'church', 'synagogue']}),
+    'grocery': dict(label='Grocery Stores', group='lifestyle', limit=40, dedupe_m=40, max_km=5,
+                    osm=['nwr["shop"~"^(grocery|convenience|greengrocer|general)$"]'], google={'types': ['grocery_store']}),
+    'hotel': dict(label='Hotels', group='other', limit=40, dedupe_m=60, max_km=10,
+                  osm=['nwr["tourism"~"^(hotel|guest_house)$"]'], google={'types': ['hotel', 'lodging']}),
+    'gym': dict(label='Gyms', group='other', limit=30, dedupe_m=60, max_km=10,
+                osm=['nwr["leisure"="fitness_centre"]'], google={'types': ['gym', 'fitness_center']}),
+    'police': dict(label='Police Stations', group='other', limit=30, dedupe_m=150, max_km=15,
+                   osm=['nwr["amenity"="police"]'], google={'types': ['police']}),
+    'fire_station': dict(label='Fire Stations', group='other', limit=20, dedupe_m=150, max_km=15,
+                         osm=['nwr["amenity"="fire_station"]'], google={'types': ['fire_station']}),
+    'post_office': dict(label='Post Offices', group='other', limit=30, dedupe_m=80, max_km=10,
+                        osm=['nwr["amenity"="post_office"]'], google={'types': ['post_office']}),
 }
 
 
@@ -266,7 +286,7 @@ def _mirror_order():
     with _breaker_lock:
         ready = [u for u in OVERPASS_URLS if _breaker.get(u, {}).get('open_until', 0) <= now_s]
         if ready:
-            return ready
+            return sorted(ready, key=lambda u: -_breaker.get(u, {}).get('ok_at', 0))     # last one that answered first
         return sorted(OVERPASS_URLS, key=lambda u: _breaker.get(u, {}).get('open_until', 0))[:1]
 
 
@@ -274,7 +294,7 @@ def _breaker_record(url, ok):
     with _breaker_lock:
         st = _breaker.setdefault(url, {'fails': 0, 'open_until': 0})
         if ok:
-            st['fails'], st['open_until'] = 0, 0
+            st['fails'], st['open_until'], st['ok_at'] = 0, 0, time.time()
         else:
             st['fails'] += 1
             if st['fails'] >= BREAKER_FAILURES:
@@ -287,7 +307,7 @@ def _overpass_attempt(url, query):
     host = url.split('/')[2]
     try:
         with _overpass_slots:
-            r = requests.post(url, data={'data': query}, headers={'User-Agent': USER_AGENT},
+            r = _http.post(url, data={'data': query}, headers={'User-Agent': USER_AGENT},
                               timeout=(CONNECT_TIMEOUT_S, PROVIDER_TIMEOUT_S))
     except requests.Timeout:
         raise AttemptError('timeout', f'{host}: timed out')
@@ -308,38 +328,48 @@ def _overpass_attempt(url, query):
     return data['elements']
 
 
+def _mirror(url, query, deadline):
+    """One mirror: a quick transient failure (HTTP 429/5xx, connection error) is retried after an exponential backoff;
+    a slow or invalid answer is not."""
+    for attempt in range(RETRIES + 1):
+        t0 = time.time()
+        try:
+            elements = _overpass_attempt(url, query)
+            _breaker_record(url, True)
+            return elements
+        except AttemptError as e:
+            log.warning('overpass attempt failed kind=%s attempt=%d/%d ms=%d %s', e.kind, attempt + 1, RETRIES + 1,
+                        (time.time() - t0) * 1000, e)
+            if e.kind != 'fatal':
+                _breaker_record(url, False)
+            if e.kind in ('http', 'network') and attempt < RETRIES and time.time() + BACKOFF_S * 2 ** attempt < deadline:
+                time.sleep(BACKOFF_S * 2 ** attempt)
+                continue
+            raise
+
+
 def _overpass(query):
-    """Controlled strategy: mirrors are tried ONE AT A TIME in the configured order.
-    * quick transient failures (HTTP 429/5xx, connection errors) are retried once on the same mirror after an
-      exponential backoff;
-    * a slow failure (read timeout / server-side timeout) is NOT retried: we move to the next mirror;
-    * a mirror that failed BREAKER_FAILURES times in a row is skipped for BREAKER_COOLDOWN_S;
-    * the whole thing stops at DEADLINE_S, and a 4xx (our own query is wrong) is never retried anywhere."""
+    """Mirrors in order of recent success. The next one starts as soon as the previous fails, or after HEDGE_S without an
+    answer; the first good answer wins. A 4xx (our own query is wrong) stops everything; DEADLINE_S bounds the whole."""
     deadline = time.time() + DEADLINE_S
-    errors = []
-    for url in _mirror_order():
-        for attempt in range(RETRIES + 1):
-            if time.time() >= deadline:
-                break
-            t0 = time.time()
+    queue, running, errors, started = list(_mirror_order()), set(), [], 0.0
+    while time.time() < deadline:
+        if queue and (not running or time.time() - started >= HEDGE_S):
+            running.add(_pool.submit(_mirror, queue.pop(0), query, deadline))
+            started = time.time()
+        if not running:
+            break
+        pause = max(0.05, min(deadline, started + HEDGE_S if queue else deadline) - time.time())
+        done, running = wait(running, timeout=pause, return_when=FIRST_COMPLETED)
+        for f in done:
             try:
-                elements = _overpass_attempt(url, query)
-                _breaker_record(url, True)
-                if errors:
-                    log.info('overpass ok on %s after %d failed attempt(s) elsewhere', url.split('/')[2], len(errors))
-                return elements
+                return f.result()
             except AttemptError as e:
                 errors.append(str(e))
-                log.warning('overpass attempt failed kind=%s attempt=%d/%d ms=%d %s', e.kind, attempt + 1, RETRIES + 1,
-                            (time.time() - t0) * 1000, e)
                 if e.kind == 'fatal':
                     raise ProviderError('overpass', str(e), retryable=False)
-                _breaker_record(url, False)
-                if e.kind in ('http', 'network') and attempt < RETRIES and time.time() + BACKOFF_S * 2 ** attempt < deadline:
-                    time.sleep(BACKOFF_S * 2 ** attempt)        # quick failure: one more try on this mirror after a pause
-                    continue
-                break                                           # slow / invalid / retries used up: next mirror
-    raise ProviderError('overpass', '; '.join(errors[-4:]) or 'no mirror available before the deadline')
+                started = 0.0                                   # failed: do not wait before trying the next mirror
+    raise ProviderError('overpass', '; '.join(errors[-4:]) or 'no mirror answered before the deadline')
 
 
 def _osm_address(t):
@@ -404,35 +434,72 @@ def _google_place(p):
     }
 
 
+_google_blocked = {'until': 0.0, 'version': None}
+
+
+def google_usable():
+    """Configured, enabled and not currently blocked by a problem that repeating the request cannot fix."""
+    conf = pc.get_config()
+    if 'google' not in PROVIDERS or not conf['enabled'] or not conf['key']:
+        return False
+    return not (_google_blocked['until'] > time.time() and _google_blocked['version'] == conf['version'])
+
+
+def _rectangle(lat, lon, radius_m):
+    """Text Search can only be restricted to a rectangle; distances are filtered exactly afterwards."""
+    dlat = radius_m / 111320.0
+    dlon = radius_m / (111320.0 * max(math.cos(math.radians(lat)), 0.01))
+    return {'low': {'latitude': max(lat - dlat, -90), 'longitude': max(lon - dlon, -180)},
+            'high': {'latitude': min(lat + dlat, 90), 'longitude': min(lon + dlon, 180)}}
+
+
 def _fetch_google(cfg, lat, lon, radius_km):
     spec = cfg.get('google')
     if not spec:
         raise ProviderError('google', 'category has no Google mapping', retryable=False)
-    circle = {'center': {'latitude': lat, 'longitude': lon}, 'radius': float(min(radius_km * 1000, 50000))}
-    headers = {'X-Goog-Api-Key': GOOGLE_KEY, 'X-Goog-FieldMask': _G_FIELDS, 'Content-Type': 'application/json'}
+    conf = pc.get_config()
+    radius_m = float(min(radius_km * 1000, 50000))
+    headers = {'X-Goog-Api-Key': conf['key'], 'X-Goog-FieldMask': _G_FIELDS, 'Content-Type': 'application/json'}
     if 'types' in spec:
-        url = 'https://places.googleapis.com/v1/places:searchNearby'
-        body = {'includedTypes': spec['types'], 'maxResultCount': 20, 'rankPreference': 'DISTANCE',
-                'locationRestriction': {'circle': circle}, 'regionCode': 'IN'}
+        url = f'{pc.SEARCH_NEARBY_URL}/places:searchNearby'
+        body = {'includedTypes': spec['types'], 'maxResultCount': conf['max_results'], 'rankPreference': 'DISTANCE',
+                'locationRestriction': {'circle': {'center': {'latitude': lat, 'longitude': lon}, 'radius': radius_m}}, 'regionCode': 'IN'}
     else:
-        url = 'https://places.googleapis.com/v1/places:searchText'
-        body = {'textQuery': spec['text'], 'maxResultCount': 20, 'rankPreference': 'DISTANCE',
-                'locationBias': {'circle': circle}, 'regionCode': 'IN'}
-    try:
-        with _upstream:
-            r = requests.post(url, json=body, headers=headers, timeout=(3, PROVIDER_TIMEOUT_S))
-    except requests.RequestException as e:
-        raise ProviderError('google', type(e).__name__)
-    if r.status_code != 200:
-        msg = ''
+        url = f'{pc.SEARCH_NEARBY_URL}/places:searchText'
+        body = {'textQuery': spec['text'], 'pageSize': conf['max_results'], 'rankPreference': 'DISTANCE',
+                'locationRestriction': {'rectangle': _rectangle(lat, lon, radius_m)}, 'regionCode': 'IN'}
+    for attempt in (0, 1):
+        status_code, problem, r = None, None, None
         try:
-            msg = (r.json().get('error') or {}).get('status', '')
-        except ValueError:
-            pass
-        raise ProviderError('google', f'HTTP {r.status_code} {msg}'.strip(), retryable=r.status_code >= 500 or r.status_code == 429)
-    raw = r.json().get('places', [])
+            with _upstream:
+                r = _http.post(url, json=body, headers=headers, timeout=(CONNECT_TIMEOUT_S, conf['timeout_seconds']))
+            status_code = r.status_code
+        except requests.Timeout:
+            problem = 'timeout'
+        except requests.RequestException:
+            problem = 'network'
+        if r is not None:
+            try:
+                answer = r.json()
+            except ValueError:
+                answer = None
+            if status_code == 200 and isinstance(answer, dict):
+                break
+            problem = 'provider_error' if status_code == 200 else pc.classify(status_code, answer)
+        if problem in ('network', 'provider_error') and attempt == 0:
+            time.sleep(BACKOFF_S)
+            continue
+        permanent = pc.PROBLEMS[problem][0]
+        if permanent and problem != 'bad_request':            # a key / billing problem: stop asking for a while
+            _google_blocked.update(until=time.time() + 300, version=conf['version'])
+        elif problem == 'quota':
+            _google_blocked.update(until=time.time() + 60, version=conf['version'])
+        pc.note('google', problem)
+        raise ProviderError('google', f'{problem} (HTTP {status_code})', retryable=not permanent, code=problem)
+    pc.note('google')
+    raw = answer.get('places', [])
     places = [x for x in (_google_place(p) for p in raw) if x]
-    return places, len(raw) >= 20
+    return places, len(raw) >= conf['max_results']
 
 
 # --------------------------------------------------------------------------------------------------
@@ -446,30 +513,47 @@ def _ckey(category, lat, lon, radius_km):
     return f'{category}|{_cell(lat, lon)}|{radius_km}'
 
 
+def _age_s(entry):
+    try:
+        return (now() - datetime.fromisoformat(entry['fetched_at'])).total_seconds()
+    except (KeyError, TypeError, ValueError):
+        return STALE_TTL_S + 1
+
+
 def _cache_get(key):
+    """memory -> Redis -> MongoDB. Returns entries up to STALE_TTL_S old; the caller decides whether they are fresh."""
     with _l1_lock:
         hit = _l1.get(key)
     if hit is not None:
         return hit, 'memory'
-    try:
-        row = NearbyCache.objects.filter(cache_key=key).first()
-    except Exception as e:     # noqa: BLE001 - the cache must never break the request
-        log.warning('cache read failed: %s', e)
+    entry, where = rc.get_json(f'ag:nearby:{key}'), 'redis'
+    if entry is None:
+        where = 'database'
+        try:
+            row = NearbyCache.objects.filter(cache_key=key).first()
+            entry = json.loads(row.payload) if row else None
+        except Exception as e:     # noqa: BLE001 - the cache must never break the request
+            log.warning('cache read failed: %s', e)
+            return None, None
+    if entry is None:
         return None, None
-    if not row or row.expires_at <= now():
-        return None, None
-    try:
-        entry = json.loads(row.payload)
-    except ValueError:
+    if entry.get('source') == 'geocode':                      # address lookups have their own, shorter lifetime
+        if _age_s(entry) > (GEOCODE_TTL_S if entry.get('lat') else 120):
+            return None, None
+    elif _age_s(entry) > STALE_TTL_S:
         return None, None
     with _l1_lock:
         _l1[key] = entry
-    return entry, 'database'
+    return entry, where
 
 
 def _cache_put(key, entry, ttl_s):
+    if entry.get('source') == 'google':                       # Google content must not be stored
+        return
+    entry.setdefault('fetched_at', now().isoformat())
     with _l1_lock:
         _l1[key] = entry
+    rc.set_json(f'ag:nearby:{key}', entry, ttl_s)
     try:
         NearbyCache.objects.filter(cache_key=key).delete()
         NearbyCache.objects.create(cache_key=key, payload=json.dumps(entry), source=entry.get('source', ''),
@@ -478,6 +562,10 @@ def _cache_put(key, entry, ttl_s):
             NearbyCache.objects.filter(expires_at__lt=now()).delete()
     except Exception as e:     # noqa: BLE001
         log.warning('cache write failed: %s', e)
+
+
+def _is_fresh(entry):
+    return _age_s(entry) <= (CACHE_TTL_S if entry.get('places') else EMPTY_TTL_S)
 
 
 def _usable(entry, lat, lon, radius_km):
@@ -490,30 +578,34 @@ def _usable(entry, lat, lon, radius_km):
     return far >= radius_km
 
 
-def _flight_lock(key):
-    with _flight_guard:
-        return _flight_locks.setdefault(key, threading.Lock())
-
-
 def _fetch_from_providers(category, cfg, lat, lon, radius_km):
-    errors = []
+    errors, retry = [], []
     for name in PROVIDERS:
-        if name == 'google' and not GOOGLE_KEY:
+        if name == 'google' and not google_usable():
             continue
         t0 = time.time()
         try:
             places, truncated = (_fetch_google if name == 'google' else _fetch_osm)(cfg, lat, lon, radius_km + CELL_MARGIN_KM)
             ms = int((time.time() - t0) * 1000)
             log.info('provider ok category=%s radius=%s provider=%s ms=%s raw=%s', category, radius_km, name, ms, len(places))
+            if name != 'google':
+                pc.note('osm')
             return {'places': places, 'radius_km': radius_km, 'truncated': truncated,
                     'source': 'google' if name == 'google' else 'osm', 'fetched_at': now().isoformat(), 'provider_ms': ms}
         except ProviderError as e:
             errors.append(str(e))
+            retry.append(e.retryable)
+            if name != 'google':
+                pc.note('osm', 'provider_error')
             log.warning('provider failed category=%s radius=%s %s (%d ms)', category, radius_km, e, (time.time() - t0) * 1000)
         except Exception as e:     # noqa: BLE001
             errors.append(f'{name}: {type(e).__name__}')
+            retry.append(True)
             log.exception('provider crashed category=%s provider=%s', category, name)
-    raise ProviderError('all', '; '.join(errors) or 'no provider configured')
+    # worth retrying unless every provider that was asked failed for a reason that will not change by itself
+    if not any(retry):
+        raise ProviderError('all', '; '.join(errors) or 'no provider configured', retryable=False, code='not_configured')
+    raise ProviderError('all', '; '.join(errors))
 
 
 def _work_fetch(key, category, cfg, lat, lon, eff):
@@ -531,61 +623,129 @@ def _work_fetch(key, category, cfg, lat, lon, eff):
             pass
 
 
-def _await_fetch(key, category, cfg, lat, lon, eff):
+def _allowed(client):
+    """At most RATE_PER_MINUTE provider lookups per visitor per minute (cached answers are not counted)."""
+    if not client:
+        return True
+    r = rc._redis()
+    if r is not None:
+        try:
+            key = f'ag:nearby:rate:{client}:{int(time.time() // 60)}'
+            count = r.incr(key)
+            if count == 1:
+                r.expire(key, 90)
+            return count <= RATE_PER_MINUTE
+        except Exception:     # noqa: BLE001 - Redis down: fall back to the per-process counter
+            pass
+    with _hits_lock:
+        count = _hits.get(client, 0) + 1
+        _hits[client] = count
+    return count <= RATE_PER_MINUTE
+
+
+def _start_fetch(key, category, cfg, lat, lon, eff):
     with _work_guard:                    # identical simultaneous misses share ONE lookup
         fut = _work.get(key)
         if fut is None:
             fut = _work_pool.submit(_work_fetch, key, category, cfg, lat, lon, eff)
             _work[key] = fut
             fut.add_done_callback(lambda f, k=key: _work.pop(k, None))
+    return fut
+
+
+def _await_fetch(key, category, cfg, lat, lon, eff):
     try:
-        return fut.result(timeout=REQUEST_WAIT_S)
+        return _start_fetch(key, category, cfg, lat, lon, eff).result(timeout=REQUEST_WAIT_S)
     except FutureTimeout:
-        raise ProviderError('all', f'still loading after {REQUEST_WAIT_S:.0f}s; the lookup continues in the background')
+        raise ProviderError('all', f'still loading after {REQUEST_WAIT_S:.0f}s; the lookup continues in the background', code='still_loading')
 
 
-def search(category, lat, lon, radius_km):
-    """-> (results, meta). Raises ProviderError when no provider could answer and nothing usable is cached."""
-    cfg = CATEGORIES[category]
-    eff = min(max(radius_km, cfg.get('floor_km', 0)), cfg['max_km'])
+def _effective(cfg, radius_km):
+    return min(max(radius_km, cfg.get('floor_km', 0)), cfg['max_km'])
+
+
+def _from_cache(category, cfg, lat, lon, eff):
+    """The cached entry for this radius, or for any larger radius (a fresh one preferred) -> (entry, where)."""
     tiers = [r for r in RADIUS_OPTIONS if r >= eff]
     if cfg.get('floor_km') or eff not in RADIUS_OPTIONS:
         tiers = sorted(set(tiers + [eff]))
-    cache_state, entry = 'miss', None
-    for tier in tiers:                      # same radius first, then any larger cached radius
+    stale = (None, None)
+    for tier in tiers:
         e, where = _cache_get(_ckey(category, lat, lon, tier))
         if e and _usable(e, lat, lon, eff):
-            entry, cache_state = e, f'hit-{where}'
-            break
-    if entry is None:
-        key = _ckey(category, lat, lon, eff)
-        e, where = _cache_get(key)
-        if e and _usable(e, lat, lon, eff):
-            entry, cache_state = e, f'hit-{where}'
-        else:
-            entry = _await_fetch(key, category, cfg, lat, lon, eff)
-            cache_state = 'miss'
-    # distances from the property's own coordinates; filter / sort / de-duplicate
+            if _is_fresh(e):
+                return e, where
+            if stale[0] is None:
+                stale = (e, where)
+    return stale
+
+
+def _shape(entry, category, lat, lon, eff, cache_state):
+    """Distances from the property's own coordinates; filter / sort / de-duplicate."""
+    cfg = CATEGORIES[category]
     items = []
     for p in entry['places']:
         d = haversine_m(lat, lon, p['latitude'], p['longitude'])
         if d <= eff * 1000:
             items.append({**p, 'distance_m': round(d), 'distance_km': round(d / 1000, 2)})
     items.sort(key=lambda x: x['distance_m'])
-    kept = []
+    kept, ids = [], set()
     for it in items:
         n = _norm_name(it['name'])
-        if any(_norm_name(k['name']) == n and haversine_m(k['latitude'], k['longitude'], it['latitude'], it['longitude']) <= cfg['dedupe_m'] for k in kept):
+        if it['place_id'] in ids or any(
+                _norm_name(k['name']) == n and haversine_m(k['latitude'], k['longitude'], it['latitude'], it['longitude']) <= cfg['dedupe_m']
+                for k in kept):
             continue
+        ids.add(it['place_id'])
         kept.append(it)
     total_found = len(kept)
     kept = kept[:cfg['limit']]
     for it in kept:
         it['category'] = category
         it['travel_time_min'] = None      # no routing provider configured: never estimated
-    meta = {'total_found': total_found, 'limit': cfg['limit'], 'radius_km': eff, 'source': entry['source'], 'cache': cache_state, 'fetched_at': entry['fetched_at'],
-            'provider_ms': entry.get('provider_ms')}
+    meta = {'total_found': total_found, 'limit': cfg['limit'], 'radius_km': eff, 'source': entry['source'], 'cache': cache_state,
+            'fetched_at': entry['fetched_at'], 'provider_ms': entry.get('provider_ms'), 'truncated': bool(entry.get('truncated'))}
     return kept, meta
+
+
+def search(category, lat, lon, radius_km, client=''):
+    """-> (results, meta). Raises ProviderError when no provider could answer and nothing usable is cached."""
+    cfg = CATEGORIES[category]
+    eff = _effective(cfg, radius_km)
+    entry, where = _from_cache(category, cfg, lat, lon, eff)
+    google = google_usable()
+    key = _ckey(category, lat, lon, eff)
+    if entry is not None and not google:
+        if _is_fresh(entry):
+            return _shape(entry, category, lat, lon, eff, f'hit-{where}')
+        _start_fetch(key, category, cfg, lat, lon, eff)             # answer now, refresh for the next visitor
+        return _shape(entry, category, lat, lon, eff, 'stale')
+    if not _allowed(client):
+        if entry is not None:
+            return _shape(entry, category, lat, lon, eff, 'stale')
+        raise ProviderError('all', 'rate limit', code='rate_limited')
+    try:
+        fresh = _await_fetch(key, category, cfg, lat, lon, eff)
+    except ProviderError:
+        if entry is None:
+            raise
+        return _shape(entry, category, lat, lon, eff, 'stale')
+    return _shape(fresh, category, lat, lon, eff, 'miss')
+
+
+def cached_lists(categories, lat, lon, radius_km):
+    """Whatever is already cached for these categories. Never calls a provider. Empty while Google is the provider,
+    because Google content is not stored."""
+    out = {}
+    if google_usable():
+        return out
+    for category in categories:
+        cfg = CATEGORIES[category]
+        eff = _effective(cfg, radius_km)
+        entry, where = _from_cache(category, cfg, lat, lon, eff)
+        if entry is not None and _is_fresh(entry):
+            out[category] = _shape(entry, category, lat, lon, eff, f'hit-{where}')
+    return out
 
 
 # --------------------------------------------------------------------------------------------------
@@ -601,68 +761,87 @@ def _coords_of(prop):
     return lat, lon
 
 
-def _reject(request, code, message, http_status, **extra):
-    """4xx answer + a log line that says WHY (parameters included), so rejected requests are never silent."""
-    d = request.data
-    log.warning('nearby rejected code=%s status=%s params={property_id=%r category=%r radius_km=%r lat=%r lon=%r}',
-                code, http_status, d.get('property_id'), d.get('category'), d.get('radius_km'), d.get('latitude'), d.get('longitude'))
-    return Response({'success': False, 'status': 0, 'error': {'code': code, 'message': message, **extra}}, status=http_status)
+MESSAGES = {
+    'provider_unavailable': 'The places service is busy right now. Please try again.',
+    'still_loading': 'This is taking longer than usual. Please try again in a few seconds.',
+    'rate_limited': 'Too many searches in a short time. Please wait a minute and try again.',
+    'not_configured': 'Nearby places are temporarily unavailable.',
+}
+
+
+def _perr(code, message, status, **extra):
+    return Response({'success': False, 'status': 0, 'error': {'code': code, 'message': message, **extra}}, status=status)
+
+
+def _payload(category, radius, results, meta):
+    return {'category': category, 'category_label': CATEGORIES[category]['label'], 'requested_radius_km': radius,
+            'radius_km': meta['radius_km'], 'total_results': len(results), 'total_found': meta['total_found'],
+            'has_more': meta['total_found'] > len(results) or meta['truncated'], 'results': results, 'source': meta['source'],
+            'cache': meta['cache'], 'fetched_at': meta['fetched_at'], 'distance_type': 'straight_line', 'travel_time_available': False}
+
+
+def _truthy(v):
+    return str(v or '').strip().lower() in ('1', 'true', 'yes')
+
+
+def _answer(request, kind, record, d, location, extra):
+    """The part shared by the property and project endpoints, once the record and its coordinates are known."""
+    t0 = time.time()
+    pid = str(record._id)
+    try:
+        radius = int(float(d.get('radius_km', 5)))
+    except (TypeError, ValueError):
+        radius = 0
+    if radius not in RADIUS_OPTIONS:
+        return _perr('invalid_radius', 'radius_km must be one of %s.' % list(RADIUS_OPTIONS), 400)
+    lat, lon = location['latitude'], location['longitude']
+    base = {'success': True, 'status': 1, f'{kind}_id': pid, f'{kind}_location': location, **extra}
+    if _truthy(d.get('resolve_only')):
+        return Response(base)               # location only: no provider call
+    if _truthy(d.get('cached_only')):
+        wanted = [c for c in str(d.get('categories') or '').split(',') if c in CATEGORIES][:16]
+        lists = {c: _payload(c, radius, *found) for c, found in cached_lists(wanted, lat, lon, radius).items()}
+        log.info('nearby cached_only kind=%s id=%s radius=%s asked=%s found=%s total_ms=%d', kind, pid, radius, len(wanted), len(lists),
+                 (time.time() - t0) * 1000)
+        return Response({**base, 'lists': lists})
+    category = str(d.get('category') or '').strip()
+    if category not in CATEGORIES:
+        return _perr('invalid_category', 'Unknown category.', 400, allowed=sorted(CATEGORIES))
+    client = str(request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR') or '')[:45]
+    try:
+        results, meta = search(category, lat, lon, radius, client)
+    except ProviderError as e:
+        log.error('nearby failed kind=%s id=%s category=%s radius=%s error=%s total_ms=%d detail=%s', kind, pid, category, radius, e.code,
+                  (time.time() - t0) * 1000, e)
+        # 424, not 502/503: the gateway replays those on a second server, which doubled a slow failing lookup
+        return _perr(e.code, MESSAGES.get(e.code, MESSAGES['provider_unavailable']), 429 if e.code == 'rate_limited' else 424,
+                     retryable=e.retryable)
+    total_ms = int((time.time() - t0) * 1000)
+    log.info('nearby done kind=%s id=%s category=%s radius=%s cache=%s source=%s results=%s provider_ms=%s total_ms=%s',
+             kind, pid, category, radius, meta['cache'], meta['source'], len(results), meta['provider_ms'], total_ms)
+    return Response({**base, **_payload(category, radius, results, meta), 'total_ms': total_ms})
 
 
 class GetNearbyPlacesAPIView(APIView):
     def post(self, request):
-        t0 = time.time()
         d = request.data
         pid = str(d.get('property_id') or '').strip()
-        category = str(d.get('category') or '').strip()
-        if category not in CATEGORIES:
-            return _reject(request, 'invalid_category', 'Unknown category.', 400, allowed=sorted(CATEGORIES))
-        try:
-            radius = int(float(d.get('radius_km', 5)))
-        except (TypeError, ValueError):
-            radius = 0
-        if radius not in RADIUS_OPTIONS:
-            return _reject(request, 'invalid_radius', f'radius_km must be one of {list(RADIUS_OPTIONS)}.', 400)
         if not ObjectId.is_valid(pid):
-            return _reject(request, 'invalid_property', 'A valid property_id is required.', 400)
+            return _perr('invalid_property', 'A valid property_id is required.', 400)
         prop = Property.objects.filter(_id=ObjectId(pid), deleted_at__isnull=True).first()
         if not prop:
-            return _reject(request, 'property_not_found', 'Property not found.', 404)
-        coords = _coords_of(prop)
-        if not coords:
-            return _reject(request, 'no_coordinates', 'This property has no usable map coordinates.', 422)
-        lat, lon = coords
-        coords_ignored = False
-        # Optional client coordinates are only informational (within ~100 m of the record they are fine).
-        try:
-            if d.get('latitude') not in (None, '') and d.get('longitude') not in (None, ''):
-                if haversine_m(lat, lon, float(d['latitude']), float(d['longitude'])) > 100:
-                    # The search always uses the stored coordinates, so a differing client value is harmless: log it
-                    # (it points at a front-end problem) instead of failing the user's request.
-                    coords_ignored = True
-                    log.warning('nearby client coordinates ignored property=%s sent=(%r,%r) stored=(%s,%s)',
-                                pid, d.get('latitude'), d.get('longitude'), lat, lon)
-        except (TypeError, ValueError):
-            return _reject(request, 'invalid_coordinates', 'latitude/longitude must be numbers.', 400)
-        try:
-            results, meta = search(category, lat, lon, radius)
-        except ProviderError as e:
-            log.error('nearby failed property=%s category=%s radius=%s: %s', pid, category, radius, e)
-            return Response({'success': False, 'status': 0, 'category': category, 'radius_km': radius,
-                             'error': {'code': 'provider_unavailable', 'retryable': True,
-                                       'message': 'The places service did not answer in time. Please try again.'}},
-                            status=http.HTTP_503_SERVICE_UNAVAILABLE)
-        total_ms = int((time.time() - t0) * 1000)
-        log.info('nearby property=%s category=%s radius=%s cache=%s source=%s results=%s total_ms=%s',
-                 pid, category, radius, meta['cache'], meta['source'], len(results), total_ms)
-        return Response({
-            'success': True, 'status': 1, 'property_location': {'latitude': lat, 'longitude': lon},
-            'category': category, 'category_label': CATEGORIES[category]['label'],
-            'requested_radius_km': radius, 'radius_km': meta['radius_km'], 'total_results': len(results),
-            'total_found': meta['total_found'], 'has_more': meta['total_found'] > len(results), 'results': results,
-            'source': meta['source'], 'cache': meta['cache'], 'fetched_at': meta['fetched_at'], 'total_ms': total_ms,
-            'distance_type': 'straight_line', 'travel_time_available': False, 'client_coordinates_ignored': coords_ignored,
-        })
+            return _perr('property_not_found', 'Property not found.', 404)
+        loc = _record_coords(prop)
+        if not loc:
+            log.warning('nearby: no usable location property=%s', pid)
+            return _perr('no_coordinates', 'This property has no usable map location.', 422, retryable=False)
+        lat, lon, loc_src, loc_prec = loc
+        try:        # client coordinates are never used for the search; a difference points at a front-end problem
+            if d.get('latitude') not in (None, '') and haversine_m(lat, lon, float(d['latitude']), float(d['longitude'])) > 100:
+                log.warning('nearby client coordinates ignored property=%s sent=(%r,%r)', pid, d.get('latitude'), d.get('longitude'))
+        except (TypeError, ValueError, KeyError):
+            return _perr('invalid_coordinates', 'latitude/longitude must be numbers.', 400)
+        return _answer(request, 'property', prop, d, {'latitude': lat, 'longitude': lon, 'source': loc_src, 'precision': loc_prec}, {})
 
 
 # --------------------------------------------------------------------------------------------------
@@ -687,17 +866,18 @@ GEOCODE_CITY_GUARD_KM = 30      # a geocoded point further than this from the pr
 def _geocode_one(params):
     """One geocoding lookup -> (lat, lon) | None. Google Geocoding when a key is configured, else Nominatim."""
     q = params.get('q') or params.get('postalcode')
-    if GOOGLE_KEY:
+    conf = pc.get_config()
+    if conf['enabled'] and conf['key']:
         try:
             r = requests.get('https://maps.googleapis.com/maps/api/geocode/json',
-                             params={'address': q, 'components': 'country:IN', 'key': GOOGLE_KEY},
+                             params={'address': q, 'components': 'country:IN', 'key': conf['key']},
                              timeout=(CONNECT_TIMEOUT_S, 6))
             res = r.json().get('results') or []
             if res:
                 loc = res[0]['geometry']['location']
                 return _valid_coords(loc['lat'], loc['lng'])
         except Exception as e:     # noqa: BLE001
-            log.warning('google geocode failed: %s', e)
+            log.warning('google geocode failed: %s', type(e).__name__)
     time.sleep(1.1)   # Nominatim usage policy: at most 1 request per second
     try:
         r = requests.get('https://nominatim.openstreetmap.org/search',
@@ -738,12 +918,12 @@ def _geocode_project(project):
     return None
 
 
-def _project_coords(project):
-    """-> (lat, lon, source, precision) | None. Stored coordinates first; otherwise the project's own address is
-    geocoded (result cached; the project record itself is never modified)."""
+def _record_coords(project):
+    """Property or project -> (lat, lon, source, precision) | None. Stored coordinates first; otherwise the record's own
+    address is geocoded (result cached; the record itself is never modified)."""
     c = _valid_coords(project.latitude, project.longitude)
     if c:
-        return c[0], c[1], 'project', 'exact'
+        return c[0], c[1], 'stored', 'exact'
     if not ((project.address or '').strip() or (project.address_area or '').strip()):
         return None
     sig = f'{project.address}|{project.address_area}|{project.city_name}|{project.state}'
@@ -757,62 +937,27 @@ def _project_coords(project):
     return (hit['lat'], hit['lon'], 'geocoded', hit['precision']) if hit.get('lat') else None
 
 
-def _perr(code, message, status, **extra):
-    return Response({'success': False, 'status': 0, 'error': {'code': code, 'message': message, **extra}}, status=status)
-
-
 class ProjectNearbyAPIView(APIView):
-    """GET/POST nearby places around a PROJECT. Reuses search() (providers, L1/L2 cache, in-flight sharing)."""
+    """GET/POST nearby places around a PROJECT; same engine and answers as the property endpoint."""
 
     def get(self, request, project_id=None):
-        return self._handle(request.query_params, project_id)
+        return self._handle(request, request.query_params, project_id)
 
     def post(self, request, project_id=None):
-        return self._handle(request.data, project_id)
+        return self._handle(request, request.data, project_id)
 
-    def _handle(self, d, project_id):
-        t0 = time.time()
+    def _handle(self, request, d, project_id):
         pid = str(project_id or d.get('project_id') or '').strip()
-        category = str(d.get('category') or '').strip()
-        if category not in CATEGORIES:
-            return _perr('invalid_category', 'Unknown category.', 400, allowed=sorted(CATEGORIES))
-        try:
-            radius = int(float(d.get('radius_km', 5)))
-        except (TypeError, ValueError):
-            radius = 0
-        if radius not in RADIUS_OPTIONS:
-            return _perr('invalid_radius', 'radius_km must be one of %s.' % list(RADIUS_OPTIONS), 400)
         if not ObjectId.is_valid(pid):
             return _perr('invalid_project', 'A valid project id is required.', 400)
         project = Project.objects.filter(_id=ObjectId(pid), deleted_at__isnull=True).first()
         if not project:
             return _perr('project_not_found', 'Project not found.', 404)
-        loc = _project_coords(project)
+        loc = _record_coords(project)
         if not loc:
-            log.warning('project nearby: no usable location project=%s', pid)
-            return _perr('no_coordinates', 'This project has no usable map location.', 422)
+            log.warning('nearby: no usable location project=%s', pid)
+            return _perr('no_coordinates', 'This project has no usable map location.', 422, retryable=False)
         lat, lon, loc_src, loc_prec = loc
-        loc_payload = {'latitude': lat, 'longitude': lon, 'address': project.address or project.address_area,
-                       'city': project.city_name, 'source': loc_src, 'precision': loc_prec}
-        if str(d.get('resolve_only') or '').lower() in ('1', 'true', 'yes'):
-            # location only (no provider call): lets the page learn the project's coordinates before it asks for places
-            return Response({'success': True, 'status': 1, 'project_id': pid, 'project_name': project.project_name,
-                             'project_location': loc_payload})
-        try:
-            results, meta = search(category, lat, lon, radius)
-        except ProviderError as e:
-            log.error('project nearby failed project=%s category=%s radius=%s: %s', pid, category, radius, e)
-            return _perr('provider_unavailable', 'The places service did not answer in time. Please try again.', 503, retryable=True)
-        total_ms = int((time.time() - t0) * 1000)
-        log.info('project nearby project=%s category=%s radius=%s cache=%s source=%s results=%s total_ms=%s',
-                 pid, category, radius, meta['cache'], meta['source'], len(results), total_ms)
-        results = [{**it, 'road_distance_km': None, 'travel_time_minutes': None} for it in results]
-        return Response({
-            'success': True, 'status': 1, 'project_id': pid, 'project_name': project.project_name,
-            'project_location': loc_payload,
-            'category': category, 'category_label': CATEGORIES[category]['label'],
-            'requested_radius_km': radius, 'radius_km': meta['radius_km'], 'total_results': len(results),
-            'total_found': meta['total_found'], 'has_more': meta['total_found'] > len(results), 'results': results,
-            'source': meta['source'], 'cache': meta['cache'], 'fetched_at': meta['fetched_at'], 'total_ms': total_ms,
-            'distance_type': 'straight_line', 'travel_time_available': False,
-        })
+        location = {'latitude': lat, 'longitude': lon, 'address': project.address or project.address_area,
+                    'city': project.city_name, 'source': 'project' if loc_src == 'stored' else loc_src, 'precision': loc_prec}
+        return _answer(request, 'project', project, d, location, {'project_name': project.project_name})

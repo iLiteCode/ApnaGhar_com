@@ -23,6 +23,7 @@ from django.db import connection
 from pymongo.errors import DuplicateKeyError
 from rest_framework.response import Response
 
+from . import rbac
 from . import config_manager as cm
 from . import email_service as es
 from .account_guard import is_blocked_now
@@ -406,7 +407,7 @@ def direct(user_id, title, message, category='Customer Support', action_url='', 
 
 # ------------------------------------------------------------------------------------------------------------------ admin
 def can_send(user, cfg):
-    return bool(user.is_superuser or cfg['staff_can_send'])
+    return rbac.has(user, 'notifications.create', 'notifications.edit', 'notifications.delete', 'notifications.export')
 
 
 class _N(AdminView):

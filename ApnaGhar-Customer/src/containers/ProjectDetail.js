@@ -2797,7 +2797,7 @@ import {
 import { BsBuildings } from "react-icons/bs";
 import { HiOutlineOfficeBuilding } from "react-icons/hi";
 import { MdOutlineStoreMallDirectory } from "react-icons/md";
-import ProjectNearbyConnectivity from "./ProjectNearbyConnectivity";
+import NearbyConnectivity from "./NearbyConnectivity";
 import {
   ArrowLeft as PhArrowLeft, ArrowRight as PhArrowRight, ArrowSquareOut as PhArrowSquareOut, ArrowsOut as PhArrowsOut,
   ArrowsVertical as PhArrowsVertical, Bed as PhBed, Buildings as PhBuildings, CalendarBlank as PhCalendarBlank,
@@ -3035,12 +3035,13 @@ const ProjectNearbySection = ({ projectId, scrollMargin }) => {
     >
       <ProjectNearbyBoundary>
         {loc.status === "ok" ? (
-          <ProjectNearbyConnectivity
-            projectId={projectId}
+          <NearbyConnectivity
+            kind="project"
+            recordId={projectId}
             baseUrl={apiBase}
             latitude={loc.lat}
             longitude={loc.lon}
-            projectName={loc.name}
+            recordName={loc.name}
             locationNote={note}
           />
         ) : loc.status === "error" ? (

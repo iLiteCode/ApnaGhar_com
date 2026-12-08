@@ -83,6 +83,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     'django.middleware.common.CommonMiddleware',
+    'RealEstateApp_Api.rbac.RBACMiddleware',                     # admin roles / Staff Admin permissions (deny by default)
     'RealEstateApp_Api.account_guard.AccountGuardMiddleware',
     'RealEstateApp_Api.customer_session.SessionIssueMiddleware',  # adds the signed session_token to successful customer sign-ins
     'RealEstateApp_Api.site_config.FeatureGateMiddleware',      # feature switches / maintenance mode from Admin > General Settings

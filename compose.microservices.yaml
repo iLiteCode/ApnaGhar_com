@@ -136,6 +136,8 @@ services:
       NEARBY_PROVIDERS: ${NEARBY_PROVIDERS:-}
       OVERPASS_URLS: ${OVERPASS_URLS:-}
       NEARBY_CACHE_TTL_SECONDS: ${NEARBY_CACHE_TTL_SECONDS:-}
+      CONFIG_ENCRYPTION_KEY: ${CONFIG_ENCRYPTION_KEY:-}         # reads the Google Places key saved in Admin > Settings
+      CONFIG_ENCRYPTION_KEYS: ${CONFIG_ENCRYPTION_KEYS:-}
       MEDIA_ROOT: /app/media
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}                    # the shared backend settings read these at import time (same as the monolith)
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}

@@ -88,7 +88,7 @@ const SetPassword = ({ defaultMobile = "", defaultCountry = "+91", onBack, onClo
       else if (x.code === "weak_password") setErrs({ pw: x.message });
       else if (x.code === "password_exists") setBanner("A password already exists for this account. Use Forgot Password to change it.");
       else if (x.code === "email_mismatch") setErrs({ email: "This account is registered with a different email address. Use the email you registered with." });
-      else if (x.code === "email_unavailable") setErrs({ email: "This email address cannot be used for this account." });
+      else if (x.code === "email_exists") setErrs({ email: x.message });
       else if (x.code === "invalid_email") setErrs({ email: "Enter a valid email address" });
       else setBanner(x.message);
     } finally {

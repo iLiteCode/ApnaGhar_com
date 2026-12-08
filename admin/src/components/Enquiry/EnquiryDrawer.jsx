@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, ExternalLink, Mail, Message
 import { Avatar, Btn, cx, ErrBox, inputCls, Spinner, Thumb, useCall } from "../VirtualTours/tourUi";
 import { Failed, Pill, useLoad, when } from "../shared/adminKit";
 import { api, CATEGORY, KIND, listingPath, mailHref, NA, openWhatsApp, price, PriorityPill, StatusPill, telHref } from "./enquiryShared";
+import { useModuleCan } from "../../NavAccess";
 
 const Section = ({ title, children }) => (
   <section className="mb-4"><h4 className="m-0 mb-2 text-xs font-bold tracking-wide uppercase text-[#6d1fc9]">{title}</h4><div className="p-3 bg-white border rounded-xl border-[#E2E8F0]">{children}</div></section>
@@ -35,7 +36,7 @@ const EnquiryDrawer = ({ target, version, locked, onClose, onAct, onChanged }) =
     return () => { cancelAnimationFrame(frame); document.removeEventListener("keydown", key); before?.focus?.(); };
   }, []);
 
-  const can = d?.viewer.can_manage;
+  const can = useModuleCan("enquiries").edit;
   const act = (payload, after) => run(() => api("action", { kind: r.kind, enquiry_id: r._id, ...payload }), (x) => { toast.success(x.message); after?.(); onChanged(); });
   const c = r?.customer;
 

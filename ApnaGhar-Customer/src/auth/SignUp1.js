@@ -9,6 +9,7 @@ import Login1 from "../auth/Login1";
 import { AuthModal, Field, FieldError, COUNTRY_CODES } from "./AuthUI";
 import { PasswordInput, PasswordStrength, passwordProblem, post, useAuthConfig, explain } from "./AuthForm";
 import EmailSignupOtp from "./EmailSignupOtp";
+import DuplicateAccount, { DUPLICATE_CODES } from "./DuplicateAccount";
 import { useAuthMethod } from "./authMethod";
 import { isLegalRefusal, useSignupLegal } from "../legal/legalApi";
 import { ConsentText, LegalLinks } from "../legal/LegalWidgets";
@@ -51,11 +52,26 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [otpRules, setOtpRules] = useState({}); // code length and resend wait, as reported by the server
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginView, setLoginView] = useState(""); // "forgot" opens password recovery directly
+  const [duplicate, setDuplicate] = useState(""); // server message when an account already exists
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({ name: "", mobile: "", email: "", city: "", companyName: "", agreed: "", password: "", confirmPassword: "" });
 
   const isBuilder = userType === ROLE_BUILDER;
-  const clearErr = (k) => setErrors((p) => (p[k] ? { ...p, [k]: "" } : p));
+  const clearErr = (k) => {
+    setErrors((p) => (p[k] ? { ...p, [k]: "" } : p));
+    if (k === "email" || k === "mobile") setDuplicate("");
+  };
+
+  // inline on the field the server named; the banner with Login / Forgot Password in every case
+  const showDuplicate = (code, message) => {
+    setShowOtpModal(false);
+    setEmailOtp(null);
+    if (code === "email_exists") setErrors((p) => ({ ...p, email: message }));
+    if (code === "mobile_exists") setErrors((p) => ({ ...p, mobile: message }));
+    setDuplicate(message);
+    toast.error(message, { toastId: "signup-duplicate" });
+  };
 
   // searchable city suggestions from existing data (supported cities + cities that currently have listings)
   useEffect(() => {
@@ -112,6 +128,7 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
     if (isSubmitting) return; // no duplicate submissions
     const e = validate();
     setErrors(e);
+    setDuplicate("");
     if (Object.values(e).some(Boolean)) return;
 
     if (isEmailSignup) {
@@ -129,9 +146,10 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
       } catch (err) {
         const x = explain(err);
         if (isLegalRefusal(x.code)) { setAgreed(false); legal.reload(); setErrors({ ...e, agreed: x.message }); }
-        else if (x.code === "email_exists" || x.code === "invalid_email") setErrors({ ...e, email: x.message });
+        else if (DUPLICATE_CODES.includes(x.code)) showDuplicate(x.code, x.message);
+        else if (x.code === "invalid_email") setErrors({ ...e, email: x.message });
         else if (x.code === "weak_password") setErrors({ ...e, password: x.message });
-        else if (x.code === "invalid_mobile" || x.code === "mobile_required" || x.code === "mobile_exists") setErrors({ ...e, mobile: x.message });
+        else if (x.code === "invalid_mobile" || x.code === "mobile_required") setErrors({ ...e, mobile: x.message });
         else if (x.code === "company_required") setErrors({ ...e, companyName: x.message });
         else toast.error(x.message);
       } finally {
@@ -176,10 +194,10 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
         setAgreed(false);
         legal.reload();
         setErrors({ ...e, agreed: msg });
+      } else if (DUPLICATE_CODES.includes(error.response?.data?.code)) {
+        showDuplicate(error.response.data.code, msg);
       } else if (fieldErrs.email) {
-        setErrors({ ...e, email: "This email address is already registered. Please log in or use a different email." });
-      } else if (msg === "Mobile number already registered." || msg === "Mobile number already verified.") {
-        setErrors({ ...e, mobile: "This mobile number is already registered. Please log in." });
+        setErrors({ ...e, email: [].concat(fieldErrs.email)[0] });
       } else if (msg && /email/i.test(msg)) {
         setErrors({ ...e, email: msg });
       } else if (msg) {
@@ -201,6 +219,7 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
         expiresIn={emailOtp.expiresIn}
         resendAfter={emailOtp.resendAfter}
         onEditEmail={() => setEmailOtp(null)} // back to the form: edit the address, then Create Account sends a fresh code
+        onDuplicate={showDuplicate}
         onClose={onClose}
       />
     );
@@ -220,10 +239,12 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
         legalAcceptance={legal.payload(agreed)}
         onClose={onClose}
         onSwitchToSignUp={() => setShowOtpModal(false)}
+        onDuplicate={showDuplicate}
       />
     );
   }
-  if (showLoginModal) return <Login1 onClose={onClose} isOpen={true} defaultMobile={mobile} defaultEmail={email.trim()} />;
+  if (showLoginModal) return <Login1 onClose={onClose} isOpen={true} defaultMobile={mobile} defaultEmail={email.trim()} defaultView={loginView} />;
+  const openLogin = (view = "") => { setLoginView(view); setShowLoginModal(true); };
 
   const roles = [
     { value: ROLE_OWNER, name: "Buyer / Tenant / Owner", desc: "Find, rent, buy or list properties", Icon: FiHome },
@@ -375,6 +396,13 @@ const SignUp1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }
             ? (<><span className="au-spin" aria-hidden="true" />{isEmailSignup ? "Sending code..." : "Sending OTP..."}</>)
             : isBuilder ? "Create Builder Account" : "Create Account"}
         </button>
+        {duplicate && (
+          <DuplicateAccount
+            message={duplicate}
+            onLogin={() => openLogin()}
+            onForgot={authCfg.forgot_password_enabled !== false ? () => openLogin("forgot") : null}
+          />
+        )}
 
         <p className="au-foot">
           Already have an account?{" "}

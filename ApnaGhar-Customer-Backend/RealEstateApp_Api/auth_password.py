@@ -32,6 +32,7 @@ from rest_framework.views import APIView
 
 from . import auth_settings as asx
 from . import email_service as es
+from . import identity
 from . import sms_otp
 from .models import AuthAuditLog, AuthChallenge, AuthThrottle, User, UserCredential
 from .serializers import UserSerializer
@@ -44,6 +45,7 @@ LOGIN_IP_MAX_FAILS = 40             # per IP within the window (shared NAT frien
 LOGIN_WINDOW = timedelta(minutes=15)
 LOGIN_LOCK = timedelta(minutes=15)
 SEND_IP_MAX_PER_HOUR = 20
+DUPLICATE_PROBES_PER_HOUR = 30      # sign-ups refused as duplicates, per IP: the answer cannot be used to harvest accounts
 PASSWORD_MAX_LEN = 128
 
 GENERIC_INVALID = 'Invalid email or password.'
@@ -213,6 +215,15 @@ def _count_in_window(key, window):
     if not row or timezone.now() - row.window_start > window:
         return 0
     return row.count
+
+
+def duplicate_signup_reply(ip, kind='account'):
+    """The caller proved nothing yet: by default the answer does not say whether the number or the e-mail matched."""
+    key = _key('dup:ip', ip)
+    hour = timedelta(hours=1)
+    if _is_locked(key) or _hit(key, DUPLICATE_PROBES_PER_HOUR, window=hour, lock=hour):
+        return _reply(False, TOO_MANY, 'too_many_attempts', http.HTTP_429_TOO_MANY_REQUESTS)
+    return Response(identity.body(kind), status=http.HTTP_409_CONFLICT)
 
 
 # ---- e-mail (centralised service: Admin-managed provider, templates, delivery log) -----------------------------------------
@@ -512,6 +523,8 @@ class PasswordSetAPIView(_Public):
         lang = _lang(request)
         cc = str(request.data.get('country_code') or '').strip()
         mobile = str(request.data.get('mobile_number') or '').strip()
+        if mobile and cc:
+            mobile, cc = identity.tidy_mobile(mobile, cc)
         otp = str(request.data.get('otp') or '').strip()
         password = request.data.get('password')
         email = _norm_email(request.data.get('email'))
@@ -539,8 +552,7 @@ class PasswordSetAPIView(_Public):
         if not user.email:
             if not email or not _valid_email(email):
                 return _reply(False, 'Enter a valid email address.', 'invalid_email')
-            if User.objects.filter(email__iexact=email).exclude(_id=user._id).exists():
-                return _reply(False, 'This email address cannot be used for this account.', 'email_unavailable', http.HTTP_409_CONFLICT)
+            identity.assert_free(email=email, exclude=user._id)         # the mobile OTP was just verified: safe to be specific
             user.email = email
             user.save()
         errors = _password_errors(password, user)

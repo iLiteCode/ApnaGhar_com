@@ -9,6 +9,7 @@ import {
 import { api, Btn, cx, fmtDate, fmtStamp, inputCls, Person, StatusPill, Tag, Thumb } from "./tourUi";
 import { ACTION_LABEL, ActionDialog, AssignModal, DetailsModal, EditModal, propertyPath, RescheduleModal, ScheduleModal, SettingsModal } from "./TourModals";
 import TourCalendar from "./TourCalendar";
+import { useModuleCan } from "../../NavAccess";
 
 const CARDS = [
   ["all", "Total Virtual Tours", Video, "bg-purple-50 text-[#8B2CF5]"], ["today", "Today's Tours", CalendarDays, "bg-indigo-50 text-indigo-600"],
@@ -71,6 +72,7 @@ const ActionMenu = ({ tour, anchor, onAct, onClose }) => {
 };
 
 const VirtualTourManagement = () => {
+  const may = useModuleCan("virtual_tours");
   const location = useLocation();
   const navigate = useNavigate();
   const [scope, setScope] = useState(location.pathname.endsWith("-my") ? "mine" : "all");
@@ -176,8 +178,8 @@ const VirtualTourManagement = () => {
         <div className="flex flex-wrap gap-2">
           <Btn tone="light" onClick={refresh}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Refresh</Btn>
           <Btn tone="light" aria-pressed={view === "calendar"} onClick={() => setView((v) => (v === "table" ? "calendar" : "table"))}>{view === "table" ? <><CalendarDays size={15} />Calendar View</> : <><List size={15} />Table View</>}</Btn>
-          <Btn tone="light" onClick={exportCsv} disabled={exporting}><Download size={15} />{exporting ? "Exporting…" : "Export Report"}</Btn>
-          <Btn tone="navy" disabled={!meta} onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Virtual Tour Settings</Btn>
+          {may.export && <Btn tone="light" onClick={exportCsv} disabled={exporting}><Download size={15} />{exporting ? "Exporting…" : "Export Report"}</Btn>}
+          {may.isSuper && <Btn tone="navy" disabled={!meta} onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Virtual Tour Settings</Btn>}
           <Btn disabled={!meta?.viewer.can_create} title={meta && !meta.viewer.can_create ? "Scheduling is disabled for your account or in settings" : undefined} onClick={() => setModal({ kind: "schedule" })}><CalendarPlus size={15} />Schedule New Tour</Btn>
         </div>
       </header>

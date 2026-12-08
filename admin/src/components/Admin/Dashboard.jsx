@@ -7,6 +7,10 @@ import Chart from "chart.js/auto";
 import { Doughnut } from "react-chartjs-2";
 import { Building2, Home, FolderKanban, Activity, CalendarDays, User } from "lucide-react";
 import "./dashboard.css";
+import { useNavAccess } from "../../NavAccess";
+import { PROJECT_SEE, PROPERTY_SEE } from "../../access";
+import { visibleMenu } from "../Sidebar/menuConfig";
+import { Link } from "react-router-dom";
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Presentation helpers. They only animate how an EXISTING value is shown; the final value is always the backend value.
@@ -83,6 +87,14 @@ const chartTooltip = {
 };
 
 const AdminPage = () => {
+  // sections the account may not see are neither requested nor drawn
+  const { allow } = useNavAccess();
+  const seeProperties = allow(...PROPERTY_SEE);
+  const seeProjects = allow(...PROJECT_SEE);
+  const seeActivity = allow("activity.view");
+  const seeRevenue = allow("plan_history.view");
+  const seeUsers = allow("users.view");
+
   // Summary
   const [property_percent, set_property_percent] = useState("");
   const [user_percent, set_user_percent] = useState("");
@@ -337,10 +349,10 @@ const AdminPage = () => {
     setFromDate(fromDate);
     setToDate(toDate);
     fetchDashboardData(fromDate, toDate);
-    fetchProperties();
-    fetchProjects();
-    fetchActivities();
-  }, []);
+    if (seeProperties) fetchProperties();
+    if (seeProjects) fetchProjects();
+    if (seeActivity) fetchActivities();
+  }, [seeProperties, seeProjects, seeActivity]);
 
   const handleDateChange = (from, to) => {
     setFromDate(from);
@@ -547,14 +559,15 @@ const AdminPage = () => {
 
       {/* Key figures: only values the dashboard API already returns */}
       <section className="agd-grid agd-g4" aria-label="Key figures">
-        <KpiCard icon={Building2} label="Total Properties" value={properties_count} ready={loaded} tone={TONES.indigo} delay={0} />
-        <KpiCard icon={Home} label="Recent Properties" value={recent_properties} ready={loaded} tone={TONES.emerald} delay={70} />
-        <KpiCard icon={FolderKanban} label="Recent Projects" value={recent_projects} ready={loaded} tone={TONES.amber} delay={140} />
-        <KpiCard icon={Activity} label="Activities" value={activities_count} ready={loaded} tone={TONES.rose} delay={210} />
+        {seeProperties && <KpiCard icon={Building2} label="Total Properties" value={properties_count} ready={loaded} tone={TONES.indigo} delay={0} />}
+        {seeProperties && <KpiCard icon={Home} label="Recent Properties" value={recent_properties} ready={loaded} tone={TONES.emerald} delay={70} />}
+        {seeProjects && <KpiCard icon={FolderKanban} label="Recent Projects" value={recent_projects} ready={loaded} tone={TONES.amber} delay={140} />}
+        {seeActivity && <KpiCard icon={Activity} label="Activities" value={activities_count} ready={loaded} tone={TONES.rose} delay={210} />}
       </section>
 
       <section className="agd-grid agd-g2" aria-label="Distribution charts">
-        <div className="agd-card agd-rise" style={{ "--d": "120ms" }}>
+        {seeRevenue && (
+<div className="agd-card agd-rise" style={{ "--d": "120ms" }}>
           <div className="agd-card-head"><h3>Revenue Distribution</h3></div>
           <div className="agd-chart">
             {!loaded ? (
@@ -566,16 +579,18 @@ const AdminPage = () => {
             )}
           </div>
         </div>
+)}
+        {seeProperties && (
         <div
           className="agd-card agd-clickable agd-rise"
           style={{ "--d": "180ms" }}
-          onClick={handleNavigate}
-          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleNavigate()}
+          onClick={seeUsers ? handleNavigate : undefined}
+          onKeyDown={(e) => seeUsers && (e.key === "Enter" || e.key === " ") && handleNavigate()}
           role="button"
           tabIndex={0}
           title="Open Properties Added By"
         >
-          <div className="agd-card-head"><h3>Properties Added By</h3><span className="agd-pill">View details</span></div>
+          <div className="agd-card-head"><h3>Properties Added By</h3>{seeUsers && <span className="agd-pill">View details</span>}</div>
           <div className="agd-chart">
             {!loaded ? (
               <div className="agd-skel" style={{ height: "100%" }} />
@@ -586,9 +601,10 @@ const AdminPage = () => {
             )}
           </div>
         </div>
+        )}
       </section>
 
-      <section className="agd-grid agd-g3" aria-label="Properties by listing type">
+      {seeProperties && <section className="agd-grid agd-g3" aria-label="Properties by listing type">
         {mix.map((m, i) => (
           <div className="agd-card agd-mix agd-rise" style={{ "--d": `${i * 70}ms`, "--ring": m.ring }} key={m.label}>
             <div className="agd-ring" style={{ "--p": grown ? clampPct(m.value) : 0 }} aria-hidden="true"><span>{Math.round(clampPct(m.value))}%</span></div>
@@ -598,10 +614,11 @@ const AdminPage = () => {
             </div>
           </div>
         ))}
-      </section>
+      </section>}
 
       <section className="agd-grid agd-g3" aria-label="Availability, summary and approval">
-        <div className="agd-card agd-col agd-rise" style={{ "--d": "0ms", minHeight: 360 }}>
+        {seeProperties && (
+<div className="agd-card agd-col agd-rise" style={{ "--d": "0ms", minHeight: 360 }}>
           <div className="agd-card-head"><h3>Properties Availability</h3></div>
           <div className="agd-tabs" role="tablist" aria-label="Availability view">
             {["Available", "Sold"].map((t) => (
@@ -621,6 +638,7 @@ const AdminPage = () => {
             <canvas id="revenueChart" style={{ width: "100%", height: "100%" }}></canvas>
           </div>
         </div>
+)}
 
         <div className="agd-card agd-col agd-rise" style={{ "--d": "70ms", minHeight: 360 }}>
           <div className="agd-card-head"><h3>Summary</h3></div>
@@ -639,7 +657,8 @@ const AdminPage = () => {
           </div>
         </div>
 
-        <div className="agd-card agd-col agd-rise" style={{ "--d": "140ms", minHeight: 360 }}>
+        {seeProperties && (
+<div className="agd-card agd-col agd-rise" style={{ "--d": "140ms", minHeight: 360 }}>
           <div className="agd-card-head">
             <h3>Properties Approval Status</h3>
             <span className="agd-pill">{`(${properties_count})`}</span>
@@ -657,10 +676,12 @@ const AdminPage = () => {
             <em>{`${Disapproved.toFixed(2)}%`}</em>
           </div>
         </div>
+)}
       </section>
 
       <section className="agd-grid agd-g3" aria-label="Recent activity">
-        <div className="agd-card agd-col agd-rise" style={{ "--d": "0ms", minHeight: 380 }}>
+        {seeProperties && (
+<div className="agd-card agd-col agd-rise" style={{ "--d": "0ms", minHeight: 380 }}>
           <div className="agd-card-head">
             <h3>Recent Properties</h3>
             <span className="agd-pill">{`(${recent_properties})`}</span>
@@ -686,8 +707,10 @@ const AdminPage = () => {
           </ul>
           <button type="button" onClick={handleViewAll} className="agd-btn">View All</button>
         </div>
+)}
 
-        <div className="agd-card agd-col agd-rise" style={{ "--d": "70ms", minHeight: 380 }}>
+        {seeProjects && (
+<div className="agd-card agd-col agd-rise" style={{ "--d": "70ms", minHeight: 380 }}>
           <div className="agd-card-head">
             <h3>Recent Projects</h3>
             <span className="agd-pill">{`(${recent_projects})`}</span>
@@ -713,8 +736,10 @@ const AdminPage = () => {
           </ul>
           <button type="button" onClick={handleViewAllProject} className="agd-btn">View All</button>
         </div>
+)}
 
-        <div className="agd-card agd-col agd-rise" style={{ "--d": "140ms", minHeight: 380 }}>
+        {seeActivity && (
+<div className="agd-card agd-col agd-rise" style={{ "--d": "140ms", minHeight: 380 }}>
           <div className="agd-card-head">
             <h3>Activities</h3>
             <span className="agd-pill">{`(${activities_count})`}</span>
@@ -743,9 +768,39 @@ const AdminPage = () => {
           </ul>
           <button type="button" onClick={handleSubmit} className="agd-btn">View All</button>
         </div>
+)}
       </section>
     </div>
   );
 };
 
-export default AdminPage;
+// Home page of every admin account. The overview needs the Dashboard permission; other staff get the list of what they can open.
+const AdminHome = () => {
+  const { admin, open, allow } = useNavAccess();
+  if (allow("dashboard.view")) return <AdminPage />;
+  const sections = visibleMenu(open);
+  return (
+    <div className="agd-page">
+      <header className="agd-head">
+        <div>
+          <h1 className="agd-title">Welcome, {admin?.full_name || admin?.username}</h1>
+          <p className="agd-sub">{admin?.role}{admin?.department ? ` · ${admin.department}` : ""}</p>
+        </div>
+      </header>
+      {sections.length === 0 ? (
+        <div className="agd-card"><p style={{ margin: 0 }}>No modules have been assigned to your account yet. Ask a Super Admin to grant you access.</p></div>
+      ) : (
+        <section className="agd-grid agd-g3" aria-label="Your modules">
+          {sections.flatMap((section) => section.items).map((item) => (
+            <Link key={item.id} to={item.href || item.children[0].href} className="agd-card" style={{ display: "flex", alignItems: "center", gap: 14, textDecoration: "none", color: "#201D4D" }}>
+              <item.icon size={26} color="#8B2CF5" />
+              <b>{item.label}</b>
+            </Link>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+};
+
+export default AdminHome;

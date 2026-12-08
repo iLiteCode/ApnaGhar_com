@@ -16,8 +16,10 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 
+from . import rbac
 from . import auth_password as ap
 from . import email_service as es
+from . import identity
 from .account_guard import BLOCKED_STATUSES, expire_due_blocks, is_blocked_now
 from .config_manager import ConfigError, _Editor, _Viewer, _err, _get_row, _ok, _pub, _write_row
 from .email_signup import ALLOWED_CC
@@ -174,7 +176,9 @@ def _filtered(data):
     """ORM filters for simple columns; derived ones (verification / method / login sort) are applied in Python by the caller."""
     scope = str(data.get('scope') or 'all').lower()
     qs = User.objects.all()
-    if scope == 'deleted':
+    if scope == 'duplicates':                   # deleted accounts hold their number / address too
+        pass
+    elif scope == 'deleted':
         qs = qs.filter(deleted_at__isnull=False)
     else:
         qs = qs.filter(deleted_at__isnull=True)
@@ -210,9 +214,17 @@ class UserListAPIView(_Viewer):
         users = list(qs)
         creds = _creds_for(users)
         rows = [_row(u, creds.get(str(u._id))) for u in users]
+        if scope == 'duplicates' and not request.user.is_superuser:
+            return _err('Only the Super Admin can view duplicate accounts.', 403, code='elevated_required')
+        if request.user.is_superuser:
+            flags = _duplicate_flags(identity.duplicate_groups())
+            for r in rows:
+                r['duplicate_mobile'], r['duplicate_email'] = 'mobile' in flags.get(r['_id'], ()), 'email' in flags.get(r['_id'], ())
 
         def keep(r):
-            if scope == 'active' and r['state'] != 'active':
+            if scope == 'duplicates' and not (r.get('duplicate_mobile') or r.get('duplicate_email')):
+                return False
+            if scope == 'active'and r['state'] != 'active':
                 return False
             if scope == 'blocked' and r['state'] != 'blocked':
                 return False
@@ -259,6 +271,8 @@ class UserStatsAPIView(_Viewer):
             c['email_registered'] += r['registration_method'] == 'email'
             c['mobile_registered'] += r['registration_method'] == 'mobile'
         c['deleted'] = User.objects.filter(deleted_at__isnull=False).count()
+        if request.user.is_superuser:
+            c['duplicate_accounts'] = len(_duplicate_flags(identity.duplicate_groups()))
         return _ok('OK', stats=c, definitions={
             'active': 'not blocked, not deleted, verified', 'verified': 'account status Verified', 'email_registered': 'created through Email Sign Up',
             'mobile_registered': 'created through Mobile OTP'})
@@ -324,8 +338,8 @@ class UserUpdateAPIView(_Editor):
         email = str(d.get('email', u.email) or '').strip().lower()
         if not EMAIL_RE.match(email) or len(email) > 254:
             errors['email'] = 'Enter a valid email address.'
-        mobile = re.sub(r'\D', '', str(d.get('mobile_number', cur_mobile) or ''))
         cc = str(d.get('country_code', cur_cc or '+91') or '+91').strip()
+        mobile, cc = identity.tidy_mobile(str(d.get('mobile_number', cur_mobile) or '').strip(), cc)
         if not mobile:
             errors['mobile_number'] = 'Mobile number is required.'
         elif not re.fullmatch(r'\d{10}', mobile) or cc not in ALLOWED_CC or (cc == '+91' and not re.fullmatch(r'[6-9]\d{9}', mobile)):
@@ -348,9 +362,9 @@ class UserUpdateAPIView(_Editor):
             if not pw or not request.user.check_password(pw):
                 _audit(request, u._id, 'user_update', ok=False, detail='reauthentication failed')
                 return _err('Enter your admin password to confirm this change.', 403, code='reauth_required')
-        if email_changed and User.objects.filter(email__iexact=email).exclude(_id=u._id).exists():
+        if email_changed and identity.taken(email=email, exclude=u._id):
             return _err('This email address is already used by another account.', 409, code='email_exists', errors={'email': 'Already registered.'})
-        if mobile_changed and User.objects.filter(mobile_number=mobile, deleted_at__isnull=True).exclude(_id=u._id).exists():
+        if mobile_changed and identity.taken(mobile, cc, exclude=u._id):
             return _err('This mobile number is already registered to another account.', 409, code='mobile_exists', errors={'mobile_number': 'Already registered.'})
 
         prev = {'full_name': u.full_name, 'email': u.email, 'mobile': cur_mobile, 'country_code': cur_cc, 'city': u.city, 'user_type': u.user_type,
@@ -363,7 +377,9 @@ class UserUpdateAPIView(_Editor):
                 fields.update(mobile_number=mobile, country_code=cc, mobile_verified=0, mobile_verified_at=None)
             else:                                    # contact-only number of an e-mail account: stays contact-only
                 fields.update(unverified_mobile=mobile, unverified_country_code=cc, mobile_verified=u.mobile_verified or 0)
-        User.objects.filter(_id=u._id).update(**fields)
+        keys = identity.keys_for(u._id, fields)
+        with identity.guard():
+            User.objects.filter(_id=u._id).update(**fields, **keys)
         if email_changed:
             UserCredential.objects.filter(user_id=str(u._id)).update(email_verified=0, verified_email='')
         img = request.FILES.get('profile_image') if hasattr(request, 'FILES') else None
@@ -461,11 +477,96 @@ class UserRestoreAPIView(_Editor):
             return _err('User not found.', 404, code='user_not_found')
         if u.deleted_at is None:
             return _err('This user is not deleted.', 409, code='not_deleted')
-        if u.email and User.objects.filter(email__iexact=u.email, deleted_at__isnull=True).exclude(_id=u._id).exists():
-            return _err('Another active account already uses this email address.', 409, code='email_exists')
+        conflicts = identity.active_conflicts(u._id)
+        if conflicts:
+            what = 'email address' if conflicts[0] == 'email' else 'mobile number'
+            return _err(f'Another active account already uses this {what}.', 409, code=identity.CODES[conflicts[0]])
         User.objects.filter(_id=u._id).update(deleted_at=None, deleted_by=None, delete_reason=None, updated_at=timezone.now())   # status (incl. a block) is untouched
         _audit(request, u._id, 'restore', {'deleted_at': u.deleted_at, 'delete_reason': u.delete_reason}, {'status': u.status})
         return _ok('User restored.', user=_row(_get_user(u._id)))
+
+
+# ---------------------------------------------------------------------------------------------------------------- duplicate identities
+def _duplicate_flags(groups):
+    flags = {}
+    for g in groups:
+        for uid in g['user_ids']:
+            flags.setdefault(uid, set()).add(g['kind'])
+    return flags
+
+
+def _related(uid):
+    """What is attached to the account, so the Super Admin can tell which one the customer really uses. Counts only; nothing moves."""
+    db = identity.users().database
+    return {'properties': db.property.count_documents({'user_id': uid}), 'projects': db.project.count_documents({'user_id': uid}),
+            'plan_orders': db.purchase_plan_orders.count_documents({'user_id': uid}), 'offers': db.offers.count_documents({'user_id': uid}),
+            'enquiries': db.property_enquiry.count_documents({'user_id': uid}) + db.project_enquiry.count_documents({'user_id': uid}),
+            'virtual_tours': db.virtual_tour_schedules.count_documents({'$or': [{'user_id': uid}, {'property_owner_id': uid}]}),
+            'saved_properties': db.favourite_property.count_documents({'user_id': uid})}
+
+
+class UserDuplicatesAPIView(_Viewer):
+    def post(self, request):
+        if not request.user.is_superuser:
+            return _err('Only the Super Admin can view duplicate accounts.', 403, code='elevated_required')
+        groups = identity.duplicate_groups()
+        ids = sorted({i for g in groups for i in g['user_ids']})
+        found = [u for u in (_get_user(i) for i in ids) if u]
+        creds = _creds_for(found)
+        accounts = {str(u._id): {**_row(u, creds.get(str(u._id))), 'related': _related(str(u._id)),
+                                 'password_set': bool(creds.get(str(u._id)) and creds[str(u._id)].password_hash)} for u in found}
+        return _ok('OK', total_accounts=len(ids),
+                   groups=[{'kind': g['kind'], 'value': g['value'], 'accounts': [accounts[i] for i in g['user_ids'] if i in accounts]} for g in groups])
+
+
+class UserDuplicateReleaseAPIView(_Editor):
+    """Resolves one conflict by taking the shared number / address OFF one account. Nothing else changes: the account, its listings,
+    payments and history stay, and the removed value is kept on the record (users.released_identities) and in the audit log."""
+
+    def post(self, request):
+        if not request.user.is_superuser:
+            return _err('Only the Super Admin can resolve duplicate accounts.', 403, code='elevated_required')
+        d = request.data
+        u = _get_user(d.get('user_id'))
+        if u is None:
+            return _err('User not found.', 404, code='user_not_found')
+        kind, value = str(d.get('kind') or ''), str(d.get('value') or '')
+        group = next((g for g in identity.duplicate_groups() if g['kind'] == kind and g['value'] == value), None)
+        if group is None or str(u._id) not in group['user_ids']:
+            return _err('This account is no longer part of that duplicate.', 409, code='not_duplicate')
+        reason = re.sub(r'\s+', ' ', str(d.get('reason') or '')).strip()[:500]
+        if len(reason) < 3:
+            return _err('A reason is required.', code='reason_required')
+        pw = str(d.get('admin_password') or '')
+        if not pw or not request.user.check_password(pw):
+            _audit(request, u._id, 'duplicate_release', ok=False, detail='reauthentication failed')
+            return _err('Enter your admin password to confirm this change.', 403, code='reauth_required')
+
+        unset, removed = {}, []
+        if kind == 'email':
+            removed.append({'field': 'email', 'stored': u.email})
+            unset = {'email': None, 'email_verified': 0, 'email_verified_at': None}
+        else:
+            if identity.canonical_mobile(u.mobile_number, u.country_code) == value:
+                removed.append({'field': 'mobile_number', 'stored': u.mobile_number, 'country_code': u.country_code})
+                unset.update(mobile_number='', mobile_verified=0, mobile_verified_at=None)
+            if identity.canonical_mobile(u.unverified_mobile, u.unverified_country_code or u.country_code) == value:
+                removed.append({'field': 'unverified_mobile', 'stored': u.unverified_mobile, 'country_code': u.unverified_country_code})
+                unset.update(unverified_mobile=None, unverified_country_code=None)
+        keeps_mobile = bool(unset.get('mobile_number', u.mobile_number))
+        keeps_email = bool(unset.get('email', u.email))
+        if u.deleted_at is None and not (keeps_mobile or keeps_email) and str(d.get('confirm_no_login')).lower() not in ('true', '1'):
+            return _err('This account would be left with no way to sign in. Confirm that this is intended.', 409, code='no_sign_in_left')
+
+        now = timezone.now()
+        identity.users().update_one({'_id': u._id}, {
+            '$set': {**unset, 'updated_at': now, 'mobile_key': None, 'email_key': None},
+            '$push': {'released_identities': {'$each': [{**r, 'at': now, 'by': request.user.username, 'reason': reason} for r in removed]}}})
+        if kind == 'email':
+            UserCredential.objects.filter(user_id=str(u._id)).update(email_verified=0, verified_email='')
+        identity.sync_keys()
+        _audit(request, u._id, 'duplicate_release', {r['field']: r['stored'] for r in removed}, {r['field']: '' for r in removed}, reason)
+        return _ok('Removed from this account. The account and all of its data are unchanged.', user=_row(_get_user(u._id)))
 
 
 # ---------------------------------------------------------------------------------------------------------------- password reset
@@ -517,7 +618,10 @@ class UserActivityAPIView(_Viewer):
 
 class UserSettingsAPIView(_Viewer):
     def post(self, request):
-        return _ok('OK', settings=get_settings(), can_edit=bool(request.user.is_superuser), can_edit_sensitive=_may_edit_sensitive(request.user),
+        cfg = get_settings()
+        if not request.user.is_superuser:
+            cfg = {k: v for k, v in cfg.items() if k in rbac.PAGE_RULE_KEYS}
+        return _ok('OK', settings=cfg, can_edit=bool(request.user.is_superuser), can_edit_sensitive=_may_edit_sensitive(request.user),
                    viewer={'username': request.user.username, 'is_staff': bool(request.user.is_staff), 'is_superuser': bool(request.user.is_superuser)},
                    sensitive_policy=_sensitive_policy(), options={
             'page_sizes': list(PAGE_SIZES), 'durations': list(DURATIONS), 'sorts': list(SORTS)})

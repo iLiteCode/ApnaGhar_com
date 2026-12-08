@@ -1,8 +1,8 @@
 // Single source of truth for the admin sidebar.
 //
 // Every entry points at a page that exists and works today (existing admin pages, or the existing list pages opened with a filter such as
-// /properties?scope=pending). Nothing here is a placeholder. `module` is the permission the SERVER grants (see /cust_api/admin_nav/me); the
-// sidebar hides what the account may not open, and the superuser-only pages are also refused by their own API.
+// /properties?scope=pending). Nothing here is a placeholder. An entry is shown only when the account may open its page: the rule comes from
+// access.js (the same one the route guard uses), unless the entry names a narrower `need`. The server checks every request again.
 //
 // Deliberately NOT listed (no module exists to open): Buyers / Tenants (stored roles are Owner / Agent / Builder / Cp), City and Location
 // management, Site Visit management, Support Tickets, Complaints, Coupons, SMS / Push / E-mail notification channels, Reports, Roles and
@@ -12,6 +12,7 @@ import {
   Scale, UserCog, ScrollText, Plus, Clock, BadgeCheck, Star, Ban, Trash2, List, CheckCircle2, XCircle, Mail, Smartphone, UserRound, HardHat,
   KeyRound, ReceiptText, Cookie, TriangleAlert, ListChecks, LifeBuoy, UserCheck, Bot, Tag, Banknote, Wrench, FileText, ShieldCheck, Activity, Send, CalendarCheck, Cog, Shield, HelpCircle, Info, Lock,
 } from "lucide-react";
+import { requirementFor } from "../../access";
 
 const leaf = (id, label, href, icon, extra = {}) => ({ id, label, href, icon, ...extra });
 
@@ -20,8 +21,8 @@ export const MENU = [
     heading: "OVERVIEW",
     items: [
       { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, module: "dashboard", children: [
-        leaf("dash-overview", "Admin Overview", "/admin", LayoutDashboard),
-        leaf("dash-activity", "Recent Activity", "/activities", Activity),
+        leaf("dash-overview", "Admin Overview", "/admin", LayoutDashboard, { need: ["dashboard.view"] }),
+        leaf("dash-activity", "Recent Activity", "/activities", Activity, { need: ["activity.view"] }),
       ] },
     ],
   },
@@ -31,7 +32,7 @@ export const MENU = [
       { id: "properties", label: "Property Management", icon: Home, module: "properties", badge: "pending_properties", children: [
         leaf("prop-all", "All Properties", "/properties", List),
         leaf("prop-add", "Add Property", "/add-property", Plus),
-        leaf("prop-pending", "Pending Approvals", "/properties?scope=pending", Clock, { badge: "pending_properties" }),
+        leaf("prop-pending", "Pending Approvals", "/properties?scope=pending", Clock, { badge: "pending_properties", need: ["properties.view"] }),
         leaf("prop-verified", "Verified Properties", "/properties?scope=verified", BadgeCheck),
         leaf("prop-featured", "Featured Properties", "/properties?scope=featured", Star),
         leaf("prop-blocked", "Blocked Properties", "/properties?scope=blocked", Ban),
@@ -41,7 +42,7 @@ export const MENU = [
       { id: "projects", label: "Project Management", icon: FolderKanban, module: "projects", badge: "pending_projects", children: [
         leaf("proj-all", "All Projects", "/projects", List),
         leaf("proj-add", "Add Project", "/add-project", Plus),
-        leaf("proj-pending", "Pending Projects", "/projects?scope=pending", Clock, { badge: "pending_projects" }),
+        leaf("proj-pending", "Pending Projects", "/projects?scope=pending", Clock, { badge: "pending_projects", need: ["projects.view"] }),
         leaf("proj-approved", "Approved Projects", "/projects?scope=published", CheckCircle2),
         leaf("proj-featured", "Featured Projects", "/projects?scope=featured", Star),
         leaf("proj-deleted", "Deleted Projects", "/projects?scope=deleted", Trash2),
@@ -52,10 +53,10 @@ export const MENU = [
         leaf("amen-add", "Add Amenity", "/add-amenity", Plus),
       ] },
       { id: "approvals", label: "Listing Approvals", icon: ClipboardCheck, module: "properties", badge: "pending_listings", children: [
-        leaf("appr-prop", "Property Approvals", "/properties?scope=pending", Home, { badge: "pending_properties" }),
-        leaf("appr-proj", "Project Approvals", "/projects?scope=pending", FolderKanban, { badge: "pending_projects", module: "projects" }),
-        leaf("appr-rej-prop", "Rejected Properties", "/properties?scope=rejected", XCircle),
-        leaf("appr-rej-proj", "Rejected Projects", "/projects?scope=rejected", XCircle, { module: "projects" }),
+        leaf("appr-prop", "Property Approvals", "/properties?scope=pending", Home, { badge: "pending_properties", need: ["property_approvals.view"] }),
+        leaf("appr-proj", "Project Approvals", "/projects?scope=pending", FolderKanban, { badge: "pending_projects", need: ["project_approvals.view"] }),
+        leaf("appr-rej-prop", "Rejected Properties", "/properties?scope=rejected", XCircle, { need: ["property_approvals.view"] }),
+        leaf("appr-rej-proj", "Rejected Projects", "/projects?scope=rejected", XCircle, { need: ["project_approvals.view"] }),
       ] },
     ],
   },
@@ -119,6 +120,7 @@ export const MENU = [
         leaf("set-otp", "Mobile OTP Settings", "/admin-settings/otp-setting", Smartphone),
         leaf("set-email", "Email OTP / SMTP Settings", "/admin-settings/email-setting", Mail),
         leaf("set-ai", "AI API Key Settings", "/admin-settings/ai-api-key-setting", Bot),
+        leaf("set-places", "Google Places Settings", "/admin-settings/google-places-settings", Bot),
         leaf("set-price", "Dynamic Pricing Settings", "/admin-settings/dynamic-price", Tag),
         leaf("set-users", "User Management Settings", "/customers?settings=1", Users, { module: "users" }),
         leaf("set-props", "Property Management Settings", "/properties?settings=1", Home, { module: "properties" }),
@@ -163,15 +165,16 @@ export const isLeafActive = (href, location) => {
   return !VIEW_KEYS.some((k) => cur.has(k));
 };
 
-// everything the account may open, as a flat list (also what the menu search looks through)
-export const visibleMenu = (can) =>
-  MENU.map((sec) => ({
+// everything the account may open (also what the menu search looks through). `open` comes from useNavAccess().
+export const visibleMenu = (open) => {
+  const shown = (leafItem) => { const { path } = parseHref(leafItem.href); return open(leafItem.need || requirementFor(path, leafItem.href.split("?")[1])); };
+  return MENU.map((sec) => ({
     ...sec,
     items: sec.items
-      .filter((it) => can(it.module))
-      .map((it) => (it.children ? { ...it, children: it.children.filter((c) => can(c.module || it.module)) } : it))
-      .filter((it) => !it.children || it.children.length > 0),
+      .map((it) => (it.children ? { ...it, children: it.children.filter(shown) } : it))
+      .filter((it) => (it.children ? it.children.length > 0 : shown(it))),
   })).filter((sec) => sec.items.length > 0);
+};
 
 export const flatLeaves = (sections) => {
   const out = [];

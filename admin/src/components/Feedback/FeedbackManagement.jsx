@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Btn, Check, cx, ErrBox, Field, inputCls, Modal, Note, Spinner, useCall } from "../VirtualTours/tourUi";
 import { csv, Empty, Failed, makeApi, mediaUrl, Page, Pager, Panel, Pill, SearchBox, Skeleton, Stats, TableShell, Tabs, Td, useDebounced, useLoad, useMenu, when } from "../shared/adminKit";
+import { useModuleCan } from "../../NavAccess";
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, Legend, LinearScale, LineElement, PointElement, Tooltip);
 const api = makeApi("admin_feedback");
@@ -146,7 +147,6 @@ const SettingsModal = ({ onClose, onSaved }) => {
           <Field label="Default priority"><select className={inputCls} disabled={!edit} value={s.default_priority} onChange={(e) => setS({ ...s, default_priority: e.target.value })}>{Object.entries(PRIORITY).map(([k, x]) => <option key={k} value={k}>{x[1]}</option>)}</select></Field>
           <Field label="Auto-assignment"><select className={inputCls} disabled={!edit} value={s.auto_assign} onChange={(e) => setS({ ...s, auto_assign: e.target.value })}><option value="none">Off</option><option value="least_loaded">Least busy admin</option></select></Field>
         </div>
-        {tog("staff_can_manage", "Staff Admins may reply to and manage feedback", "Assigning, deleting and these settings stay Super Admin only.")}
         <ErrBox>{err}</ErrBox>
       </>)}
     </Modal>
@@ -154,6 +154,7 @@ const SettingsModal = ({ onClose, onSaved }) => {
 };
 
 const FeedbackManagement = () => {
+  const may = useModuleCan("feedback");
   const [tab, setTab] = useState("all");
   const [f, setF] = useState(EMPTY);
   const [sort, setSort] = useState("newest");
@@ -203,7 +204,7 @@ const FeedbackManagement = () => {
 
   return (
     <Page title="Customer Feedback Management" subtitle="Monitor customer satisfaction, manage feedback and improve the ApnaGhar experience."
-      actions={<><Btn tone="light" onClick={refresh}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Refresh</Btn><Btn tone="light" onClick={() => pickTab("analytics")}><BarChart3 size={15} />Feedback Analytics</Btn><Btn tone="light" onClick={exportReport}><Download size={15} />Export Report</Btn><Btn tone="navy" onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Feedback Settings</Btn></>}>
+      actions={<><Btn tone="light" onClick={refresh}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Refresh</Btn><Btn tone="light" onClick={() => pickTab("analytics")}><BarChart3 size={15} />Feedback Analytics</Btn>{may.export && <Btn tone="light" onClick={exportReport}><Download size={15} />Export Report</Btn>}{may.isSuper && <Btn tone="navy" onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Feedback Settings</Btn>}</>}>
       <ToastContainer position="top-right" autoClose={4500} style={{ zIndex: 1200 }} />
       {d && !d.settings.enabled && <Note>Feedback collection is switched off: the website refuses new submissions.</Note>}
       {d && !d.viewer.can_manage && <div className="mb-3 text-xs text-[#64748B]">Your account can read feedback but not change it.</div>}

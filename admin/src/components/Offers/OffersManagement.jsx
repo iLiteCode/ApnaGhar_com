@@ -9,6 +9,7 @@ import { Btn, cx, ErrBox, inputCls, Modal, useCall } from "../VirtualTours/tourU
 import { api, Approval, Banner, copyText, CouponTicket, csv, minorText, OfferCard, Publication, remaining, rupees, when } from "./offerUi";
 import { CouponForm, OfferForm } from "./OfferForms";
 import { Analytics, ConfirmAction, DetailsModal, exportRedemptions, NotifyModal, PreviewModal, RedemptionTable, SettingsModal } from "./OfferPanels";
+import { useModuleCan } from "../../NavAccess";
 
 const TABS = [["all", "All Offers"], ["active", "Active Offers"], ["pending", "Pending Approval"], ["scheduled", "Scheduled"], ["expired", "Expired"], ["rejected", "Rejected"],
   ["inactive", "Inactive"], ["coupons", "Coupons"], ["archived", "Archived"], ["redemptions", "Redemption History"], ["analytics", "Analytics"]];
@@ -16,28 +17,28 @@ const EMPTY = { search: "", category: "", approval: "", publication: "", discoun
 const SORTS = [["newest", "Newest"], ["oldest", "Oldest"], ["expiry", "Expiry date"], ["discount", "Highest discount"], ["redeemed", "Most redeemed"], ["priority", "Priority"], ["start", "Start date"], ["name_asc", "Name A–Z"], ["name_desc", "Name Z–A"]];
 const COLUMNS = [["Sr. No."], ["Offer Image"], ["Offer Name", "name_asc", "name_desc"], ["Offer Category"], ["Discount", "discount"], ["Coupon Code"], ["Start Date", "start"], ["Expiry Date", "expiry"], ["Usage", "redeemed"], ["Approval"], ["Publication"], ["Created By", "newest", "oldest"], ["Actions"]];
 
-const offerActions = (o, viewer, settings) => {
-  const m = viewer?.can_manage;
+const offerActions = (o, viewer, settings, may) => {
   const a = [["view", Eye, "View Details"]];
-  if (o.publication !== "archived" && m) {
-    a.push(["edit", Pencil, "Edit Offer"]);
-    if (o.approval !== "approved") a.push(["approve", CheckCircle2, "Approve Offer"]);
-    if (o.approval !== "rejected") a.push(["reject", XCircle, "Reject Offer"]);
-    a.push(o.is_active ? ["deactivate", PauseCircle, "Deactivate Offer"] : ["activate", PlayCircle, "Activate Offer"], ["schedule", CalendarPlus, "Schedule Offer"], ["duplicate", Copy, "Duplicate Offer"],
-      o.is_featured ? ["unfeature", StarOff, "Remove Featured Status"] : ["feature", Star, "Mark as Featured"]);
+  if (o.publication !== "archived") {
+    if (may.edit) a.push(["edit", Pencil, "Edit Offer"]);
+    if (may.approve && o.approval !== "approved") a.push(["approve", CheckCircle2, "Approve Offer"]);
+    if (may.reject && o.approval !== "rejected") a.push(["reject", XCircle, "Reject Offer"]);
+    if (may.edit) a.push(o.is_active ? ["deactivate", PauseCircle, "Deactivate Offer"] : ["activate", PlayCircle, "Activate Offer"], ["schedule", CalendarPlus, "Schedule Offer"]);
+    if (may.create) a.push(["duplicate", Copy, "Duplicate Offer"]);
+    if (may.edit) a.push(o.is_featured ? ["unfeature", StarOff, "Remove Featured Status"] : ["feature", Star, "Mark as Featured"]);
   }
   a.push(["preview", Smartphone, "Preview Offer"], ["stats", BarChart3, "View Analytics"], ["history", Receipt, "View Redemption History"]);
   if (viewer?.is_superuser && o.publication === "live" && (settings?.promo_email || settings?.promo_sms)) a.push(["notify", Send, "Notify Opted-in Customers"]);
-  if (m) a.push(o.publication === "archived" ? ["restore", ArchiveRestore, "Restore Offer"] : ["archive", Archive, "Archive Offer"]);
+  if (may.delete) a.push(o.publication === "archived" ? ["restore", ArchiveRestore, "Restore Offer"] : ["archive", Archive, "Archive Offer"]);
   if (viewer?.is_superuser && o.source === "admin" && !o.redemptions && !o.bookings) a.push(["delete", Trash2, "Delete Offer"]);
   return a;
 };
-const couponActions = (c, viewer) => {
-  const m = viewer?.can_manage;
+const couponActions = (c, may) => {
   const a = [["copy", Copy, "Copy Code"]];
-  if (m && !c.archived) a.push(["editc", Pencil, "Edit Coupon"], c.is_active ? ["deactivate", PauseCircle, "Deactivate Coupon"] : ["activate", PlayCircle, "Activate Coupon"], ["duplicate", Copy, "Duplicate Coupon"]);
+  if (may.edit && !c.archived) a.push(["editc", Pencil, "Edit Coupon"], c.is_active ? ["deactivate", PauseCircle, "Deactivate Coupon"] : ["activate", PlayCircle, "Activate Coupon"]);
+  if (may.create && !c.archived) a.push(["duplicate", Copy, "Duplicate Coupon"]);
   a.push(["usage", Receipt, "View Usage History"]);
-  if (m) a.push(c.archived ? ["restore", ArchiveRestore, "Restore Coupon"] : ["archive", Archive, "Archive Coupon"]);
+  if (may.delete) a.push(c.archived ? ["restore", ArchiveRestore, "Restore Coupon"] : ["archive", Archive, "Archive Coupon"]);
   return a;
 };
 
@@ -74,6 +75,7 @@ const CouponConfirm = ({ coupon, action, onClose, onDone }) => {
 };
 
 const OffersManagement = () => {
+  const may = useModuleCan("offers");
   const [tab, setTab] = useState("all");
   const [f, setF] = useState(EMPTY);
   const [sort, setSort] = useState("newest");
@@ -144,6 +146,7 @@ const OffersManagement = () => {
 
   const s = meta?.stats;
   const viewer = meta?.viewer;
+  const readOnly = !(may.create || may.edit || may.delete || may.approve || may.reject);
   const opt = meta?.options;
   const offers = meta?.offers || [];
   const list = tab === "coupons" ? coupons : meta;
@@ -172,15 +175,15 @@ const OffersManagement = () => {
         <div className="flex flex-wrap gap-2">
           <Btn tone="light" onClick={refresh}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Refresh</Btn>
           <Btn tone="light" onClick={() => pickTab("analytics")}><BarChart3 size={15} />Analytics</Btn>
-          <Btn tone="light" onClick={exportReport}><Download size={15} />Export Report</Btn>
-          <Btn tone="navy" onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Offer Settings</Btn>
-          <Btn tone="soft" disabled={!viewer?.can_manage} onClick={() => setModal({ kind: "coupon", coupon: null })}><Tag size={15} />Create Coupon</Btn>
-          <Btn disabled={!viewer?.can_manage} title={viewer && !viewer.can_manage ? "Your account may view offers but not change them" : undefined} onClick={() => setModal({ kind: "offer", offer: null })}><Plus size={16} />Create Offer</Btn>
+          {may.export && <Btn tone="light" onClick={exportReport}><Download size={15} />Export Report</Btn>}
+          {may.isSuper && <Btn tone="navy" onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Offer Settings</Btn>}
+          {may.create && <Btn tone="soft" disabled={!viewer} onClick={() => setModal({ kind: "coupon", coupon: null })}><Tag size={15} />Create Coupon</Btn>}
+          {may.create && <Btn disabled={!viewer} onClick={() => setModal({ kind: "offer", offer: null })}><Plus size={16} />Create Offer</Btn>}
         </div>
       </header>
 
       {meta && !meta.settings.offers_enabled && <div className="px-3 py-2 mb-3 text-sm border rounded-lg text-amber-800 bg-amber-50 border-amber-200">Offers are switched off: the website shows none.</div>}
-      {viewer && !viewer.can_manage && <div className="mb-3 text-xs text-[#64748B]">Signed in as a Staff Admin: offers and coupons are read-only.</div>}
+      {viewer && readOnly && <div className="mb-3 text-xs text-[#64748B]">Your account can view offers and coupons but not change them.</div>}
 
       <div className="grid grid-cols-2 gap-3 mb-4 lg:grid-cols-4">
         {cards.map(([label, value, Icon, tone, target]) => (
@@ -230,8 +233,8 @@ const OffersManagement = () => {
         {!loading && error && <div className="py-12 text-center bg-white border rounded-2xl border-[#E2E8F0]"><div role="alert" className="mb-3 text-[#DC2626]">{error.message}</div>{error.code === "session" ? <Btn onClick={relogin}>Log in again</Btn> : <Btn tone="light" onClick={refresh}><RefreshCw size={14} />Retry</Btn>}</div>}
         {!loading && !error && list?.total === 0 && <div className="py-14 text-center bg-white border rounded-2xl border-[#E2E8F0]"><Gift size={30} className="mx-auto mb-2 text-slate-300" /><div className="font-semibold text-[#172033]">{filtered ? "Nothing matches these filters" : tab === "coupons" ? "No coupons yet" : "No offers in this tab"}</div><div className="mb-3 text-sm text-[#64748B]">{filtered ? "Clear the filters and try again." : tab === "coupons" ? "Create a coupon to offer checkout discounts." : "Create an offer or look in another tab."}</div>{filtered && <Btn tone="soft" small onClick={clear}>Clear Filters</Btn>}</div>}
 
-        {!loading && !error && tab === "coupons" && coupons?.total > 0 && <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">{coupons.coupons.map((c) => <CouponTicket key={c._id} c={c} menu={dots(couponActions(c, viewer), (k) => actCoupon(k, c), c.code)} />)}</div>}
-        {!loading && !error && offerTab && meta?.total > 0 && view === "cards" && <div className="grid items-stretch grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{offers.map((o) => <OfferCard key={o._id} o={o} onOpen={(x) => setDetails(x._id)} menu={dots(offerActions(o, viewer, meta.settings), (k) => act(k, o), o.offer_name, true)} />)}</div>}
+        {!loading && !error && tab === "coupons" && coupons?.total > 0 && <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">{coupons.coupons.map((c) => <CouponTicket key={c._id} c={c} menu={dots(couponActions(c, may), (k) => actCoupon(k, c), c.code)} />)}</div>}
+        {!loading && !error && offerTab && meta?.total > 0 && view === "cards" && <div className="grid items-stretch grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{offers.map((o) => <OfferCard key={o._id} o={o} onOpen={(x) => setDetails(x._id)} menu={dots(offerActions(o, viewer, meta.settings, may), (k) => act(k, o), o.offer_name, true)} />)}</div>}
         {!loading && !error && offerTab && meta?.total > 0 && view === "table" && (
           <div className="overflow-auto bg-white border rounded-2xl border-[#E2E8F0] max-h-[70vh]">
             <table className="w-full text-[13px] text-left min-w-[1350px]" style={{ borderCollapse: "separate", borderSpacing: 0 }}>
@@ -243,7 +246,7 @@ const OffersManagement = () => {
                     o.category, o.discount_label || "—", o.coupon_code ? <span className="font-mono font-bold text-[#8B2CF5]">{o.coupon_code}</span> : "—", o.start_at ? when(o.start_at, false) : "Immediately",
                     <>{o.end_at ? when(o.end_at, false) : "No expiry"}<div className="text-xs text-[#64748B]">{remaining(o)}</div></>, <>{o.redemptions}{o.total_limit ? ` / ${o.total_limit}` : ""}<div className="text-xs text-[#64748B]">{o.bookings} booking(s)</div></>,
                     <Approval v={o.approval} />, <Publication v={o.publication} />, o.created_by].map((c, j) => <td key={j} className="px-2 py-3 border-b border-slate-100">{c}</td>)}
-                  <td className="sticky right-0 px-2 py-3 text-center bg-white border-b border-l border-slate-100 group-hover:bg-[#faf6ff]">{dots(offerActions(o, viewer, meta.settings), (k) => act(k, o), o.offer_name)}</td>
+                  <td className="sticky right-0 px-2 py-3 text-center bg-white border-b border-l border-slate-100 group-hover:bg-[#faf6ff]">{dots(offerActions(o, viewer, meta.settings, may), (k) => act(k, o), o.offer_name)}</td>
                 </tr>))}</tbody>
             </table>
           </div>
@@ -258,7 +261,7 @@ const OffersManagement = () => {
       </>)}
 
       {menu && <Menu items={menu.items} anchor={menu.anchor} onPick={menu.onPick} onClose={closeMenu} />}
-      {details && meta && <DetailsModal key={`${details}-${version}`} id={details} meta={meta} onClose={() => !modal && setDetails(null)} onAct={act} buttons={(o) => offerActions(o, viewer, meta.settings)} />}
+      {details && meta && <DetailsModal key={`${details}-${version}`} id={details} meta={meta} onClose={() => !modal && setDetails(null)} onAct={act} buttons={(o) => offerActions(o, viewer, meta.settings, may)} />}
       {meta && modal?.kind === "offer" && <OfferForm offer={modal.offer} meta={meta} onClose={() => setModal(null)} onDone={done} />}
       {meta && modal?.kind === "coupon" && <CouponForm coupon={modal.coupon} meta={meta} onClose={() => setModal(null)} onDone={(r) => { done(r); pickTab("coupons"); }} />}
       {modal?.kind === "confirm" && <ConfirmAction action={modal.action} offer={modal.offer} onClose={() => setModal(null)} onDone={(r) => { if (modal.action === "delete") setDetails(null); done(r); }} />}

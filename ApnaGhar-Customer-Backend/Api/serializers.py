@@ -11,7 +11,20 @@ class LoginSerializer(serializers.Serializer):
 class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['username', 'email', 'first_name', 'last_name']
+        fields = ['username', 'email', 'first_name', 'last_name']          # role flags are deliberately not editable here
+
+    def validate_email(self, value):
+        from RealEstateApp_Api.staff_admin import email_taken
+        if value and self.instance is not None and value.lower() != (self.instance.email or '').lower() and email_taken(value, self.instance.pk):
+            raise serializers.ValidationError('Another admin account already uses this e-mail.')
+        return value
+
+    def update(self, instance, validated_data):
+        user = super().update(instance, validated_data)
+        if user.is_staff and not user.is_superuser and user.email:
+            from RealEstateApp_Api import rbac
+            rbac.db().staff_profiles.update_one({'_id': user.pk}, {'$set': {'email_lower': user.email.lower()}})
+        return user
 
         
 

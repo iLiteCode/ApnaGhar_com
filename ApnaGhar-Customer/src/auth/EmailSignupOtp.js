@@ -13,7 +13,7 @@ const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s %
 
 // "Verify Your Account" popup for Email Sign Up. Email OTP is the ONLY way to finish: the account is created by the server only
 // after it has verified this code. The mobile number the user typed is never shown here and no SMS is sent.
-const EmailSignupOtp = ({ email, challengeId, otpLength = 6, expiresIn = 300, resendAfter = 60, onEditEmail, onClose }) => {
+const EmailSignupOtp = ({ email, challengeId, otpLength = 6, expiresIn = 300, resendAfter = 60, onEditEmail, onDuplicate,onClose }) => {
   const [digits, setDigits] = useState(Array(otpLength).fill(""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +70,7 @@ const EmailSignupOtp = ({ email, challengeId, otpLength = 6, expiresIn = 300, re
     } catch (err) {
       const x = explain(err);
       if (x.code === "invalid_code") setError("The code is incorrect or has expired.");
-      else if (x.code === "email_exists") setError("This email address is already registered. Please log in or use a different email.");
+      else if (["account_exists", "mobile_exists", "email_exists"].includes(x.code) && onDuplicate) { onDuplicate(x.code, x.message); return; }
       else if (x.code === "signup_expired") setError("Your sign up session has expired. Please start again.");
       else setError(x.message);
       setDigits(Array(otpLength).fill(""));

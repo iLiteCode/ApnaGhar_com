@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Btn, Check, cx, ErrBox, Field, inputCls, Modal, Note, Spinner, useCall } from "../VirtualTours/tourUi";
 import { Empty, Failed, makeApi, mediaUrl, Page, Pager, Panel, Pill, SearchBox, Skeleton, Stats, TableShell, Tabs, Td, useDebounced, useLoad, useMenu, when } from "../shared/adminKit";
+import { useModuleCan } from "../../NavAccess";
 
 ChartJS.register(BarElement, CategoryScale, Legend, LinearScale, Tooltip);
 const api = makeApi("admin_notifications");
@@ -198,18 +199,18 @@ const Templates = ({ meta, version, onUse, onChanged }) => {
   const [archived, setArchived] = useState(false);
   const [edit, setEdit] = useState(null);
   const { data: d, loading, error, reload } = useLoad(() => api("templates", { archived }), `${archived}${version}`);
-  const can = meta.viewer.can_send;
+  const may = useModuleCan("notifications");
   const act = (t, action) => (action !== "archive" || window.confirm(`Archive the template “${t.name}”?`)) && api("templates/save", { template_id: t._id, action }).then((r) => { toast.success(r.message); reload(); onChanged(); }).catch((e) => toast.error(e.message));
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><Check label="Show archived templates" checked={archived} onChange={setArchived} />{can && <Btn onClick={() => setEdit({ t: null })}><Plus size={15} />Create Template</Btn>}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><Check label="Show archived templates" checked={archived} onChange={setArchived} />{may.create && <Btn onClick={() => setEdit({ t: null })}><Plus size={15} />Create Template</Btn>}</div>
       {loading && <Skeleton rows={3} />}{error && <Failed error={error} onRetry={reload} />}
       {!loading && d?.templates.length === 0 && <Empty icon={FileText} title="No templates here" text="Create a reusable message." />}
       {!loading && <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">{d?.templates.map((t) => (
         <article key={t._id} className="flex flex-col p-4 bg-white border shadow-sm rounded-2xl border-[#E2E8F0]">
           <div className="flex items-start justify-between gap-2"><h4 className="m-0 text-sm font-bold text-[#201D4D]">{t.name}</h4>{t.builtin && <Pill tone="purple">Starter</Pill>}</div>
           <div className="text-xs text-[#64748B]">{t.category}</div><div className="mt-2 text-sm font-semibold">{t.title}</div><p className="flex-1 text-sm break-words text-[#475569]">{t.message}</p>
-          <div className="flex flex-wrap gap-1.5">{can && !t.archived && <><Btn small onClick={() => onUse(t)}>Use Template</Btn><Btn small tone="light" onClick={() => setEdit({ t })}>Edit / Preview</Btn><Btn small tone="light" onClick={() => act(t, "duplicate")}>Duplicate</Btn><Btn small tone="light" onClick={() => act(t, "archive")}>Archive</Btn></>}{can && t.archived && <Btn small tone="light" onClick={() => act(t, "restore")}>Restore</Btn>}</div>
+          <div className="flex flex-wrap gap-1.5">{!t.archived && <>{may.create && <Btn small onClick={() => onUse(t)}>Use Template</Btn>}{may.edit && <Btn small tone="light" onClick={() => setEdit({ t })}>Edit / Preview</Btn>}{may.create && <Btn small tone="light" onClick={() => act(t, "duplicate")}>Duplicate</Btn>}{may.delete && <Btn small tone="light" onClick={() => act(t, "archive")}>Archive</Btn>}</>}{may.edit && t.archived && <Btn small tone="light" onClick={() => act(t, "restore")}>Restore</Btn>}</div>
         </article>))}</div>}
       {edit && <TemplateForm t={edit.t} meta={meta} onClose={() => setEdit(null)} onDone={(r) => { toast.success(r.message); setEdit(null); reload(); onChanged(); }} />}
     </div>
@@ -261,7 +262,6 @@ const SettingsModal = ({ onClose, onSaved }) => {
           {field("sms_template_id", "SMS flow template ID (MSG91)", "text", "Variables: title, message.")}
         </div>
         <p className="text-xs text-[#64748B]">The sender name and address come from Admin Settings › Email & Authentication; provider keys are never repeated here.</p>
-        {tog("staff_can_send", "Staff Admins may create and send notifications", "These settings stay Super Admin only.")}
         <ErrBox>{err}</ErrBox>
       </>)}
     </Modal>
@@ -271,6 +271,7 @@ const SettingsModal = ({ onClose, onSaved }) => {
 // ------------------------------------------------------------------------------------------------ page
 const EMPTY = { search: "", category: "", channel: "", audience: "", status: "", created_by: "", date_from: "", date_to: "" };
 const NotificationManagement = () => {
+  const may = useModuleCan("notifications");
   const location = useLocation();
   const navigate = useNavigate();
   const [tab, setTab] = useState("all");
@@ -284,7 +285,7 @@ const NotificationManagement = () => {
   const { data: d, loading, error, reload } = useLoad(() => api("list", { ...f, search, sort, tab: listTab, ...paging }), JSON.stringify([f.category, f.channel, f.audience, f.status, f.created_by, f.date_from, f.date_to, search, sort, listTab, paging, version]));
   const { dots, node } = useMenu();
   const opened = useRef(false);
-  useEffect(() => { if (d && location.pathname.endsWith("/notification") && !opened.current) { opened.current = true; if (d.viewer.can_send) setModal({ kind: "compose", initial: null }); } if (!location.pathname.endsWith("/notification")) opened.current = false; }, [d, location.pathname]);
+  useEffect(() => { if (d && location.pathname.endsWith("/notification") && !opened.current) { opened.current = true; if (may.create) setModal({ kind: "compose", initial: null }); } if (!location.pathname.endsWith("/notification")) opened.current = false; }, [d, location.pathname]);
   const refresh = () => setVersion((n) => n + 1);
   const set = (k, v) => { setF((p) => ({ ...p, [k]: v })); setPaging((p) => ({ ...p, page: 1 })); };
   const pickTab = (t) => { setTab(t); setPaging((p) => ({ ...p, page: 1 })); };
@@ -293,17 +294,20 @@ const NotificationManagement = () => {
   const done = (r) => { toast.success(r.message); close(); refresh(); };
   const act = (kind, n) => setModal({ kind, n });
   const items = (n) => {
-    const can = d.viewer.can_send, list = [["View Details", Eye, () => act("report", n)]];
-    if (can && n.state !== "archived") {
-      if (n.state === "draft") list.push(["Edit Draft", Pencil, () => setModal({ kind: "compose", initial: n })], ["Send Draft", Send, () => setModal({ kind: "compose", initial: n })]);
-      if (n.state === "scheduled") list.push(["Edit Scheduled Notification", Pencil, () => setModal({ kind: "compose", initial: n })], ["Reschedule", CalendarClock, () => act("reschedule", n)], ["Cancel Scheduled Notification", XCircle, () => act("cancel", n), true]);
-      if (n.state === "cancelled") list.push(["Reschedule", CalendarClock, () => act("reschedule", n)]);
-      list.push(["Duplicate Notification", Copy, () => act("duplicate", n)]);
-      if (["failed", "partial"].includes(n.state)) list.push(["Retry Failed Delivery", RotateCcw, () => act("retry", n)]);
+    const list = [["View Details", Eye, () => act("report", n)]];
+    if (n.state !== "archived") {
+      if (n.state === "draft" && may.edit) list.push(["Edit Draft", Pencil, () => setModal({ kind: "compose", initial: n })]);
+      if (n.state === "draft" && may.create) list.push(["Send Draft", Send, () => setModal({ kind: "compose", initial: n })]);
+      if (n.state === "scheduled" && may.create) list.push(["Edit Scheduled Notification", Pencil, () => setModal({ kind: "compose", initial: n })]);
+      if (n.state === "scheduled" && may.edit) list.push(["Reschedule", CalendarClock, () => act("reschedule", n)], ["Cancel Scheduled Notification", XCircle, () => act("cancel", n), true]);
+      if (n.state === "cancelled" && may.edit) list.push(["Reschedule", CalendarClock, () => act("reschedule", n)]);
+      if (may.create) list.push(["Duplicate Notification", Copy, () => act("duplicate", n)]);
+      if (["failed", "partial"].includes(n.state) && may.edit) list.push(["Retry Failed Delivery", RotateCcw, () => act("retry", n)]);
     }
     if (!n.historical) list.push(["View Delivery Report", BarChart3, () => act("report", n)]);
-    if (can) list.push(n.state === "archived" ? ["Restore Notification", ArchiveRestore, () => act("restore", n)] : ["Archive Notification", Archive, () => act("archive", n), true]);
-    if (can && ["draft", "cancelled"].includes(n.state) && !n.stats) list.push(["Delete Draft", Trash2, () => act("delete", n), true]);
+    if (n.state === "archived" && may.edit) list.push(["Restore Notification", ArchiveRestore, () => act("restore", n)]);
+    if (n.state !== "archived" && may.delete) list.push(["Archive Notification", Archive, () => act("archive", n), true]);
+    if (may.delete && ["draft", "cancelled"].includes(n.state) && !n.stats) list.push(["Delete Draft", Trash2, () => act("delete", n), true]);
     return list;
   };
   const s = d?.stats;
@@ -316,9 +320,9 @@ const NotificationManagement = () => {
 
   return (
     <Page title="Notification Management" subtitle="Create, schedule, manage and monitor customer communications across ApnaGhar."
-      actions={<><Btn tone="light" onClick={refresh}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Refresh</Btn><Btn tone="light" onClick={() => pickTab("analytics")}><BarChart3 size={15} />Notification Analytics</Btn><Btn tone="light" onClick={() => pickTab("templates")}><Layers size={15} />Templates</Btn><Btn tone="navy" onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Notification Settings</Btn><Btn disabled={!d?.viewer.can_send} title={d && !d.viewer.can_send ? "Your account may view notifications but not send them" : undefined} onClick={() => setModal({ kind: "compose", initial: null })}><Plus size={16} />Send Notification</Btn></>}>
+      actions={<><Btn tone="light" onClick={refresh}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Refresh</Btn><Btn tone="light" onClick={() => pickTab("analytics")}><BarChart3 size={15} />Notification Analytics</Btn><Btn tone="light" onClick={() => pickTab("templates")}><Layers size={15} />Templates</Btn>{may.isSuper && <Btn tone="navy" onClick={() => setModal({ kind: "settings" })}><Settings2 size={15} />Notification Settings</Btn>}{may.create && <Btn disabled={!d} onClick={() => setModal({ kind: "compose", initial: null })}><Plus size={16} />Send Notification</Btn>}</>}>
       <ToastContainer position="top-right" autoClose={4500} style={{ zIndex: 1200 }} />
-      {d && !d.viewer.can_send && <div className="mb-3 text-xs text-[#64748B]">Signed in as a Staff Admin: notifications are read-only.</div>}
+      {d && !may.create && !may.edit && !may.delete && <div className="mb-3 text-xs text-[#64748B]">Your account can view notifications but not change or send them.</div>}
       <Stats cards={cards} onPick={(k) => pickTab(k.startsWith("analytics") ? "analytics" : k)} />
       {s?.historical > 0 && <p className="mb-3 text-xs text-[#64748B]">{s.historical} older record(s) are counted as sent, but their delivery and reading were never tracked.</p>}
       <Tabs label="Notification status" tabs={tabs} value={tab} onChange={pickTab} />

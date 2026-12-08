@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Btn, Check, cx, ErrBox, Field, inputCls, Modal, Note, Spinner, useCall } from "../VirtualTours/tourUi";
+import { Btn, cx, ErrBox, Field, inputCls, Modal, Note, Spinner, useCall } from "../VirtualTours/tourUi";
 import { useDebounced, useLoad, when } from "../shared/adminKit";
 import { api, istInput, KIND, PRIORITY, STATUS } from "./enquiryShared";
 
@@ -104,24 +104,6 @@ export const AddEnquiry = ({ onClose, onDone }) => {
         <Field label="Priority"><select className={inputCls} value={v.priority} onChange={set("priority")}>{Object.entries(PRIORITY).map(([k, p]) => <option key={k} value={k}>{p[1]}</option>)}</select></Field>
         <Field label="Message" required className="sm:col-span-2" error={fieldErr.message}><textarea className={inputCls} rows={3} maxLength={255} value={v.message} onChange={set("message")} /></Field>
       </div>
-      <ErrBox>{err}</ErrBox>
-    </Modal>
-  );
-};
-
-export const PermissionsDialog = ({ onClose, onDone }) => {
-  const { data: d, error } = useLoad(() => api("settings"), "settings");
-  const [edit, setEdit] = useState({});
-  const { busy, err, run } = useCall();
-  const s = d && { ...d.settings, ...edit };
-  return (
-    <Modal title="Enquiry Permissions" subtitle="What staff administrators may do. A Super Admin can always do everything." onClose={onClose}
-      footer={<><Btn tone="light" onClick={onClose}>Cancel</Btn><Btn disabled={busy || !s} onClick={() => run(() => api("settings/save", s), onDone)}>{busy ? "Saving…" : "Save"}</Btn></>}>
-      {error && <ErrBox>{error.message}</ErrBox>}{!s && !error && <Spinner />}
-      {s && (<>
-        <Check label="Staff may add and update enquiries" note="Status, priority, follow-ups, notes and edits. When off, staff can only view and export." checked={s.staff_can_manage} onChange={(x) => setEdit({ ...edit, staff_can_manage: x })} />
-        <Check label="Staff may delete enquiries" checked={s.staff_can_delete} onChange={(x) => setEdit({ ...edit, staff_can_delete: x })} />
-      </>)}
       <ErrBox>{err}</ErrBox>
     </Modal>
   );

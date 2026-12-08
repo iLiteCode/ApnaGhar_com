@@ -50,7 +50,8 @@ def seed():
         for name, ix in src[coll].index_information().items():
             if name != '_id_' and not coll.startswith('system.'):
                 try:
-                    db[coll].create_index(ix['key'], name=name, unique=ix.get('unique', False), sparse=ix.get('sparse', False))
+                    db[coll].create_index(ix['key'], name=name, unique=ix.get('unique', False), sparse=ix.get('sparse', False),
+                                    **{k: ix[k] for k in ('partialFilterExpression',) if k in ix})
                 except Exception:     # noqa: BLE001
                     pass
 

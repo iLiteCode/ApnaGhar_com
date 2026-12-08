@@ -14,7 +14,7 @@ import { EMAIL_RE, Notice, useAuthConfig, saveSession } from "./AuthForm";
 import { useAuthMethod } from "./authMethod";
 import { LegalLinks } from "../legal/LegalWidgets";
 
-const Login1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail }) => {
+const Login1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail, defaultView }) => {
   const [sharedMethod, setSharedMethod] = useAuthMethod(); // authMethod: shared with Sign Up and the OTP popups, persisted
   const method = defaultMethod === "email" || defaultMethod === "mobile" ? defaultMethod : sharedMethod;
   const setMethod = setSharedMethod;
@@ -40,7 +40,10 @@ const Login1 = ({ onClose, isOpen, defaultMobile, defaultMethod, defaultEmail })
   };
 
   useEffect(() => {
-    if (isOpen) resetForm();
+    if (isOpen) {
+      resetForm();
+      if (defaultView) setView(defaultView);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 

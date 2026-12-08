@@ -2,9 +2,9 @@ from django.urls import path
 from .project_admin import (ProjectListAPIView, ProjectStatsAPIView, ProjectDetailAPIView, ProjectEnquiriesAPIView, ProjectActivityAPIView, ProjectAnalyticsAPIView, ProjectApproveAPIView, ProjectRejectAPIView, ProjectReopenAPIView, ProjectPublishAPIView, ProjectUnpublishAPIView, ProjectFeatureAPIView, ProjectUnfeatureAPIView, ProjectDeleteAPIView, ProjectRestoreAPIView, ProjectUpdateAPIView, ProjectSettingsAPIView, ProjectSettingsSaveAPIView)
 from .property_admin import (PropertyListAPIView, PropertyStatsAPIView, PropertyDetailAPIView, PropertyEnquiriesAPIView, PropertyActivityAPIView, PropertyAmenitiesMasterAPIView, PropertyApproveAPIView, PropertyRejectAPIView, PropertyPublishAPIView, PropertyUnpublishAPIView, PropertyVerifyAPIView, PropertyUnverifyAPIView, PropertyFeatureAPIView, PropertyUnfeatureAPIView, PropertySoldAPIView, PropertyRentedAPIView, PropertyAvailableAPIView, PropertyBlockAPIView, PropertyUnblockAPIView, PropertyDeleteAPIView, PropertyRestoreAPIView, PropertyBulkAPIView, PropertyUpdateAPIView, PropertySettingsAPIView, PropertySettingsSaveAPIView)
 from .views import *
-from .email_signup import EmailSignupStartAPIView, EmailSignupResendAPIView, EmailSignupVerifyAPIView, ContactMobileAPIView
-from .admin_nav import (NavMeAPIView, NavCountsAPIView, NavAccountsAPIView, NavAuditAPIView)
-from .user_admin import (UserListAPIView, UserStatsAPIView, UserDetailAPIView, UserUpdateAPIView, UserBlockAPIView, UserUnblockAPIView, UserDeleteAPIView, UserRestoreAPIView, UserPasswordResetAPIView, UserActivityAPIView, UserSettingsAPIView, UserSettingsSaveAPIView)
+from .email_signup import EmailSignupStartAPIView, EmailSignupResendAPIView, EmailSignupVerifyAPIView, ContactMobileAPIView, ChangeEmailStartAPIView, ChangeEmailConfirmAPIView
+from .admin_nav import (NavMeAPIView, NavCountsAPIView, NavAccountsAPIView, NavAuditAPIView, NavDeniedAPIView)
+from .user_admin import (UserListAPIView, UserStatsAPIView, UserDetailAPIView, UserUpdateAPIView, UserBlockAPIView, UserUnblockAPIView, UserDeleteAPIView, UserRestoreAPIView, UserDuplicatesAPIView, UserDuplicateReleaseAPIView, UserPasswordResetAPIView, UserActivityAPIView, UserSettingsAPIView, UserSettingsSaveAPIView)
 from .email_admin import (EmailConfigAPIView, EmailSaveAPIView, EmailVerifyAPIView, EmailTestConnectionAPIView, EmailSendTestAPIView, EmailStateAPIView, AuthSettingsAPIView, AuthSettingsSaveAPIView, TemplatesAPIView, TemplateSaveAPIView, TemplatePreviewAPIView, TemplateRestoreAPIView, DeliveryLogsAPIView, DeliveryLogDetailAPIView, EmailAuditAPIView, AuthEventsAPIView)
 from .auth_password import (
     AuthConfigAPIView, EmailLoginAPIView, EmailVerifyAPIView, PasswordValidateAPIView, PasswordSetAPIView, PasswordResetRequestAPIView,
@@ -33,10 +33,13 @@ urlpatterns = [
     path('auth/email-signup/resend', EmailSignupResendAPIView.as_view(), name='auth_email_signup_resend'),
     path('auth/email-signup/verify', EmailSignupVerifyAPIView.as_view(), name='auth_email_signup_verify'),
     path('auth/contact-mobile', ContactMobileAPIView.as_view(), name='auth_contact_mobile'),
+    path('auth/change-email/start', ChangeEmailStartAPIView.as_view(), name='auth_change_email_start'),
+    path('auth/change-email/confirm', ChangeEmailConfirmAPIView.as_view(), name='auth_change_email_confirm'),
     path('admin_nav/me', NavMeAPIView.as_view(), name='admin_nav_me'),
     path('admin_nav/counts', NavCountsAPIView.as_view(), name='admin_nav_counts'),
     path('admin_nav/accounts', NavAccountsAPIView.as_view(), name='admin_nav_accounts'),
     path('admin_nav/audit', NavAuditAPIView.as_view(), name='admin_nav_audit'),
+    path('admin_nav/denied', NavDeniedAPIView.as_view(), name='admin_nav_denied'),
     path('admin_users/list', UserListAPIView.as_view(), name='admin_users_list'),
     path('admin_users/stats', UserStatsAPIView.as_view(), name='admin_users_stats'),
     path('admin_users/detail', UserDetailAPIView.as_view(), name='admin_users_detail'),
@@ -45,6 +48,8 @@ urlpatterns = [
     path('admin_users/unblock', UserUnblockAPIView.as_view(), name='admin_users_unblock'),
     path('admin_users/delete', UserDeleteAPIView.as_view(), name='admin_users_delete'),
     path('admin_users/restore', UserRestoreAPIView.as_view(), name='admin_users_restore'),
+    path('admin_users/duplicates', UserDuplicatesAPIView.as_view(), name='admin_users_duplicates'),
+    path('admin_users/duplicates/release', UserDuplicateReleaseAPIView.as_view(), name='admin_users_duplicates_release'),
     path('admin_users/reset-password', UserPasswordResetAPIView.as_view(), name='admin_users_reset_password'),
     path('admin_users/activity', UserActivityAPIView.as_view(), name='admin_users_activity'),
     path('admin_users/settings', UserSettingsAPIView.as_view(), name='admin_users_settings'),
@@ -317,6 +322,7 @@ urlpatterns += [
 ]
 
 from .nearby_places import GetNearbyPlacesAPIView, ProjectNearbyAPIView
+from .places_config import PlacesConfigAPIView, PlacesSaveAPIView, PlacesTestAPIView
 urlpatterns += [
     path('projects/<str:project_id>/nearby-connectivity/', ProjectNearbyAPIView.as_view(), name='project_nearby_connectivity'),
     path('get_project_nearby_places', ProjectNearbyAPIView.as_view(), name='get_project_nearby_places'),
@@ -329,6 +335,9 @@ from .config_manager import (
     RazorpayWebhookAPIView, ConfigAuditAPIView,
 )
 urlpatterns += [
+    path('admin_config/places', PlacesConfigAPIView.as_view(), name='admin_config_places'),
+    path('admin_config/places/save', PlacesSaveAPIView.as_view(), name='admin_config_places_save'),
+    path('admin_config/places/test', PlacesTestAPIView.as_view(), name='admin_config_places_test'),
     path('admin_config/razorpay', RazorpayConfigAPIView.as_view(), name='admin_config_razorpay'),
     path('admin_config/razorpay/save', RazorpaySaveAPIView.as_view(), name='admin_config_razorpay_save'),
     path('admin_config/razorpay/test', RazorpayTestAPIView.as_view(), name='admin_config_razorpay_test'),
@@ -420,3 +429,7 @@ urlpatterns += [path(route, view.as_view(), name=route.replace('/', '_')) for ro
 # Enquiries & Leads (Admin panel) ...........................................................................
 from .enquiry_center import ADMIN_ROUTES as ENQUIRY_ADMIN_ROUTES
 urlpatterns += [path('admin_enquiries/' + route, view.as_view(), name='admin_enquiries_' + route.replace('/', '_')) for route, view in ENQUIRY_ADMIN_ROUTES]
+
+# Staff Admin accounts and permissions (Super Admin only) ....................................................
+from .staff_admin import ADMIN_ROUTES as STAFF_ADMIN_ROUTES
+urlpatterns += [path('admin_staff/' + route, view.as_view(), name='admin_staff_' + route.replace('/', '_')) for route, view in STAFF_ADMIN_ROUTES]

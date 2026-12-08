@@ -1,6 +1,8 @@
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.views import APIView
 from RealEstateApp_Api.config_manager import IsAdminViewer
+from RealEstateApp_Api import admin_auth, rbac
+from RealEstateApp_Api.staff_admin import password_problems
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, viewsets
@@ -94,6 +96,7 @@ from RealEstateApp_Api.models import AboutUs, PrivacyPolicy, TermCondition, FAQ
 
 class LoginView(generics.GenericAPIView):
     # permission_classes = [AllowAny]
+    authentication_classes = []          # a stale token left in the browser must not block a new sign-in
     serializer_class = LoginSerializer
 
     def post(self, request):
@@ -102,20 +105,27 @@ class LoginView(generics.GenericAPIView):
 
         username = serializer.validated_data['username']
         password = serializer.validated_data['password']
-        
-        # Authenticate user
+
+        locked = admin_auth.locked_for(request, username)
+        if locked:
+            return Response({"error": "Too many failed attempts. Try again in a few minutes.", "detail": "Too many failed attempts. Try again in a few minutes."},
+                            status=status.HTTP_429_TOO_MANY_REQUESTS)
+
+        # Authenticate user (ModelBackend already refuses blocked / inactive accounts)
         user = authenticate(username=username, password=password)
 
-        if user:
+        if user and user.is_staff:
             # Create or get token
             token, created = Token.objects.get_or_create(user=user)
 
             # Record the login
             ip_address = request.META.get('REMOTE_ADDR')
             LoginRecord.objects.create(user=user, login_time=timezone.now(), ip_address=ip_address)
+            admin_auth.signed_in(request, user)
 
             return Response({"token": token.key})
 
+        admin_auth.failed(request, username)
         return Response({"error": "Invalid Credentials"}, status=status.HTTP_400_BAD_REQUEST)
 
 logger = logging.getLogger(__name__)
@@ -136,7 +146,8 @@ class LogoutView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        request.user.auth_token.delete()  # Delete the user's token
+        rbac.audit(request, 'logout', module='auth', target=request.user.pk)
+        Token.objects.filter(user=request.user).delete()  # Delete the user's token
         return Response({"message": "Logged out successfully"}, status=200)
 
 class ChangePasswordView(generics.UpdateAPIView):
@@ -154,13 +165,21 @@ class ChangePasswordView(generics.UpdateAPIView):
         if serializer.is_valid():
             # Check old password
             if not self.object.check_password(serializer.data.get("old_password")):
-                return Response({"old_password": ["Wrong password."]}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"old_password": ["Wrong password."], "detail": "Wrong current password."}, status=status.HTTP_400_BAD_REQUEST)
             
+            new_password = serializer.data.get("new_password")
+            problems = password_problems(new_password, self.object)
+            if new_password == serializer.data.get("old_password"):
+                problems.append("The new password must differ from the current one.")
+            if problems:
+                return Response({"new_password": problems, "detail": " ".join(problems)}, status=status.HTTP_400_BAD_REQUEST)
+
             # set_password also hashes the password that the user will get
-            self.object.set_password(serializer.data.get("new_password"))
+            self.object.set_password(new_password)
             self.object.save()
 
             update_session_auth_hash(request, self.object)  # Important!
+            admin_auth.password_changed(request, self.object)
 
             return Response({"detail": "Password has been changed successfully"}, status=status.HTTP_200_OK)
 
@@ -1539,6 +1558,12 @@ class DashboardView(APIView):
             "summary": summary,
             "revenue_percent": revenue_percent
         }
+
+        if not rbac.has(request.user, 'properties.view', 'property_approvals.view'):
+            data.update(properties_added_by_percent={}, properties_for_count={}, properties_percent={}, properties_count=0,
+                        overview_for_percent={"Available": {"title": [], "value": []}, "Sold": {"title": [], "value": []}})
+        if not rbac.has(request.user, 'plan_history.view'):
+            data['revenue_percent'] = {}
 
         return Response({"status": 1, "msg": "fetched successfully!", "data": data})
 

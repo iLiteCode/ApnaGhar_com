@@ -132,7 +132,7 @@ const Profile = () => {
       fetchUserData();
     } catch (error) {
       const errorMessage = error.response
-        ? error.response.data.error
+        ? error.response.data.message || error.response.data.error
         : error.message;
       setAlert({
         msg: `Error updating profile: ${errorMessage}`,

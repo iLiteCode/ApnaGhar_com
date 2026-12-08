@@ -14,9 +14,10 @@ from RealEstateApp_Api.views import (
     VerifyOTPAPIView,
 )
 
-from RealEstateApp_Api.email_signup import EmailSignupStartAPIView, EmailSignupResendAPIView, EmailSignupVerifyAPIView, ContactMobileAPIView
-from RealEstateApp_Api.admin_nav import (NavMeAPIView, NavCountsAPIView, NavAccountsAPIView, NavAuditAPIView)
-from RealEstateApp_Api.user_admin import (UserListAPIView, UserStatsAPIView, UserDetailAPIView, UserUpdateAPIView, UserBlockAPIView, UserUnblockAPIView, UserDeleteAPIView, UserRestoreAPIView, UserPasswordResetAPIView, UserActivityAPIView, UserSettingsAPIView, UserSettingsSaveAPIView)
+from RealEstateApp_Api.email_signup import EmailSignupStartAPIView, EmailSignupResendAPIView, EmailSignupVerifyAPIView, ContactMobileAPIView, ChangeEmailStartAPIView, ChangeEmailConfirmAPIView
+from RealEstateApp_Api.admin_nav import (NavMeAPIView, NavCountsAPIView, NavAccountsAPIView, NavAuditAPIView, NavDeniedAPIView)
+from RealEstateApp_Api.staff_admin import ADMIN_ROUTES as STAFF_ADMIN_ROUTES
+from RealEstateApp_Api.user_admin import (UserListAPIView, UserStatsAPIView, UserDetailAPIView, UserUpdateAPIView, UserBlockAPIView, UserUnblockAPIView, UserDeleteAPIView, UserRestoreAPIView, UserDuplicatesAPIView, UserDuplicateReleaseAPIView, UserPasswordResetAPIView, UserActivityAPIView, UserSettingsAPIView, UserSettingsSaveAPIView)
 from RealEstateApp_Api.auth_password import (
     AuthConfigAPIView,
     EmailLoginAPIView, EmailVerifyAPIView, PasswordResetConfirmAPIView, PasswordResetRequestAPIView, PasswordResetVerifyAPIView,
@@ -43,10 +44,13 @@ cust_api_patterns = [
     path('auth/email-signup/resend', EmailSignupResendAPIView.as_view(), name='auth_email_signup_resend'),
     path('auth/email-signup/verify', EmailSignupVerifyAPIView.as_view(), name='auth_email_signup_verify'),
     path('auth/contact-mobile', ContactMobileAPIView.as_view(), name='auth_contact_mobile'),
+    path('auth/change-email/start', ChangeEmailStartAPIView.as_view(), name='auth_change_email_start'),
+    path('auth/change-email/confirm', ChangeEmailConfirmAPIView.as_view(), name='auth_change_email_confirm'),
     path('admin_nav/me', NavMeAPIView.as_view(), name='admin_nav_me'),
     path('admin_nav/counts', NavCountsAPIView.as_view(), name='admin_nav_counts'),
     path('admin_nav/accounts', NavAccountsAPIView.as_view(), name='admin_nav_accounts'),
     path('admin_nav/audit', NavAuditAPIView.as_view(), name='admin_nav_audit'),
+    path('admin_nav/denied', NavDeniedAPIView.as_view(), name='admin_nav_denied'),
     path('admin_users/list', UserListAPIView.as_view(), name='admin_users_list'),
     path('admin_users/stats', UserStatsAPIView.as_view(), name='admin_users_stats'),
     path('admin_users/detail', UserDetailAPIView.as_view(), name='admin_users_detail'),
@@ -55,6 +59,8 @@ cust_api_patterns = [
     path('admin_users/unblock', UserUnblockAPIView.as_view(), name='admin_users_unblock'),
     path('admin_users/delete', UserDeleteAPIView.as_view(), name='admin_users_delete'),
     path('admin_users/restore', UserRestoreAPIView.as_view(), name='admin_users_restore'),
+    path('admin_users/duplicates', UserDuplicatesAPIView.as_view(), name='admin_users_duplicates'),
+    path('admin_users/duplicates/release', UserDuplicateReleaseAPIView.as_view(), name='admin_users_duplicates_release'),
     path('admin_users/reset-password', UserPasswordResetAPIView.as_view(), name='admin_users_reset_password'),
     path('admin_users/activity', UserActivityAPIView.as_view(), name='admin_users_activity'),
     path('admin_users/settings', UserSettingsAPIView.as_view(), name='admin_users_settings'),
@@ -70,6 +76,8 @@ cust_api_patterns = [
     path('remove_from_favorite', RemoveFromFavoriteView.as_view(), name='remove_from_favorite'),
     path('get_favorite_properties', GetFavoritePropertiesView.as_view(), name='get_favorite_properties'),
 ]
+
+cust_api_patterns += [path('admin_staff/' + route, view.as_view(), name='admin_staff_' + route.replace('/', '_')) for route, view in STAFF_ADMIN_ROUTES]
 
 urlpatterns = [
     path('health/live', health.live),

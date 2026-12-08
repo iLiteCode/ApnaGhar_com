@@ -6,6 +6,7 @@ import "datatables.net-bs5/css/dataTables.bootstrap5.min.css";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faImage, faUser, faBriefcase, faMapMarkerAlt, faCheckCircle, faExclamationCircle, faCogs, faTrophy } from '@fortawesome/free-solid-svg-icons';
 import { FaTrophy } from "react-icons/fa";
+import { Allowed } from "../../NavAccess";
 const DeveloperList = () => {
   const [customers, setCustomers] = useState([]);
   const [errors, setErrors] = useState("");
@@ -184,33 +185,41 @@ const DeveloperList = () => {
                     <td className="h6 text-center">
                       {customer.approval_status === "Pending" ? (
                         <div>
-                          <button
+                          <Allowed need={["users.edit"]}>
+<button
                             className="btn btn-success mr-2"
                             onClick={() => handleApproval("Approved", customer._id)}
                           >
                             ✔
                           </button>
-                          <button
+</Allowed>
+                          <Allowed need={["users.edit"]}>
+<button
                             className="btn btn-danger mr-2"
                             onClick={() => handleApproval("Disapproved", customer._id)}
                           >
                             ✘
                           </button>
+</Allowed>
                         </div>
                       ) : customer.approval_status === "Approved" ? (
-                        <button
+                        <Allowed need={["users.edit"]}>
+<button
                           className="btn btn-danger mr-2"
                           onClick={() => handleApproval("Disapproved", customer._id)}
                         >
                           ✘
                         </button>
+</Allowed>
                       ) : (
-                        <button
+                        <Allowed need={["users.edit"]}>
+<button
                           className="btn btn-success mr-2"
                           onClick={() => handleApproval("Approved", customer._id)}
                         >
                           ✔
                         </button>
+</Allowed>
                       )}
                     </td>
 

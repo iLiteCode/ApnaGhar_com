@@ -22,13 +22,13 @@ const Badge = ({ n }) => (n > 0 ? <span className="ags-badge" aria-label={`${n} 
 const Sidebar = ({ collapsed, mobile, open, onToggle, onClose }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { admin, counts, error, can, logout, loading } = useNavAccess();
+  const { admin, counts, error, open: mayOpen, logout, loading } = useNavAccess();
   const [customLogo, setCustomLogo] = useState("");      // Admin > General Settings > Branding (blank = the standard logo)
   useEffect(() => {
     fetch(`${process.env.REACT_APP_API_BASE_URL}/cust_api/site_config`).then((r) => r.json())
       .then((d) => d.data?.branding?.admin_logo && setCustomLogo(`${process.env.REACT_APP_API_BASE_URL}${d.data.branding.admin_logo}`)).catch(() => {});
   }, []);
-  const sections = useMemo(() => visibleMenu(can), [can]);
+  const sections = useMemo(() => visibleMenu(mayOpen), [mayOpen]);
   const [openGroups, setOpenGroups] = useState(() => store.get("admin_sidebar_groups", {}));
   const [query, setQuery] = useState("");
   const [fly, setFly] = useState(null);
@@ -182,7 +182,7 @@ const App = () => {
   const [drawer, setDrawer] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const location = useLocation();
-  const { logout, admin } = useNavAccess();
+  const { logout, admin, allow } = useNavAccess();
   const menuRef = useRef(null);
 
   const toggleCollapsed = useCallback(() => setCollapsed((c) => { store.set("admin_sidebar_collapsed", !c); return !c; }), []);
@@ -218,7 +218,7 @@ const App = () => {
         <nav className={`agd-nav ${mobile ? "agd-nav-m" : ""}`} style={mobile ? undefined : { left: width, transition: "left 0.25s ease" }}>
           <button onClick={() => setDrawer(true)} className="agd-nav-btn md:hidden" aria-label="Open menu"><Menu size={22} /></button>
           <div className="agd-nav-right">
-            <Link to="/notificationsList" className="agd-nav-btn" aria-label="Notifications" title="Notifications"><Bell size={20} /></Link>
+            {allow("notifications.view") && <Link to="/notificationsList" className="agd-nav-btn" aria-label="Notifications" title="Notifications"><Bell size={20} /></Link>}
             <div className="agd-profile" ref={menuRef}>
               <button onClick={() => setIsUserMenuOpen((o) => !o)} className="agd-avatar" aria-haspopup="menu" aria-expanded={isUserMenuOpen} aria-label="Profile menu" title={admin ? `${admin.username} (${admin.role})` : undefined}>
                 <User size={20} /><ChevronDown size={14} className={`agd-chev ${isUserMenuOpen ? "agd-chev-open" : ""}`} />

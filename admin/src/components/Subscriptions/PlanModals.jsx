@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowDown, ArrowUp, Check as Tick, Download, Plus, Search, Trash2, X } from "lucide-react";
 import { Btn, Check, cx, ErrBox, Field, inputCls, Modal, Note, Spinner, useCall } from "../VirtualTours/tourUi";
 import { api, audience, Chip, CustomerPreview, finalPrice, fmtDay, fromMinor, rupees, StatusChip, THEMES, USER_TYPE_LABEL, validityText } from "./planUi";
+import { useModuleCan } from "../../NavAccess";
 
 const Section = ({ title, children }) => (
   <fieldset className="p-3 mb-3 border rounded-xl border-[#E2E8F0]">
@@ -253,6 +254,7 @@ const PAY = { verified: ["green", "Verified"], free: ["blue", "Free"], unverifie
 const csvCell = (x) => { let s = String(x ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; };
 
 export const SubscriptionTable = ({ planId, initialState = "", viewer, onChanged }) => {
+  const may = useModuleCan("plan_history");
   const [f, setF] = useState({ search: "", state: initialState, payment_status: "", user_type: "", date_from: "", date_to: "", page: 1, page_size: 10 });
   const [q, setQ] = useState("");
   const [d, setD] = useState(null);
@@ -285,7 +287,7 @@ export const SubscriptionTable = ({ planId, initialState = "", viewer, onChanged
         <select aria-label="User type" className={inputCls} value={f.user_type} onChange={(e) => set("user_type", e.target.value)}><option value="">All user types</option>{Object.entries(USER_TYPE_LABEL).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select>
         <input type="date" aria-label="Purchased from" className={inputCls} value={f.date_from} onChange={(e) => set("date_from", e.target.value)} />
         <input type="date" aria-label="Purchased to" className={inputCls} value={f.date_to} onChange={(e) => set("date_to", e.target.value)} />
-        <Btn tone="light" onClick={exportCsv}><Download size={14} />Export CSV</Btn>
+        {may.export && <Btn tone="light" onClick={exportCsv}><Download size={14} />Export CSV</Btn>}
       </div>
       {err && <><ErrBox>{err}</ErrBox><Btn tone="light" small onClick={() => setVersion((n) => n + 1)}>Retry</Btn></>}
       {!d && !err && <Spinner />}
@@ -388,7 +390,6 @@ export const SettingsModal = ({ onClose, onSaved }) => {
         <H>Catalogue</H>
         <Field label="Order of plans on the website" error={fieldErr.customer_sort}><select className={inputCls} disabled={!canEdit} value={s.customer_sort} onChange={(e) => set("customer_sort", e.target.value)}><option value="newest">Newest first</option><option value="display_order">By display order</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option></select></Field>
         {tog("single_recommended_per_category", "Only one recommended plan per category")}
-        {tog("staff_can_manage", "Staff Admins may create and edit plans", "Deleting settings, adjusting subscriptions and these settings stay Super Admin only.")}
         {num("max_image_mb", "Maximum plan image size (MB)", "", 1)}
         <H>Notifications</H>
         {tog("email_notifications", "E-mail notifications", d.email_configured ? "" : "E-mail is not configured yet.")}

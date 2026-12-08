@@ -20,6 +20,7 @@ const TABS = [
   { to: "/admin-settings/razorpay-setting", label: "Razorpay Settings" },
   { to: "/admin-settings/otp-setting", label: "Mobile OTP Settings" },
   { to: "/admin-settings/ai-api-key-setting", label: "AI API Key Settings" },
+  { to: "/admin-settings/google-places-settings", label: "Google Places" },
   { to: "/admin-settings/email-setting", label: "Email & Authentication" },
 ];
 

@@ -5,6 +5,7 @@ import { Bar, Line } from "react-chartjs-2";
 import { Download, ExternalLink, Search, Send } from "lucide-react";
 import { Btn, Check, cx, ErrBox, Field, inputCls, Modal, Note, Spinner, useCall } from "../VirtualTours/tourUi";
 import { api, Approval, Banner, csv, minorText, Pill, Publication, remaining, rupees, SitePreview, when } from "./offerUi";
+import { useModuleCan } from "../../NavAccess";
 
 ChartJS.register(BarElement, CategoryScale, Legend, LinearScale, LineElement, PointElement, Tooltip);
 const Row = ({ k, children }) => <div className="py-2 border-b border-slate-100"><dt className="text-xs text-[#64748B]">{k}</dt><dd className="m-0 text-sm font-medium break-words text-[#172033]">{children || "—"}</dd></div>;
@@ -114,6 +115,7 @@ export const exportRedemptions = async (query) => {
   return d.total;
 };
 export const RedemptionTable = ({ promoId, version }) => {
+  const may = useModuleCan("offers");
   const [f, setF] = useState({ search: "", status: "redeemed", date_from: "", date_to: "", page: 1, page_size: 10 });
   const [q, setQ] = useState("");
   const [d, setD] = useState(null);
@@ -132,7 +134,7 @@ export const RedemptionTable = ({ promoId, version }) => {
         <select aria-label="Redemption status" className={inputCls} value={f.status} onChange={(e) => set("status", e.target.value)}><option value="redeemed">Redeemed (verified)</option><option value="reserved">In checkout</option><option value="released">Released (not paid)</option><option value="all">All</option></select>
         <input type="date" aria-label="From date" className={inputCls} value={f.date_from} onChange={(e) => set("date_from", e.target.value)} />
         <input type="date" aria-label="To date" className={inputCls} value={f.date_to} onChange={(e) => set("date_to", e.target.value)} />
-        <Btn tone="light" onClick={() => exportRedemptions(query).catch((e) => setErr(e.message))}><Download size={14} />Export CSV</Btn>
+        {may.export && <Btn tone="light" onClick={() => exportRedemptions(query).catch((e) => setErr(e.message))}><Download size={14} />Export CSV</Btn>}
       </div>
       {err && <><ErrBox>{err}</ErrBox><Btn tone="light" small onClick={() => setRetry((n) => n + 1)}>Retry</Btn></>}
       {!d && !err && <Spinner />}
@@ -232,7 +234,6 @@ export const SettingsModal = ({ onClose, onSaved }) => {
         {tog("allow_stacking", "Allow coupon stacking", "A coupon may be combined with a running offer when both allow it.")}
         {tog("allow_full_discount", "Allow discounts that make a plan free", "When off, such a discount is refused.")}
         {num("max_image_mb", "Maximum image size (MB)")}
-        {tog("staff_can_manage", "Staff Admins may create and manage offers and coupons", "Deleting, promotions and these settings stay Super Admin only.")}
         <H>Notifications</H>
         {tog("expiry_notifications", "Send expiry notices", "E-mails the offer's creator before it ends.")}
         {num("expiry_notice_days", "Expiry notice (days before)")}

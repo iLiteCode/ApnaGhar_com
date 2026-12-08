@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 const BASE = process.env.REACT_APP_API_BASE_URL;
 const fmt = (v) => (v ? new Date(v).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
-const SOURCES = [["all", "All Activity"], ["users", "User Activity"], ["properties", "Property Activity"], ["projects", "Project Activity"], ["auth", "Authentication"], ["settings", "Settings Changes"]];
-const TONE = { users: "bg-blue-100 text-blue-700", properties: "bg-purple-100 text-purple-700", projects: "bg-indigo-100 text-indigo-700", auth: "bg-amber-100 text-amber-700", settings: "bg-gray-200 text-gray-700" };
+const SOURCES = [["all", "All Activity"], ["users", "User Activity"], ["properties", "Property Activity"], ["projects", "Project Activity"], ["auth", "Authentication"], ["settings", "Settings Changes"], ["staff", "Staff & Access"]];
+const TONE = { users: "bg-blue-100 text-blue-700", properties: "bg-purple-100 text-purple-700", projects: "bg-indigo-100 text-indigo-700", auth: "bg-amber-100 text-amber-700", settings: "bg-gray-200 text-gray-700", staff: "bg-pink-100 text-pink-700" };
 
 // Read-only audit feed over the existing audit collections (who / what / when / why only). Superuser only, enforced by the API.
 const AuditLogs = () => {

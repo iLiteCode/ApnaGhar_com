@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { useParams } from "react-router-dom";
 import ContactDetails from "../AdminProperties/ContactDetails";
 import { Link } from "react-router-dom";
+import { Allowed } from "../../NavAccess";
 
 
 const ProjectDetail = () => {
@@ -325,37 +326,45 @@ const ProjectDetail = () => {
           {/* Approve/Disapprove Buttons */}
           {projectDetails.admin_approval === "Pending" ? (
             <div>
-              <button
+              <Allowed need={["project_approvals.approve"]}>
+<button
                 className="btn btn-success me-2"
                 onClick={() => handleApproval("Approved", projectDetails._id)}
                 disabled={loading}
               >
                 {loading ? "Processing..." : "Approve"}
               </button>
-              <button
+</Allowed>
+              <Allowed need={["project_approvals.reject"]}>
+<button
                 className="btn btn-danger"
                 onClick={() => handleApproval("Disapproved", projectDetails._id)}
                 disabled={loading}
               >
                 {loading ? "Processing..." : "Disapprove"}
               </button>
+</Allowed>
             </div>
           ) : projectDetails.admin_approval === "Approved" ? (
-            <button
+            <Allowed need={["project_approvals.reject"]}>
+<button
               className="btn btn-danger"
               onClick={() => handleApproval("Disapproved", projectDetails._id)}
               disabled={loading}
             >
               {loading ? "Processing..." : "Disapprove"}
             </button>
+</Allowed>
           ) : (
-            <button
+            <Allowed need={["project_approvals.approve"]}>
+<button
               className="btn btn-success"
               onClick={() => handleApproval("Approved", projectDetails._id)}
               disabled={loading}
             >
               {loading ? "Processing..." : "Approve"}
             </button>
+</Allowed>
           )}
         </div>
         <div className="max-w-full px-4 mx-auto md:px-16">

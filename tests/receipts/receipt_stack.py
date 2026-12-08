@@ -55,13 +55,14 @@ def seed():
         for name, ix in src[coll].index_information().items():
             if name != '_id_' and not coll.startswith('system.'):
                 try:
-                    db[coll].create_index(ix['key'], name=name, unique=ix.get('unique', False), sparse=ix.get('sparse', False))
+                    db[coll].create_index(ix['key'], name=name, unique=ix.get('unique', False), sparse=ix.get('sparse', False),
+                                    **{k: ix[k] for k in ('partialFilterExpression',) if k in ix})
                 except Exception:     # noqa: BLE001
                     pass
     template = src.users.find_one({'deleted_at': None})
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     for uid, name, email, mobile in ((BUYER, 'QA Demo Buyer', BUYER_EMAIL, 9000000011), (OTHER, 'QA Other Buyer', OTHER_EMAIL, 9000000012)):
-        user = {**template, '_id': uid, 'full_name': name, 'email': email, 'mobile_number': str(mobile), 'unverified_mobile': None, 'user_type': 'Owner',
+        user = {**{k: v for k, v in template.items() if k not in ('mobile_key', 'email_key')}, '_id': uid, 'full_name': name, 'email': email, 'mobile_number': str(mobile), 'unverified_mobile': None, 'user_type': 'Owner',
                 'city': 'QA City', 'token': '', 'deleted_at': None, 'is_blocked': 0, 'status': 'Verified', 'profile_image': '', 'created_at': now}
         if isinstance(template.get('mobile_number'), int):
             user['mobile_number'] = mobile

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Allowed, useModuleCan } from "../../NavAccess";
 import {
   faPlus,
   faTrash,
@@ -57,6 +58,7 @@ const AmenityImage = ({ amenity }) => {
 };
 
 const Amenities = () => {
+  const may = useModuleCan("amenities");
   const [amenities, setAmenities] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -299,13 +301,15 @@ const Amenities = () => {
             <h4 className="mb-1 text-2xl font-bold text-gray-900">Amenities Management</h4>
             <p className="mb-0 text-sm text-gray-500">Manage property and project amenities, categories and images.</p>
           </div>
-          <button
+          {may.create && (
+<button
             type="button"
             onClick={openAdd}
             className="inline-flex items-center gap-2 px-4 py-2 font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700"
           >
             <FontAwesomeIcon icon={faPlus} /> Add Amenity
           </button>
+)}
         </div>
 
         {/* summary */}
@@ -402,23 +406,31 @@ const Amenities = () => {
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-1.5 mt-3">
-                          <button type="button" onClick={() => openEdit(a)} className={`${btn} text-blue-700 border-blue-200 hover:bg-blue-50`}>
+                          {may.edit && (
+<button type="button" onClick={() => openEdit(a)} className={`${btn} text-blue-700 border-blue-200 hover:bg-blue-50`}>
                             <FontAwesomeIcon icon={faPen} /> Edit
                           </button>
-                          <button type="button" onClick={() => startReplace(a)} className={`${btn} text-gray-700 border-gray-300 hover:bg-gray-50`}>
+)}
+                          {may.edit && (
+<button type="button" onClick={() => startReplace(a)} className={`${btn} text-gray-700 border-gray-300 hover:bg-gray-50`}>
                             <FontAwesomeIcon icon={faImage} /> Replace Image
                           </button>
-                          <button
+)}
+                          {may.edit && (
+<button
                             type="button"
                             onClick={() => toggleActive(a)}
                             className={`${btn} ${a.is_active ? "text-amber-700 border-amber-200 hover:bg-amber-50" : "text-green-700 border-green-200 hover:bg-green-50"}`}
                           >
                             <FontAwesomeIcon icon={faPowerOff} /> {a.is_active ? "Deactivate" : "Activate"}
                           </button>
+)}
                           {(a.usage_count || 0) === 0 ? (
-                            <button type="button" onClick={() => remove(a)} className={`${btn} text-red-600 border-red-200 hover:bg-red-50`}>
+                            <Allowed need={["amenities.delete"]}>
+<button type="button" onClick={() => remove(a)} className={`${btn} text-red-600 border-red-200 hover:bg-red-50`}>
                               <FontAwesomeIcon icon={faTrash} /> Delete
                             </button>
+</Allowed>
                           ) : (
                             <span className="self-center text-[11px] text-gray-400" title="Used by saved listings: deactivate instead of deleting">
                               In use ({a.usage_count})

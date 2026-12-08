@@ -19,13 +19,14 @@ from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
 from . import email_service as es
-from . import legal_center
+from . import customer_session, identity, legal_center, redis_cache
 from .admin_common import db
 from .auth_password import (
     LOGIN_IP_MAX_FAILS, LOGIN_MAX_FAILS, TOO_MANY, _Public, _can_send, _code_len, _code_ttl, _consume, _count_send, _cooldown, _disabled,
-    _event, _hit, _ip, _is_locked, _issue_code, _key, _lang, _norm_email, _password_errors, _pol, _reply, _reset_key, _valid_email,
+    _event, _hit, _ip, _is_locked, _issue_code, _key, _lang, _norm_email, _notify_async, _password_errors, _pol, _reply, _reset_key, _valid_email,
+    duplicate_signup_reply,
 )
-from .models import AuthChallenge, Counts, PendingSignup, Settings, User, UserCredential
+from .models import AuthChallenge, Counts, PendingSignup, Property, Settings, User, UserCredential
 from .serializers import UserSerializer
 
 log = logging.getLogger('apnaghar.email_signup')
@@ -33,12 +34,11 @@ PENDING_TTL = timedelta(minutes=30)
 ROLES = {'Owner': 'Owner', 'Builder/Developer': 'Builder', 'Builder': 'Builder'}      # stored values of the existing users collection
 ALLOWED_CC = {'+91', '+1', '+44', '+61', '+81', '+49', '+971', '+7', '+27'}
 NAME_RE = re.compile(r'[\wऀ-ॿ]', re.UNICODE)
-DUPLICATE_MSG = 'This email address is already registered. Please log in or use a different email.'
 
 
-def _email_taken(email):
-    # includes soft-deleted accounts: the users collection keeps the address, so re-using it would collide
-    return User.objects.filter(email__iexact=email).exists()
+def _typed_mobile(data):
+    """-> (national number, country code) for any accepted way of writing it; invalid input is returned as typed so it is refused."""
+    return identity.tidy_mobile(str(data.get('mobile_number') or '').strip(), str(data.get('country_code') or '+91').strip())
 
 
 def _session(email, challenge_id):
@@ -87,9 +87,8 @@ class EmailSignupStartAPIView(_SafeErrors):
         company = re.sub(r'\s+', ' ', str(d.get('company_name') or '')).strip()
         city = str(d.get('city') or '').strip()
         password = d.get('password')
-        mobile = re.sub(r'\D', '', str(d.get('mobile_number') or ''))
-        cc = str(d.get('country_code') or '+91').strip()
-        channel = str(d.get('channel') or '').strip().lower()
+        mobile, cc = _typed_mobile(d)
+        channel= str(d.get('channel') or '').strip().lower()
 
         if not _valid_email(email):
             return _reply(False, 'Enter a valid email address.', 'invalid_email')
@@ -118,11 +117,9 @@ class EmailSignupStartAPIView(_SafeErrors):
         if not es.email_available():
             return _reply(False, 'Email service is not available right now. Please try again later or sign up with your mobile number.',
                           'email_unavailable', http.HTTP_503_SERVICE_UNAVAILABLE)
-        if _email_taken(email):
-            return _reply(False, DUPLICATE_MSG, 'email_exists', http.HTTP_409_CONFLICT)
-        # a number that already belongs to an account cannot be attached to a new one
-        if User.objects.filter(mobile_number=mobile, deleted_at__isnull=True).exists():
-            return _reply(False, 'This mobile number is already registered. Please log in or use a different number.', 'mobile_exists', http.HTTP_409_CONFLICT)
+        # neither the number nor the address may belong to an existing account (any role, verified or not): no code is e-mailed
+        if identity.taken(mobile, cc, email):
+            return duplicate_signup_reply(_ip(request))
 
         ip = _ip(request)
         ok, wait = _can_send(email, ip)
@@ -199,10 +196,11 @@ class EmailSignupVerifyAPIView(_SafeErrors):
                 return _reply(False, TOO_MANY, 'too_many_attempts', http.HTTP_429_TOO_MANY_REQUESTS)
             return _reply(False, 'The code is incorrect or has expired.', 'invalid_code', http.HTTP_400_BAD_REQUEST)
 
-        # OTP proven. Re-check the duplicate (someone may have registered the address meanwhile), then create the account ONCE.
-        if _email_taken(email):
+        # OTP proven. Re-check both identities (someone may have registered them meanwhile), then create the account ONCE.
+        found = identity.taken(pend.unverified_mobile, pend.unverified_country_code, email)
+        if found:
             PendingSignup.objects.filter(email=email).delete()
-            return _reply(False, DUPLICATE_MSG, 'email_exists', http.HTTP_409_CONFLICT)
+            raise identity.IdentityTaken(found[0] if len(found) == 1 else 'account')
         legal_snapshot = (db().pending_signups.find_one({'challenge_id': pend.challenge_id}) or {}).get('legal_acceptance') or []
         now = timezone.now()
         user = User.objects.create(
@@ -234,8 +232,7 @@ class ContactMobileAPIView(_SafeErrors):
     def post(self, request):
         d = request.data
         uid = str(d.get('user_id') or '').strip()
-        mobile = re.sub(r'\D', '', str(d.get('mobile_number') or ''))
-        cc = str(d.get('country_code') or '+91').strip()
+        mobile, cc = _typed_mobile(d)
         try:
             user = User.objects.filter(_id=ObjectId(uid), deleted_at__isnull=True).first() if uid else None
         except Exception:     # noqa: BLE001 - malformed id
@@ -248,9 +245,76 @@ class ContactMobileAPIView(_SafeErrors):
             return _reply(False, 'Enter a valid 10-digit mobile number', 'invalid_mobile')
         if not UserSerializer(user).data['needs_mobile']:       # never overwrite a saved contact number through this endpoint
             return _reply(True, 'Your mobile number is already saved.', 'already_saved', user=UserSerializer(user).data)
-        if User.objects.filter(mobile_number=mobile, deleted_at__isnull=True).exclude(_id=user._id).exists():
-            return _reply(False, 'This mobile number is already registered. Please use a different number.', 'mobile_exists', http.HTTP_409_CONFLICT)
-        User.objects.filter(_id=user._id).update(unverified_mobile=mobile, unverified_country_code=cc, mobile_verified=user.mobile_verified or 0,
-                                                 updated_at=timezone.now())
+        if identity.taken(mobile, cc, exclude=user._id):
+            return duplicate_signup_reply(_ip(request), 'mobile')
+        changes = {'unverified_mobile': mobile, 'unverified_country_code': cc}
+        keys = identity.keys_for(user._id, changes)
+        with identity.guard():
+            User.objects.filter(_id=user._id).update(**changes, **keys, mobile_verified=user.mobile_verified or 0, updated_at=timezone.now())
         user.refresh_from_db()
         return _reply(True, 'Mobile number saved.', 'saved', user=UserSerializer(user).data)
+
+
+# ---------------------------------------------------------------------------------------------------------- change e-mail address
+def _signed_in(request):
+    """The account that is changing its own e-mail: needs the signed token issued at sign-in, a typed user id is not enough."""
+    user = customer_session.current_customer(request)
+    uid = str(request.data.get('user_id') or '')
+    return user if user and (not uid or uid == str(user._id)) else None
+
+
+def _login_required():
+    return _reply(False, customer_session.LOGIN_REQUIRED, 'login_required', http.HTTP_401_UNAUTHORIZED)
+
+
+class ChangeEmailStartAPIView(_SafeErrors):
+    def post(self, request):
+        user = _signed_in(request)
+        if user is None:
+            return _login_required()
+        email = _norm_email(request.data.get('email'))
+        if not _valid_email(email):
+            return _reply(False, 'Enter a valid email address.', 'invalid_email')
+        if email == identity.clean_email(user.email):
+            return _reply(False, 'This is already your email address.', 'unchanged')
+        if identity.taken(email=email, exclude=user._id):
+            return duplicate_signup_reply(_ip(request), 'email')
+        if not es.email_available():
+            return _reply(False, 'Email service is not available right now. Please try again later.', 'email_unavailable', http.HTTP_503_SERVICE_UNAVAILABLE)
+        ok, wait = _can_send(email, _ip(request))
+        if not ok:
+            msg = f'Please wait {wait} seconds before requesting another code.' if wait <= 600 else TOO_MANY
+            return _reply(False, msg, 'resend_wait' if wait <= 600 else 'too_many_attempts', http.HTTP_429_TOO_MANY_REQUESTS, retry_in=wait)
+        _count_send(email, _ip(request))
+        es.send_template_async(email, 'email_verification_otp',
+                               {'user_name': user.full_name or 'there', 'otp': _issue_code('change_email', email, user._id),
+                                'expiry_minutes': str(max(1, int(_code_ttl().total_seconds() // 60)))},
+                               _lang(request), email_type='change_email', user_id=str(user._id))
+        return _reply(True, 'A verification code has been sent to your new email address.', 'otp_sent', **_timing())
+
+
+class ChangeEmailConfirmAPIView(_SafeErrors):
+    def post(self, request):
+        user = _signed_in(request)
+        if user is None:
+            return _login_required()
+        email = _norm_email(request.data.get('email'))
+        code = str(request.data.get('code') or '').strip()
+        key = _key('chmail:u', str(user._id))
+        if _is_locked(key):
+            return _reply(False, TOO_MANY, 'too_many_attempts', http.HTTP_429_TOO_MANY_REQUESTS)
+        ch = _consume('change_email', email, code) if _valid_email(email) and re.fullmatch(r'\d{%d}' % _code_len(), code) else None
+        if ch is None or ch.user_id != str(user._id):
+            if _hit(key, LOGIN_MAX_FAILS):
+                return _reply(False, TOO_MANY, 'too_many_attempts', http.HTTP_429_TOO_MANY_REQUESTS)
+            return _reply(False, 'The code is incorrect or has expired.', 'invalid_code')
+        identity.assert_free(email=email, exclude=user._id)
+        _notify_async('security_notification', user, _lang(request))           # tells the OLD address
+        user.email, user.email_verified, user.email_verified_at = email, 1, timezone.now()
+        user.save()
+        UserCredential.objects.filter(user_id=str(user._id)).update(email_verified=1, verified_email=email)
+        Property.objects.filter(user_id=str(user._id), deleted_at__isnull=True).update(connect_to_email=email)
+        redis_cache.bump('catalog')
+        _reset_key(key)
+        _event(user._id, 'email_changed', 'email_otp')
+        return _reply(True, 'Your email address has been updated.', 'email_changed', user=UserSerializer(user).data)

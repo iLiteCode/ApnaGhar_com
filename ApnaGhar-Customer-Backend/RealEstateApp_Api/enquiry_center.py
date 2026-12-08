@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from bson import ObjectId
 from django.utils.html import strip_tags
 
+from . import rbac
 from . import redis_cache
 from .admin_common import (EMAIL_RE, IST, AdminView, Refused, admin_name, admins, audit, aware, db, intval, iso, ist_day, media, now, ok, oid, paginate,
                            read_settings, text, truthy, when_ist)
@@ -236,13 +237,13 @@ class _E(AdminView):
     manage = False
 
     def check(self, request):
-        if self.manage and not (request.user.is_superuser or get_settings()['staff_can_manage']):
+        if self.manage and not rbac.has(request.user, 'enquiries.create', 'enquiries.edit', 'enquiries.delete'):
             raise Refused('Your admin account may view enquiries but not change them.', 403, 'forbidden')
 
 
 def _viewer(request):
-    cfg, sup = get_settings(), bool(request.user.is_superuser)
-    return {'id': str(request.user.pk), 'is_superuser': sup, 'can_manage': sup or bool(cfg['staff_can_manage']), 'can_delete': sup or bool(cfg['staff_can_delete'])}
+    return {'id': str(request.user.pk), 'is_superuser': bool(request.user.is_superuser), 'can_manage': rbac.has(request.user, 'enquiries.create', 'enquiries.edit'),
+            'can_delete': rbac.has(request.user, 'enquiries.delete')}
 
 
 def _admin_options():

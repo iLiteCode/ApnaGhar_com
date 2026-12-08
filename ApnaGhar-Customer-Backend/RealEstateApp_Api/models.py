@@ -68,12 +68,26 @@ class User(models.Model):
     delete_reason = models.CharField(max_length=500, null=True, blank=True)
     deleted_by = models.CharField(max_length=40, null=True, blank=True)
     sessions_revoked_at = models.DateTimeField(null=True, blank=True)
+    # Canonical E.164 mobile / lower-case e-mail with unique indexes (see identity.py). Empty on accounts in an unresolved duplicate.
+    mobile_key = models.CharField(max_length=20, null=True, blank=True, editable=False)
+    email_key = models.CharField(max_length=254, null=True, blank=True, editable=False)
     class Meta:
         db_table = "users"
-    
+
     def __str__(self):
         return f"{self.country_code} {self.mobile_number}"
-    
+
+    def save(self, *args, **kwargs):
+        """Every create / save of a customer goes through the identity rules. queryset.update() does not: use identity.keys_for there."""
+        from . import identity
+        fields = ('mobile_number', 'country_code', 'unverified_mobile', 'unverified_country_code', 'email')
+        keys = identity.keys_for(self._id, {f: getattr(self, f) for f in fields})
+        self.mobile_key, self.email_key = keys['mobile_key'], keys['email_key']
+        if kwargs.get('update_fields') and set(kwargs['update_fields']) & set(fields):
+            kwargs['update_fields'] = list(set(kwargs['update_fields']) | set(keys))
+        with identity.guard():
+            super().save(*args, **kwargs)
+
     def soft_delete(self):
         kolkata_tz = pytz.timezone('Asia/Kolkata')  
         self.deleted_at = now().astimezone(kolkata_tz)  

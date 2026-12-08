@@ -7,6 +7,7 @@ from sqlite3 import DatabaseError
 from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework import status
+from . import rbac
 from .models import *
 from .serializers import *
 from Api.models import DynamicPricingKeys
@@ -58,7 +59,7 @@ from django.conf import settings
 import hmac, hashlib
 from django.utils.timezone import now
 from datetime import timedelta
-from . import sms_otp
+from . import identity, sms_otp
 from django.db.models import Q
 
 
@@ -73,8 +74,8 @@ class UserCreateAPIView(generics.CreateAPIView):
 
     def post(self, request, *args, **kwargs):
         try:
-            mobile_number = request.data.get('mobile_number')
-            
+            mobile_number, _cc = identity.tidy_mobile(request.data.get('mobile_number'), request.data.get('country_code'))
+
             # Check if the mobile number is registered
             user = User.objects.filter(mobile_number=mobile_number, deleted_at__isnull=True).first()
             if not user:
@@ -90,15 +91,31 @@ class UserCreateAPIView(generics.CreateAPIView):
                     'message': 'Mobile Number is not verified. Please verify OTP first.'
                 }, status=status.HTTP_400_BAD_REQUEST)
 
+            # This anonymous endpoint only COMPLETES a new mobile sign-up. It must never rewrite an account that already exists
+            # (otherwise a second "registration" with the same number would replace that customer's e-mail, name and role).
+            email = identity.clean_email(request.data.get('email'))
+            if str(user.full_name or '').strip():
+                same = (str(request.data.get('full_name') or '').strip() == user.full_name.strip() and email == identity.clean_email(user.email))
+                if same:        # a retry of the call that has just succeeded
+                    return Response({'status': 1, 'message': 'User updated successfully', 'data': self.get_serializer(user).data}, status=status.HTTP_200_OK)
+                return Response(identity.body('mobile'), status=status.HTTP_409_CONFLICT)
+            identity.assert_free(user.mobile_number, user.country_code, email, exclude=user._id)
+
             # First completion of a mobile sign-up: the published Terms / Privacy versions must have been accepted
             from . import legal_center
-            legal_snapshot = []
-            if not str(user.full_name or '').strip():
-                legal_snapshot, refused = legal_center.check_signup(request.data.get('legal_acceptance'))
-                if refused:
-                    return Response({'status': 0, 'code': refused[0], 'message': refused[1]}, status=status.HTTP_400_BAD_REQUEST)
+            legal_snapshot, refused = legal_center.check_signup(request.data.get('legal_acceptance'))
+            if refused:
+                return Response({'status': 0, 'code': refused[0], 'message': refused[1]}, status=status.HTTP_400_BAD_REQUEST)
 
-            serializer = self.get_serializer(user, data=request.data, partial=True)
+            # profile fields only: the login number, status and account flags are never taken from the request
+            data = {k: request.data.get(k) for k in ('full_name', 'company_name', 'city', 'user_type', 'experience', 'proprietorship') if k in request.data}
+            if email:
+                data['email'] = email
+            if request.FILES.get('profile_image'):
+                data['profile_image'] = request.FILES['profile_image']
+            if data.get('user_type') == 'Builder/Developer':
+                data['user_type'] = 'Builder'
+            serializer = self.get_serializer(user, data=data, partial=True)
             if serializer.is_valid():
                 updated_user = serializer.save()
                 legal_center.record_acceptances(updated_user._id, legal_snapshot, 'mobile_signup')
@@ -126,6 +143,8 @@ class UserCreateAPIView(generics.CreateAPIView):
                 'errors': serializer.errors
             }, status=status.HTTP_400_BAD_REQUEST)
 
+        except identity.IdentityTaken as e:
+            return Response(e.detail, status=status.HTTP_409_CONFLICT)
         except Exception as e:
             return Response({
                 'status': 0,
@@ -133,12 +152,16 @@ class UserCreateAPIView(generics.CreateAPIView):
                 'error': str(e)
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
- 
+
 class GenerateOTPAPIView(generics.CreateAPIView):
     serializer_class = UserSerializer
 
     def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
+        data = {k: request.data.get(k) for k in ('mobile_number', 'country_code') if k in request.data}
+        if data.get('mobile_number'):
+            data['mobile_number'], data['country_code'] = identity.tidy_mobile(data['mobile_number'], data.get('country_code'))
+        email = identity.clean_email(request.data.get('email'))
+        serializer = self.get_serializer(data=data)
         if not serializer.is_valid():
             return Response({
                 'status': 0,
@@ -159,16 +182,18 @@ class GenerateOTPAPIView(generics.CreateAPIView):
         if _blocked:
             return Response({'status': 0, 'message': _blocked[0]}, status=_blocked[1])
 
+        # No SMS and no account row when the number or e-mail already belongs to someone. The only number that may be "registered again"
+        # is this account's own sign-up that was never completed (not verified yet, or verified but with no name and no e-mail).
         existing = User.objects.filter(
             mobile_number=mobile_number,
             country_code=country_code,
             deleted_at__isnull=True
         ).first()
-        if existing and existing.status == 'Verified':
-            return Response({
-                'status': 0,
-                'message': 'Mobile number already verified.'
-            }, status=status.HTTP_400_BAD_REQUEST)
+        unfinished = existing and (existing.status == 'Unverified' or (existing.status == 'Verified' and not (existing.full_name or existing.email)))
+        resume = existing._id if unfinished else None
+        if identity.taken(mobile_number, country_code, email, exclude=resume):
+            from .auth_password import duplicate_signup_reply
+            return duplicate_signup_reply(_otp_client_ip(request))
 
         # Send BEFORE creating the account: the send slot is atomic, so parallel clicks cannot create duplicate accounts
         sent = sms_otp.send(country_code, mobile_number, 'register', ip=_otp_client_ip(request))
@@ -184,7 +209,8 @@ class GenerateOTPAPIView(generics.CreateAPIView):
 
         if user:
             user.otp = ''
-            user.status = 'Unverified'
+            if user.status != 'Verified':          # never take away a verification that was already proven
+                user.status = 'Unverified'
             user.save()
         else:
             # Create a new user with Unverified status
@@ -233,6 +259,8 @@ class GenerateLoginOTPAPIView(generics.CreateAPIView):
             return Response({'status': 0, 'code': 'feature_disabled', 'message': 'Mobile OTP login is currently unavailable.'}, status=status.HTTP_403_FORBIDDEN)
         mobile_number = request.data.get('mobile_number')
         country_code = request.data.get('country_code')
+        if mobile_number and country_code:
+            mobile_number, country_code = identity.tidy_mobile(mobile_number, country_code)
 
         if not mobile_number or not country_code:
             return Response({
@@ -269,6 +297,7 @@ class VerifyOTPAPIView(generics.GenericAPIView):
         mobile_number = serializer.validated_data.get('mobile_number')
         country_code = serializer.validated_data.get('country_code')
         otp = serializer.validated_data.get('otp')
+        mobile_number, country_code = identity.tidy_mobile(mobile_number, country_code)
 
         try:
             contact = User.objects.get(
@@ -457,6 +486,7 @@ class UserLoginAPIView(generics.GenericAPIView):
         
         mobile_number = serializer.validated_data.get('mobile_number')
         otp = serializer.validated_data.get('otp')
+        mobile_number = identity.tidy_mobile(mobile_number, serializer.validated_data.get('country_code'))[0]
 
         try:
             user = User.objects.get(mobile_number=mobile_number, deleted_at__isnull=True)
@@ -604,9 +634,10 @@ class EditProfileAPIView(generics.GenericAPIView):
     serializer_class = EditProfileSerializer
 
     def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
+        incoming = {k: v for k, v in request.data.items() if not (k == 'email' and str(v).strip() in ('', 'null', 'undefined', 'None'))}
+        serializer = self.get_serializer(data=incoming)
         # serializer.is_valid(raise_exception=True)
-        
+
         try:
             serializer.is_valid(raise_exception=True)
 
@@ -619,12 +650,19 @@ class EditProfileAPIView(generics.GenericAPIView):
                 'message': 'User not found.'
             }, status=status.HTTP_404_NOT_FOUND)
 
+        # A different e-mail address is only saved after the code sent to it is confirmed (auth/change-email/*)
+        email = identity.clean_email(serializer.validated_data.get('email'))
+        if email and email != identity.clean_email(user.email):
+            signed_in = customer_session.current_customer(request)
+            if signed_in and signed_in._id == user._id:
+                identity.assert_free(email=email, exclude=user._id)
+            return Response({'status': 0, 'code': 'email_verification_required',
+                             'message': 'Please verify your new email address with the code we send to it before it can be saved.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+
         # Update user details
         if 'full_name' in serializer.validated_data:
             user.full_name = serializer.validated_data.get('full_name')
-
-        if 'email' in serializer.validated_data:
-            user.email = serializer.validated_data.get('email')
 
         if 'experience' in serializer.validated_data:
             user.experience = serializer.validated_data.get('experience')
@@ -735,6 +773,8 @@ class RestoreProfileAPIView(generics.GenericAPIView):
 
         if getattr(user, 'deleted_by', None):        # deleted by an administrator: only an administrator may restore it
             return Response({'status': 0, 'message': 'This account was removed by the administrator. Please contact support.'}, status=status.HTTP_403_FORBIDDEN)
+        if identity.active_conflicts(user._id):
+            return Response(identity.body('account'), status=status.HTTP_409_CONFLICT)
         # Restore user by removing deleted_at
         user.deleted_at = None
         user.save()
@@ -785,6 +825,7 @@ class PostPropertyView(generics.CreateAPIView):
 
         data = posting.normalise(posting.mutable_copy(request.data))
         is_admin = _is_admin(request)
+        data, _denied = rbac.staff_listing_data(request.user, data, 'property')
         user_id = str(data.get('user_id') or '').strip()
         user = posting.find_owner(user_id)
         if user is None:
@@ -922,7 +963,10 @@ class UpdatePropertyView(APIView):
         if _area_errors:
             return Response({'status': 0, 'error': 'Area details are invalid', 'errors': _area_errors}, status=status.HTTP_400_BAD_REQUEST)
         from .property_posting import mutable_copy, normalise
-        serializer = PropertySerializer(property_instance, data=normalise(mutable_copy(request.data)), partial=True)
+        _data, _denied = rbac.staff_listing_data(request.user, normalise(mutable_copy(request.data)), 'property', current=property_instance.admin_approval or '')
+        if _denied:
+            return Response({'status': 0, 'error': _denied, 'msg': _denied}, status=status.HTTP_403_FORBIDDEN)
+        serializer = PropertySerializer(property_instance, data=_data, partial=True)
         # Save the updated property
         if serializer.is_valid():
             serializer.save()
@@ -5791,7 +5835,8 @@ class PostProjectView(generics.CreateAPIView):
 
     def post(self, request, *args, **kwargs):
         user_id = request.data.get('user_id')
-        serializer = self.get_serializer(data=request.data)
+        _data, _denied = rbac.staff_listing_data(request.user, request.data, 'project')
+        serializer = self.get_serializer(data=_data)
         
         if serializer.is_valid():
             postproject = serializer.save()
@@ -5862,7 +5907,10 @@ class UpdateProjectView(APIView):
             return Response({"status": 0,"error": "Project not found"}, status=status.HTTP_404_NOT_FOUND)
 
          
-        serializer = ProjectSerializer(project_instance, data=request.data, partial=True)
+        _data, _denied = rbac.staff_listing_data(request.user, request.data, 'project', current=project_instance.admin_approval or '')
+        if _denied:
+            return Response({'status': 0, 'error': _denied, 'msg': _denied}, status=status.HTTP_403_FORBIDDEN)
+        serializer = ProjectSerializer(project_instance, data=_data, partial=True)
         # Save the updated property
         if serializer.is_valid():
             serializer.save()

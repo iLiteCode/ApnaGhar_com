@@ -5,6 +5,7 @@ import { Btn, cx, inputCls, Modal, Spinner } from "../VirtualTours/tourUi";
 import { Empty, Failed, Pager, Panel, Pill, SearchBox, Skeleton, Stats, TableShell, Tabs, Td, csv, useDebounced, useLoad, useMenu, when } from "../shared/adminKit";
 import { api, fromMinor } from "./planUi";
 import { fetchPdf, savePdf } from "./pdfFiles";
+import { useModuleCan } from "../../NavAccess";
 
 const PAYMENT = { paid: ["Successful", "green"], failed: ["Failed", "red"], cancelled: ["Cancelled", "red"], pending: ["Pending", "orange"], created: ["Not completed", "slate"], refunded: ["Refunded", "purple"], partially_refunded: ["Partly refunded", "purple"], free: ["Free", "blue"], unverified: ["Unverified (older)", "amber"] };
 const SUBSCRIPTION = { active: ["Active", "green"], scheduled: ["Scheduled", "blue"], expired: ["Expired", "slate"], cancelled: ["Cancelled", "red"], none: ["Not activated", "slate"] };
@@ -68,7 +69,9 @@ const PaymentsCenter = ({ version }) => {
   const list = useLoad(() => api("payments", { ...query, page, page_size: size }), JSON.stringify({ query, page, size, version }));
   const menu = useMenu();
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setPage(1); };
-  const d = list.data, s = d?.stats, canManage = !!d?.viewer?.can_manage;
+  const d = list.data, s = d?.stats;
+  const canManage = useModuleCan("plans").edit;
+  const canExport = useModuleCan("plan_history").export;
 
   const guard = (task) => task().catch((e) => toast.error(e.message));
   const action = (row, name) => guard(async () => { const r = await api("payments/action", { transaction_id: row.transaction_id, action: name }); toast.success(r.message); list.reload(); });
@@ -87,7 +90,7 @@ const PaymentsCenter = ({ version }) => {
     ...(p.receipt.status === "generated" ? [["Preview Receipt PDF", FileText, () => setPreview(p)], ["Download Receipt PDF", Download, () => download(p)]] : []),
     ...(canManage && p.receipt.status === "generated" ? [["Resend Receipt Email", Mail, () => action(p, "resend")]] : []),
     ...(canManage && p.payment_status === "paid" ? [["Retry Receipt Generation", RefreshCw, () => action(p, "regenerate")]] : []),
-    ...(canManage ? [["Export This Record", Download, () => exportRows(p.transaction_id)]] : []),
+    ...(canExport ? [["Export This Record", Download, () => exportRows(p.transaction_id)]] : []),
   ];
 
   const cards = [
@@ -123,7 +126,7 @@ const PaymentsCenter = ({ version }) => {
         </div>
         <div className="flex flex-wrap justify-end gap-2 mt-2">
           <Btn tone="light" small onClick={() => { setF(EMPTY); setPage(1); }}>Clear filters</Btn>
-          <Btn tone="light" small disabled={!canManage} onClick={() => exportRows("")}><Download size={13} />Export CSV</Btn>
+          {canExport && <Btn tone="light" small onClick={() => exportRows("")}><Download size={13} />Export CSV</Btn>}
         </div>
       </section>
 

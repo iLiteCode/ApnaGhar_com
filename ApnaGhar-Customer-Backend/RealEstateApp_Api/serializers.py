@@ -14,6 +14,8 @@ class UserSerializer(serializers.ModelSerializer):
     contact_mobile = serializers.SerializerMethodField()
     contact_country_code = serializers.SerializerMethodField()
     needs_mobile = serializers.SerializerMethodField()
+    # no case-sensitive UniqueValidator here: identity.py is the one rule (User.save enforces it)
+    email = serializers.EmailField(required=False, allow_null=True, allow_blank=True)
 
     class Meta:
         model = User

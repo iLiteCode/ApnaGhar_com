@@ -9,6 +9,8 @@ import {
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
+import { useListingActions } from "./listingAccess";
+
 const BASE = process.env.REACT_APP_API_BASE_URL;
 const CUSTOMER_SITE = `${window.location.protocol}//${window.location.hostname}:4000`;
 const SORTS = [["created_desc", "Newest first"], ["created_asc", "Oldest first"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"], ["name_asc", "Name A-Z"], ["name_desc", "Name Z-A"], ["views_desc", "Most viewed"]];
@@ -83,6 +85,7 @@ const Who = ({ p }) => (
 
 // ------------------------------------------------------------------------------------------------ action menu
 const ActionMenu = ({ p, onAct, onClose, anchor }) => {
+  const { may } = useListingActions("properties");
   const ref = useRef(null);
   useEffect(() => {
     const h = (e) => ref.current && !ref.current.contains(e.target) && onClose();
@@ -110,7 +113,7 @@ const ActionMenu = ({ p, onAct, onClose, anchor }) => {
   const top = anchor.bottom + 4 + h > window.innerHeight ? Math.max(8, anchor.top - h - 4) : anchor.bottom + 4;
   return (
     <div ref={ref} role="menu" aria-label="Property actions" style={{ position: "fixed", top, left: Math.max(8, anchor.right - 250), width: 250, maxHeight: "80vh", overflowY: "auto" }} className="z-[1040] py-1 bg-white border border-gray-200 rounded-lg shadow-xl">
-      {items.map(([k, icon, label, danger]) => (
+      {items.filter(([k]) => may(k)).map(([k, icon, label, danger]) => (
         <button key={k} role="menuitem" type="button" onClick={() => { onClose(); onAct(k, p); }} className={cls("flex items-center w-full gap-3 px-4 py-2 text-sm text-left hover:bg-purple-50", danger ? "text-red-600" : "text-gray-700")}>
           <FontAwesomeIcon icon={icon} className="w-4" />{label}</button>
       ))}
@@ -120,6 +123,7 @@ const ActionMenu = ({ p, onAct, onClose, anchor }) => {
 
 // ------------------------------------------------------------------------------------------------ page
 const Properties = () => {
+  const access = useListingActions("properties");
   const navigate = useNavigate();
   const location = useLocation();
   const [stats, setStats] = useState(null);
@@ -180,7 +184,7 @@ const Properties = () => {
   const done = (msg) => { toast.success(msg); closeModal(); setSelected({}); refresh(); };
   const pickScope = (s) => { setSelected({}); navigate(s === "all" ? "/properties" : `/properties?scope=${s}`, { replace: true }); };
   const applyFilters = () => { setApplied(filters); setPage(1); };
-  const clearAll = () => { setFilters(EMPTY); setApplied(EMPTY); setSearch(""); setScope("all"); setSort(""); setPage(1); setSelected({}); };
+  const clearAll = () => { setFilters(EMPTY); setApplied(EMPTY); setSearch(""); if (access.seesAll) setScope("all"); setSort(""); setPage(1); setSelected({}); };
   const activeFilters = Object.values(applied).filter(Boolean).length + (scope !== "all" ? 1 : 0) + (debounced ? 1 : 0);
   const selIds = Object.keys(selected).filter((k) => selected[k]);
   const pageAll = data.properties.length > 0 && data.properties.every((p) => selected[p._id]);
@@ -227,16 +231,16 @@ const Properties = () => {
         <div className="flex flex-wrap gap-2">
           <Btn tone="light" onClick={refresh}><FontAwesomeIcon icon={faSyncAlt} className="mr-2" />Refresh</Btn>
           <Btn tone="light" onClick={() => setModal({ kind: "activity", property: null })}><FontAwesomeIcon icon={faHistory} className="mr-2" />Activity History</Btn>
-          <Btn tone="light" onClick={exportAll}><FontAwesomeIcon icon={faFileCsv} className="mr-2" />Export Properties</Btn>
-          <Link to="/amenities" className="px-4 py-2 text-sm font-semibold text-gray-700 no-underline bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200"><FontAwesomeIcon icon={faSmile} className="mr-2" />Amenities</Link>
-          <Btn tone="light" onClick={() => setModal({ kind: "settings" })}><FontAwesomeIcon icon={faCog} className="mr-2" />Property Settings</Btn>
-          <Link to="/add-property" className="px-4 py-2 text-sm font-semibold text-white no-underline bg-purple-600 rounded-lg shadow-sm hover:bg-purple-700"><FontAwesomeIcon icon={faPlus} className="mr-2" />Add Property</Link>
+          {access.canExport && <Btn tone="light" onClick={exportAll}><FontAwesomeIcon icon={faFileCsv} className="mr-2" />Export Properties</Btn>}
+          {access.amenities && <Link to="/amenities" className="px-4 py-2 text-sm font-semibold text-gray-700 no-underline bg-gray-100 border border-gray-200 rounded-lg hover:bg-gray-200"><FontAwesomeIcon icon={faSmile} className="mr-2" />Amenities</Link>}
+          {access.isSuper && <Btn tone="light" onClick={() => setModal({ kind: "settings" })}><FontAwesomeIcon icon={faCog} className="mr-2" />Property Settings</Btn>}
+          {access.canCreate && <Link to="/add-property" className="px-4 py-2 text-sm font-semibold text-white no-underline bg-purple-600 rounded-lg shadow-sm hover:bg-purple-700"><FontAwesomeIcon icon={faPlus} className="mr-2" />Add Property</Link>}
         </div>
       </div>
 
       {statsError && !error && <ErrBox>Statistics could not be loaded: {statsError} <button type="button" className="ml-2 underline" onClick={loadStats}>Retry</button></ErrBox>}
       <div className="grid grid-cols-2 gap-3 mb-5 md:grid-cols-5">
-        {cards.map(([label, n, icon, tone, sc]) => (
+        {cards.filter(([, , , , sc]) => access.seesAll || ["pending", "rejected"].includes(sc)).map(([label, n, icon, tone, sc]) => (
           <button key={label} type="button" onClick={() => pickScope(sc)} aria-pressed={scope === sc} className={cls("flex items-center gap-3 p-3 text-left transition bg-white border shadow-sm rounded-xl hover:shadow-md hover:-translate-y-0.5", scope === sc ? "border-purple-500 ring-2 ring-purple-200" : "border-gray-100")}>
             <span className={cls("flex items-center justify-center w-10 h-10 rounded-lg shrink-0", tone)}><FontAwesomeIcon icon={icon} /></span>
             <span><span className="block text-2xl font-bold leading-tight text-gray-800">{n === undefined ? (statsError ? "—" : "…") : n}</span><span className="block text-xs text-gray-500">{label}</span></span>
@@ -245,7 +249,7 @@ const Properties = () => {
       </div>
 
       <div className="p-4 mb-4 bg-white border border-gray-100 shadow-sm rounded-xl">
-        <div className="flex flex-wrap gap-2 mb-3">{tabs.map(([k, l]) => <button key={k} type="button" onClick={() => pickScope(k)} className={cls("px-4 py-1.5 text-sm font-semibold rounded-full", scope === k ? "bg-purple-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200")}>{l}</button>)}</div>
+        <div className="flex flex-wrap gap-2 mb-3">{tabs.filter(([k]) => access.seesAll || ["pending", "rejected"].includes(k)).map(([k, l]) => <button key={k} type="button" onClick={() => pickScope(k)} className={cls("px-4 py-1.5 text-sm font-semibold rounded-full", scope === k ? "bg-purple-600 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200")}>{l}</button>)}</div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px]"><FontAwesomeIcon icon={faSearch} className="absolute text-gray-400 left-3 top-3" /><input style={{ paddingLeft: 38 }} className={inputCls} placeholder="Search name, ID, owner, e-mail, mobile, city or locality" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Search properties" /></div>
           <select style={{ width: "auto" }} className={inputCls} value={sort || cfg?.default_sort || "created_desc"} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sort">{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -283,8 +287,8 @@ const Properties = () => {
       {selIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 mb-3 bg-purple-50 border border-purple-200 rounded-xl" role="region" aria-label="Bulk actions">
           <b className="mr-2 text-purple-800">{selIds.length} selected</b>
-          {[["approve", "Approve Selected", "green"], ["reject", "Reject Selected", "light"], ["publish", "Publish Selected", "light"], ["unpublish", "Unpublish Selected", "light"], ["block", "Block Selected", "light"]].map(([k, l, t]) => <Btn key={k} tone={t} onClick={() => setModal({ kind: "bulk", action: k, ids: selIds })}>{l}</Btn>)}
-          <Btn tone="light" onClick={exportSelected}>Export Selected</Btn><Btn tone="red" onClick={() => setModal({ kind: "bulk", action: "delete", ids: selIds })}>Delete Selected</Btn>
+          {[["approve", "Approve Selected", "green"], ["reject", "Reject Selected", "light"], ["publish", "Publish Selected", "light"], ["unpublish", "Unpublish Selected", "light"], ["block", "Block Selected", "light"]].filter(([k]) => access.may(k)).map(([k, l, t]) => <Btn key={k} tone={t} onClick={() => setModal({ kind: "bulk", action: k, ids: selIds })}>{l}</Btn>)}
+          {access.canExport && <Btn tone="light" onClick={exportSelected}>Export Selected</Btn>}{access.may("delete") && <Btn tone="red" onClick={() => setModal({ kind: "bulk", action: "delete", ids: selIds })}>Delete Selected</Btn>}
           <button type="button" className="ml-auto text-sm text-purple-700 underline" onClick={() => setSelected({})}>Clear selection</button>
         </div>)}
 
@@ -444,11 +448,12 @@ const QuickModal = ({ p, onClose, onDone }) => {
 const Row = ({ k, children }) => <div className="py-2 border-b border-gray-100"><dt className="text-xs text-gray-500">{k}</dt><dd className="m-0 text-sm font-medium text-gray-800 break-words">{children || "—"}</dd></div>;
 const Section = ({ title, children }) => <><h4 className="mt-5 mb-1 text-sm font-bold tracking-wide text-purple-700 uppercase">{title}</h4><dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">{children}</dl></>;
 const DetailsModal = ({ id, onClose, onAct }) => {
+  const { may } = useListingActions("properties");
   const [d, setD] = useState(null); const [err, setErr] = useState(""); const [enq, setEnq] = useState(null);
   useEffect(() => { api("detail", { property_id: id }).then((r) => setD(r.property)).catch((e) => setErr(e.message)); api("enquiries", { property_id: id }).then(setEnq).catch(() => {}); }, [id]);
   const map = d && d.latitude && d.longitude ? `https://www.google.com/maps?q=${encodeURIComponent(d.latitude + "," + d.longitude)}` : "";
   return (
-    <Modal side title="Property Details" onClose={onClose} footer={d ? <><Btn tone="light" onClick={() => { onClose(); onAct("preview", d); }}>Open Customer Page</Btn>{d.state !== "deleted" && <Btn onClick={() => { onClose(); onAct("edit", d); }}>Edit Property</Btn>}</> : null}>
+    <Modal side title="Property Details" onClose={onClose} footer={d ? <><Btn tone="light" onClick={() => { onClose(); onAct("preview", d); }}>Open Customer Page</Btn>{d.state !== "deleted" && may("edit") && <Btn onClick={() => { onClose(); onAct("edit", d); }}>Edit Property</Btn>}</> : null}>
       {err && <ErrBox>{err}</ErrBox>}{!d && !err && <p className="text-center text-gray-500">Loading…</p>}
       {d && (<>
         {d.images.length ? <div className="mb-3"><img src={img(d.images[0])} alt="" className="object-cover w-full rounded-xl h-52" onError={(e) => { e.currentTarget.src = PLACEHOLDER; }} />

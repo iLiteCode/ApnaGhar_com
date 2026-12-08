@@ -32,6 +32,7 @@ from django.db import connection
 from django.db.models import Q
 from rest_framework.authentication import TokenAuthentication
 
+from . import rbac
 from . import config_manager as cm
 from . import email_service as es
 from .account_guard import is_blocked_now
@@ -622,7 +623,10 @@ def allowed_actions(user, doc, cfg, state=None):
         a.append('cancel')
     if sup:
         a.append('delete')
-    return a
+        return a
+    held = rbac.permissions_for(user)          # a Staff Admin only sees the actions the account may perform
+    need = {'view': 'view', 'join': 'view', 'copy_link': 'view', 'confirm': 'approve', 'cancel': 'reject'}
+    return [x for x in a if f"virtual_tours.{need.get(x, 'edit')}" in held]
 
 
 # ------------------------------------------------------------------------------------------------------------------ rows
@@ -879,7 +883,7 @@ class TourStatsView(_Tour):
                             'admins': [{'id': a['id'], 'name': a['name'], 'is_superuser': a['is_superuser']} for a in admins.values()
                                        if a['is_active'] and (sup or a['id'] == me)]},
                    viewer={'id': me, 'username': request.user.username, 'is_superuser': sup,
-                           'can_create': bool(cfg['enabled'] and (sup or cfg['staff_can_create'])), 'sees_all': bool(sup or cfg['staff_visibility'] == 'all')},
+                           'can_create': bool(cfg['enabled'] and rbac.has(request.user, 'virtual_tours.create')), 'sees_all': bool(sup or cfg['staff_visibility'] == 'all')},
                    settings=cfg, email_configured=es.email_available(), timezone='Asia/Kolkata')
 
 
@@ -920,7 +924,7 @@ class TourCreateView(_Tour):
         sup = bool(request.user.is_superuser)
         if not cfg['enabled']:
             raise Refused('The Virtual Tour service is disabled in Virtual Tour Settings.', 409, 'disabled')
-        if not (sup or cfg['staff_can_create']):
+        if not rbac.has(request.user, 'virtual_tours.create'):
             raise Refused('Staff admins are not allowed to schedule tours.', 403, 'forbidden')
         errors = {}
         tour_type = 'Project' if str(d.get('tour_type')).lower() == 'project' else 'Property'
@@ -1160,7 +1164,7 @@ class TourLookupView(_Tour):
     """Type-ahead for the scheduling form: only listings / accounts that can actually be booked."""
 
     def run(self, request, d, cfg):
-        if not (request.user.is_superuser or cfg['staff_can_create']):
+        if not rbac.has(request.user, 'virtual_tours.create'):
             raise Refused('Staff admins are not allowed to schedule tours.', 403, 'forbidden')
         kind, s = _text(d.get('kind'), 10), _text(d.get('q'), 80)
         if kind == 'user':

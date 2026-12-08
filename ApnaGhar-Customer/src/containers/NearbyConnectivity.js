@@ -1,16 +1,20 @@
-/* Nearby Connectivity for the PROJECT Details page (/projectdetail/:projectId).
-   Adapted from the Property Details implementation in Detail.js (read-only reference; Detail.js is not modified).
-   Differences: places come from the project endpoint (POST get_project_nearby_places, location resolved by the
-   backend from the project record), wording says "project", the main marker carries the project's name, and a
-   transit-directions link is offered. Everything else (tabs, radius, cards, map, caching, cancellation) is the same. */
+/* Nearby Connectivity, shared by the Property Details page (Detail.js) and the Project Details page (ProjectDetail.js).
+   Places come from the backend (get_nearby_places / get_project_nearby_places), which searches around the coordinates
+   stored on the record. No provider key is used for the search in the browser.
+   - Only the selected list is requested. Lists the server already has cached are shown too, without any provider call.
+   - Map: Google Maps; if Google rejects the browser key, an OpenStreetMap map with the same markers (Google results
+     are only ever shown on a Google map). */
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import axios from "axios";
 import * as GoogleMapsApi from "@react-google-maps/api";
+import L from "leaflet";
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
 import {
   MapPin, Star, Phone, Train, Bus, Airplane, GraduationCap, Student, Books, Hospital, Stethoscope, Pill, Siren,
   Desktop, BuildingOffice, Briefcase, Buildings, ShoppingBag, Storefront, Basket, ForkKnife, FilmSlate,
   GameController, Bank, Money, GasPump, Tree, Plant, Church, NavigationArrow, ArrowClockwise, WarningCircle,
-  MapPinLine, PersonSimpleWalk, ArrowSquareOut,
+  MapPinLine, PersonSimpleWalk, ArrowSquareOut, ShoppingCart, Bed, Barbell, PoliceCar, FireTruck, Envelope,
 } from "@phosphor-icons/react";
 
 const nearbyToCoords = (lat, lon) => {
@@ -104,7 +108,7 @@ const nearbyNumberPin = (n, selected, accent = "#D61F45") => {
 };
 
 const NearbyMapFallback = ({ origin, sel }) => {
-  // If Google Maps can't load (key/billing/network): a simple embedded map.
+  // Google results while Google Maps can't load: Google's simple embedded map.
   const target = sel ? `${sel.latitude},${sel.longitude}` : origin ? `${origin[0]},${origin[1]}` : null;
   return target ? (
     <iframe
@@ -117,7 +121,70 @@ const NearbyMapFallback = ({ origin, sel }) => {
   ) : null;
 };
 
-const NearbyMap = ({ origin, items, selected, onSelect, accent = "#D61F45", originTitle = "This project" }) => {
+const NearbyLegend = ({ originLabel, accent }) => (
+  <div className="absolute z-[1000] flex items-center gap-3 px-3 py-1.5 text-[11.5px] font-medium text-gray-600 bg-white/95 border border-[#FDE8EC] rounded-xl shadow-sm left-12 top-3 pointer-events-none">
+    <span className="flex items-center gap-1.5">
+      <span className="inline-block w-3 h-3 rounded-full bg-[#D61F45]" /> {originLabel}
+    </span>
+    <span className="flex items-center gap-1.5">
+      <span className="inline-block w-3 h-3 bg-white border-2 rounded-full" style={{ borderColor: accent }} /> Nearby
+    </span>
+  </div>
+);
+
+const nbHomeIcon = L.icon({ iconUrl: NEARBY_HOME_PIN, iconSize: [40, 50], iconAnchor: [20, 48] });
+
+// Keeps the property and the places in view (all of them when the list changes, the property + the chosen one after a tap).
+const NearbyLeafletFrame = ({ origin, items, sel }) => {
+  const map = useMap();
+  const lastItems = useRef(null);
+  useEffect(() => {
+    const changed = lastItems.current !== items;
+    lastItems.current = items;
+    const pts = [origin, ...(changed || !sel ? items.map((it) => [it.latitude, it.longitude]) : [[sel.latitude, sel.longitude]])];
+    if (pts.length === 1) map.setView(origin, 15);
+    else map.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
+  }, [map, origin, items, sel]);
+  return null;
+};
+
+// The same markers on OpenStreetMap, for when the Google browser key is not accepted.
+const NearbyOsmMap = ({ origin, items, selected, onSelect, accent, originTitle, originLabel }) => {
+  const sel = items[selected];
+  return (
+    <div className="relative z-0 overflow-hidden border border-[#FDE8EC] rounded-2xl h-64 md:h-80">
+      <MapContainer center={origin} zoom={14} scrollWheelZoom={false} style={NEARBY_MAP_STYLE}>
+        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
+        <NearbyLeafletFrame origin={origin} items={items} sel={sel} />
+        <Marker position={origin} icon={nbHomeIcon} title={originTitle} zIndexOffset={1000} />
+        {items.map((it, i) => {
+          const size = i === selected ? 34 : 28;
+          return (
+            <Marker
+              key={it.id}
+              position={[it.latitude, it.longitude]}
+              title={`${it.name} · ${it.distanceText}`}
+              zIndexOffset={i === selected ? 900 : 100}
+              icon={L.icon({ iconUrl: nearbyNumberPin(i + 1, i === selected, accent), iconSize: [size, size], iconAnchor: [size / 2, size / 2] })}
+              eventHandlers={{ click: () => onSelect(i) }}
+            />
+          );
+        })}
+        {sel && <Polyline positions={[origin, [sel.latitude, sel.longitude]]} pathOptions={{ color: "#D61F45", weight: 2.5, dashArray: "4 8" }} />}
+        {sel && (
+          <Popup key={sel.id} position={[sel.latitude, sel.longitude]} offset={[0, -12]} autoPan={false}>
+            <b>{sel.name}</b> · {sel.distanceText}
+            {sel.address ? <div>{sel.address}</div> : null}
+            <a href={sel.directionsUrl} target="_blank" rel="noopener noreferrer">Get Directions</a>
+          </Popup>
+        )}
+      </MapContainer>
+      <NearbyLegend originLabel={originLabel} accent={accent} />
+    </div>
+  );
+};
+
+const NearbyMap = ({ origin, items, selected, onSelect, accent = "#D61F45", originTitle, originLabel, googleData }) => {
   const { isLoaded, loadError } = GoogleMapsApi.useJsApiLoader({
     googleMapsApiKey: NEARBY_GOOGLE_MAPS_API_KEY,
     libraries: NEARBY_GOOGLE_MAPS_LIBRARIES,
@@ -208,7 +275,13 @@ const NearbyMap = ({ origin, items, selected, onSelect, accent = "#D61F45", orig
     };
   }, [map, origin, selLat, selLng]);
 
-  if (loadError || authFailed) return <NearbyMapFallback origin={origin} sel={sel} />;
+  if (loadError || authFailed) {
+    return googleData || !origin ? (
+      <NearbyMapFallback origin={origin} sel={sel} />
+    ) : (
+      <NearbyOsmMap origin={origin} items={items} selected={selected} onSelect={onSelect} accent={accent} originTitle={originTitle} originLabel={originLabel} />
+    );
+  }
 
   const g = isLoaded && window.google && window.google.maps;
   const center = origin ? { lat: origin[0], lng: origin[1] } : sel ? { lat: sel.latitude, lng: sel.longitude } : null;
@@ -281,14 +354,7 @@ const NearbyMap = ({ origin, items, selected, onSelect, accent = "#D61F45", orig
         </GoogleMapsApi.GoogleMap>
       )}
 
-      <div className="absolute z-[5] flex items-center gap-3 px-3 py-1.5 text-[11.5px] font-medium text-gray-600 bg-white/95 border border-[#FDE8EC] rounded-xl shadow-sm left-3 top-3 pointer-events-none">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block w-3 h-3 rounded-full bg-[#D61F45]" /> Project
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block w-3 h-3 bg-white border-2 rounded-full" style={{ borderColor: accent }} /> Nearby
-        </span>
-      </div>
+      <NearbyLegend originLabel={originLabel} accent={accent} />
     </div>
   );
 };
@@ -330,13 +396,11 @@ const NearbyStateBox = ({ icon: Icon, title, text, action }) => (
 const nearbyPlural = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 
+const NB_NONE = [];
 const NB_RADII = [1, 2, 5, 10, 15];
 const NB_DEFAULT_RADIUS = 5;
 const NB_TIMEOUT_MS = 25000; // the backend gives up on its providers at ~18 s
 const NB_MEMORY_MS = 30 * 60 * 1000;
-const NB_PREFETCH_PARALLEL = 2;
-const NB_PREFETCH_MAX = 3; // quiet background lists per tab (free map servers: do not ask for more than needed)
-
 // Both values must be real. Detail.js sets latitude and longitude one after the other, and a latitude with the
 // longitude still at its initial 0 is a point in the ocean, not this property (it caused a rejected request and a
 // stuck error box). Properties are in India, so neither coordinate is legitimately 0.
@@ -379,6 +443,12 @@ const NB_CATS = {
   park: { label: "Parks", noun: "park", icon: Tree },
   garden: { label: "Gardens", noun: "garden", icon: Plant },
   religious: { label: "Religious Places", noun: "religious place", icon: Church },
+  grocery: { label: "Grocery Stores", noun: "grocery store", icon: ShoppingCart },
+  hotel: { label: "Hotels", noun: "hotel", icon: Bed },
+  gym: { label: "Gyms", noun: "gym", icon: Barbell },
+  police: { label: "Police Stations", noun: "police station", icon: PoliceCar },
+  fire_station: { label: "Fire Stations", noun: "fire station", icon: FireTruck },
+  post_office: { label: "Post Offices", noun: "post office", icon: Envelope },
 };
 
 // The tabs (the first three keep their existing names). `accent` colours that tab's map pins.
@@ -386,30 +456,34 @@ const NB_TABS = [
   { key: "transit", label: "Metro + Bus Stops", icon: Train, accent: "#2563EB",
     subs: ["metro", "bus_stop", "railway_station", "local_train", "airport", "bus_terminal"] },
   { key: "education", label: "Schools + Hospitals", icon: GraduationCap, accent: "#059669",
-    subs: ["school", "college", "university", "coaching", "hospital", "clinic", "pharmacy", "emergency"] },
+    subs: ["school", "college", "university", "coaching", "hospital", "clinic", "pharmacy"] },
   { key: "lifestyle", label: "IT Parks + Malls + Markets", icon: Storefront, accent: "#D61F45",
-    subs: ["it_park", "software_company", "business_park", "corporate_office", "commercial_hub", "mall", "market", "supermarket", "restaurant", "cinema", "entertainment"] },
+    subs: ["it_park", "software_company", "business_park", "corporate_office", "commercial_hub", "mall", "market", "supermarket", "grocery", "cinema", "entertainment"] },
   { key: "other", label: "Other Nearby Places", icon: MapPin, accent: "#7C3AED",
-    subs: ["bank", "atm", "petrol_pump", "park", "garden", "religious"] },
+    subs: ["bank", "atm", "restaurant", "hotel", "park", "garden", "gym", "petrol_pump", "police", "fire_station", "post_office", "religious"] },
 ];
 
-const nbMemory = new Map(); // "property|category|radius" -> { data, at }
+const nbMemory = new Map(); // "kind|id|category|radius|origin" -> { data, at }, this browser tab only
 const nbInflight = new Map(); // same key -> { promise, source, refs }
 
 // Starts (or joins) a request. release() cancels it when nobody is waiting for it any more.
-const nbRequest = (baseUrl, propertyId, category, radius, origin) => {
-  const key = `project|${propertyId}|${category}|${radius}|${nbOriginKey(origin)}`;
+const nbEndpoint = (baseUrl, kind) => `${baseUrl.replace(/\/+$/, "")}/${kind === "project" ? "get_project_nearby_places" : "get_nearby_places"}`;
+const nbForm = (kind, id, fields) => {
+  const form = new FormData();
+  form.append(`${kind}_id`, id);
+  Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+  return form;
+};
+const nbKey = (kind, id, category, radius, origin) => `${kind}|${id}|${category}|${radius}|${nbOriginKey(origin)}`;
+
+const nbRequest = (baseUrl, kind, id, category, radius, origin) => {
+  const key = nbKey(kind, id, category, radius, origin);
   let entry = nbInflight.get(key);
   if (!entry) {
     const source = axios.CancelToken.source();
-    const form = new FormData();
-    form.append("project_id", propertyId);
-    form.append("category", category);
-    form.append("radius_km", radius);
-    form.append("latitude", origin[0]);
-    form.append("longitude", origin[1]);
+    const form = nbForm(kind, id, { category, radius_km: radius, latitude: origin[0], longitude: origin[1] });
     const promise = axios
-      .post(`${baseUrl.replace(/\/+$/, "")}/get_project_nearby_places`, form, { cancelToken: source.token, timeout: NB_TIMEOUT_MS })
+      .post(nbEndpoint(baseUrl, kind), form, { cancelToken: source.token, timeout: NB_TIMEOUT_MS })
       .then((res) => {
         if (!res.data || !res.data.success) throw new Error(res.data?.error?.message || "Nearby places unavailable");
         nbMemory.set(key, { data: res.data, at: Date.now() });
@@ -456,7 +530,7 @@ const nbSafeUrl = (raw) => {
 };
 
 // Backend place -> the shape the card / map use. Nothing is invented: absent fields stay null.
-const nbMapPlace = (p, origin) => {
+const nbMapPlace = (p, origin, kind) => {
   const f6 = (n) => Number(n).toFixed(6);
   const from = `${f6(origin[0])},${f6(origin[1])}`;
   const to = `${f6(p.latitude)},${f6(p.longitude)}`;
@@ -481,12 +555,12 @@ const nbMapPlace = (p, origin) => {
       `https://www.google.com/maps/search/?api=1&query=${to}${googleId ? `&query_place_id=${encodeURIComponent(googleId)}` : ""}`,
     directionsUrl: dir("driving"),
     walkingUrl: p.distance_m <= 2000 ? dir("walking") : null,
-    transitUrl: p.distance_m > 1000 ? dir("transit") : null,
+    transitUrl: kind === "project" && p.distance_m > 1000 ? dir("transit") : null,
     travelTimeMin: typeof p.travel_time_minutes === "number" ? p.travel_time_minutes : null,
   };
 };
 
-const NearbyPlaceCard = React.memo(({ item, index, selected, onSelect, icon: Icon, categoryLabel, accent }) => {
+const NearbyPlaceCard = React.memo(({ item, index, selected, onSelect, icon: Icon, categoryLabel, accent, kind }) => {
   const actionCls =
     "inline-flex items-center gap-1 text-[12.5px] font-semibold no-underline text-[#D61F45] hover:underline";
   return (
@@ -538,7 +612,7 @@ const NearbyPlaceCard = React.memo(({ item, index, selected, onSelect, icon: Ico
       </div>
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3">
-        <span className="inline-flex items-center px-3 py-1 text-[12.5px] font-semibold rounded-full bg-[#FFF7F9] text-[#17253a] border border-[#FDE8EC]" title="Straight-line distance from the project">
+        <span className="inline-flex items-center px-3 py-1 text-[12.5px] font-semibold rounded-full bg-[#FFF7F9] text-[#17253a] border border-[#FDE8EC]" title={`Straight-line distance from the ${kind}`}>
           {item.distanceText}
           <span className="ml-1 font-normal text-gray-500">straight-line</span>
         </span>
@@ -602,15 +676,19 @@ const NearbyPlaceCard = React.memo(({ item, index, selected, onSelect, icon: Ico
   );
 });
 
-const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, longitude, projectName, locationNote }) => {
-  const origin = useMemo(() => nbCoords(latitude, longitude), [latitude, longitude]);
+const NearbyConnectivity = ({ kind = "property", recordId, baseUrl, latitude, longitude, recordName, locationNote }) => {
+  const given = useMemo(() => nbCoords(latitude, longitude), [latitude, longitude]);
+  const [resolved, setResolved] = useState(null); // coordinates looked up by the server for a record that has none
+  const origin = given || resolved;
   const originKey = origin ? nbOriginKey(origin) : "";
   const [radius, setRadius] = useState(NB_DEFAULT_RADIUS);
   const [tabKey, setTabKey] = useState(NB_TABS[0].key);
   const [subKey, setSubKey] = useState(NB_TABS[0].subs[0]);
   const [selected, setSelected] = useState(0);
   const [lists, setLists] = useState({}); // "category|radius" -> { status, data, error }
+  const [noLocation, setNoLocation] = useState(false);
   const releases = useRef(new Map()); // "category|radius" -> release()
+  const retried = useRef(new Set());
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -623,40 +701,63 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
     };
   }, []);
 
-  // New property: back to the first list; drop everything that belonged to the previous one.
+  // New record: back to the first list; drop everything that belonged to the previous one.
   useEffect(() => {
     setTabKey(NB_TABS[0].key);
     setSubKey(NB_TABS[0].subs[0]);
     setSelected(0);
     setRadius(NB_DEFAULT_RADIUS);
-    setLists({});
-    releases.current.forEach((release) => release());
-    releases.current.clear();
-  }, [propertyId]);
+    setResolved(null);
+    setNoLocation(false);
+    retried.current.clear();
+  }, [recordId]);
 
   // Different coordinates (e.g. the real longitude arrived): cancel what was asked for the old ones and start clean.
   useEffect(() => {
     releases.current.forEach((release) => release());
     releases.current.clear();
     setLists({});
-  }, [propertyId, originKey]);
+  }, [recordId, originKey]);
 
-  // Make sure one list is loaded. Resolves when it settled (never rejects).
+  // A record without a stored pin: the server may be able to place it from its address.
+  useEffect(() => {
+    if (given || resolved || !recordId || !baseUrl) return undefined;
+    const source = axios.CancelToken.source();
+    // the page fills latitude and longitude one after the other, so wait a moment before concluding there are none
+    const timer = setTimeout(() => {
+      axios
+        .post(nbEndpoint(baseUrl, kind), nbForm(kind, recordId, { resolve_only: 1 }), { cancelToken: source.token, timeout: NB_TIMEOUT_MS })
+        .then((res) => {
+          const l = res.data?.[`${kind}_location`];
+          const c = l && nbCoords(l.latitude, l.longitude);
+          if (c) setResolved(c);
+          else setNoLocation(true);
+        })
+        .catch((e) => {
+          if (!axios.isCancel(e)) setNoLocation(true);
+        });
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+      source.cancel("nearby: location no longer needed");
+    };
+  }, [given, resolved, recordId, baseUrl, kind]);
+
+  // Make sure one list is loaded.
   const ensure = useCallback(
     (category, r, force = false) => {
-      if (!origin || !propertyId || !baseUrl) return Promise.resolve();
+      if (!origin || !recordId || !baseUrl) return;
       const lk = `${category}|${r}`;
-      const mk = `project|${propertyId}|${category}|${r}|${nbOriginKey(origin)}`;
-      const cached = force ? null : nbMemoryGet(mk);
+      const cached = force ? null : nbMemoryGet(nbKey(kind, recordId, category, r, origin));
       if (cached) {
         setLists((s) => (s[lk]?.status === "ok" ? s : { ...s, [lk]: { status: "ok", data: cached } }));
-        return Promise.resolve();
+        return;
       }
-      if (releases.current.has(lk)) return Promise.resolve(); // this view is already waiting for it
+      if (releases.current.has(lk)) return; // this view is already waiting for it
       setLists((s) => ({ ...s, [lk]: { status: "loading" } }));
-      const req = nbRequest(baseUrl, propertyId, category, r, origin);
+      const req = nbRequest(baseUrl, kind, recordId, category, r, origin);
       releases.current.set(lk, req.release);
-      return req.promise.then(
+      req.promise.then(
         (data) => {
           releases.current.delete(lk);
           if (aliveRef.current) setLists((s) => ({ ...s, [lk]: { status: "ok", data } }));
@@ -664,14 +765,13 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
         (err) => {
           releases.current.delete(lk);
           if (axios.isCancel(err) || !aliveRef.current) return;
-          setLists((s) => ({
-            ...s,
-            [lk]: { status: "error", error: err?.code === "ECONNABORTED" ? "timeout" : err?.response?.data?.error?.code || "failed" },
-          }));
+          const answer = err?.response?.data?.error;
+          const error = err?.code === "ECONNABORTED" ? "timeout" : answer?.code || (err?.response ? "server" : "network");
+          setLists((s) => ({ ...s, [lk]: { status: "error", error, retryable: answer?.retryable !== false } }));
         },
       );
     },
-    [origin, propertyId, baseUrl],
+    [origin, recordId, baseUrl, kind],
   );
 
   const tab = NB_TABS.find((t) => t.key === tabKey) || NB_TABS[0];
@@ -679,40 +779,50 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
   const cat = NB_CATS[subId];
   const entry = lists[`${subId}|${radius}`];
 
-  // 1) the selected list first; 2) quietly the rest of this tab, two at a time.
+  // The selected list only. A short pause so that clicking through tabs or radii does not start a search for each one.
   useEffect(() => {
-    ensure(subId, radius);
+    const timer = setTimeout(() => ensure(subId, radius), 150);
+    return () => clearTimeout(timer);
   }, [ensure, subId, radius]);
 
-  const selectedSettled = entry?.status === "ok" || entry?.status === "error";
+  // The other lists of this tab that the server already has cached (no provider is asked for these).
   useEffect(() => {
-    // Only at the default radius: after the user picks another radius, lists load when they open them.
-    if (!selectedSettled || radius !== NB_DEFAULT_RADIUS) return undefined;
-    let cancelled = false;
-    const queue = tab.subs.filter((k) => k !== subId).slice(0, NB_PREFETCH_MAX);
-    let next = 0;
-    const pump = () => {
-      if (cancelled) return;
-      while (next < queue.length && inFlight < NB_PREFETCH_PARALLEL) {
-        const k = queue[next++];
-        inFlight += 1;
-        ensure(k, radius).then(() => {
-          inFlight -= 1;
-          pump();
+    if (!origin || !recordId || !baseUrl) return undefined;
+    const source = axios.CancelToken.source();
+    const form = nbForm(kind, recordId, { cached_only: 1, radius_km: radius, categories: tab.subs.join(",") });
+    axios
+      .post(nbEndpoint(baseUrl, kind), form, { cancelToken: source.token, timeout: NB_TIMEOUT_MS })
+      .then((res) => {
+        const found = res.data?.lists || {};
+        if (!aliveRef.current) return;
+        setLists((s) => {
+          const next = { ...s };
+          Object.entries(found).forEach(([k, data]) => {
+            if (next[`${k}|${radius}`]?.status !== "ok") next[`${k}|${radius}`] = { status: "ok", data };
+            nbMemory.set(nbKey(kind, recordId, k, radius, origin), { data, at: Date.now() });
+          });
+          return next;
         });
-      }
-    };
-    let inFlight = 0;
-    pump();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedSettled, tab, subId, radius, ensure]);
+      })
+      .catch(() => {}); // only an optimisation
+    return () => source.cancel("nearby: tab changed");
+  }, [origin, recordId, baseUrl, kind, tab, radius]);
+
+  // Still searching on the server after the wait: ask once more by itself; the answer is normally cached by then.
+  useEffect(() => {
+    const lk = `${subId}|${radius}`;
+    if (entry?.status !== "error" || entry.error !== "still_loading" || retried.current.has(lk)) return undefined;
+    const timer = setTimeout(() => {
+      retried.current.add(lk);
+      ensure(subId, radius, true);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [entry, subId, radius, ensure]);
 
   const items = useMemo(() => {
     if (!origin || entry?.status !== "ok") return [];
-    return (entry.data.results || []).map((p) => nbMapPlace(p, origin));
-  }, [entry, origin]);
+    return (entry.data.results || []).map((p) => nbMapPlace(p, origin, kind));
+  }, [entry, origin, kind]);
 
   const switchTab = (t) => {
     setTabKey(t.key);
@@ -752,8 +862,12 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
     ensure(subId, radius, true);
   };
 
-  if (!origin || !propertyId) {
-    return <NearbyStateBox icon={MapPinLine} title="Location details aren't available for this project yet." text={null} />;
+  if (!origin || !recordId) {
+    return noLocation ? (
+      <NearbyStateBox icon={MapPinLine} title={`Location details aren't available for this ${kind} yet.`} text={null} />
+    ) : (
+      <NearbySkeleton />
+    );
   }
 
   const loading = !entry || entry.status === "loading";
@@ -763,11 +877,17 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
   const shownRadius = meta?.radius_km || radius;
   const totalFound = meta ? meta.total_found ?? items.length : 0;
   const errorText =
-    entry?.error === "timeout"
-      ? "The places service took too long to answer."
-      : entry?.error === "provider_unavailable"
-        ? "The places service is busy or unreachable right now."
-        : "Something went wrong while loading nearby places.";
+    {
+      timeout: "The places service took too long to answer.",
+      still_loading: "This is taking longer than usual. We are still looking.",
+      provider_unavailable: "The places service is busy right now.",
+      rate_limited: "Too many searches in a short time. Please wait a minute.",
+      not_configured: "Nearby places are temporarily unavailable.",
+      network: "Check your internet connection and try again.",
+    }[entry?.error] || "Something went wrong while loading nearby places.";
+  const originLabel = kind === "project" ? "Project" : "Property";
+  const originTitle = recordName || `This ${kind}`;
+  const googleData = meta?.source === "google";
 
   return (
     <div>
@@ -777,7 +897,9 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
           const active = t.key === tab.key;
           const Icon = t.icon;
           const pending = t.subs.some((k) => stateOf(k)?.status === "loading");
-          const count = t.subs.reduce((n, k) => n + (stateOf(k)?.status === "ok" ? stateOf(k).data.results.length : 0), 0);
+          const done = t.subs.filter((k) => stateOf(k)?.status === "ok");
+          const count = done.reduce((n, k) => n + stateOf(k).data.results.length, 0);
+          const partial = done.length < t.subs.length;
           return (
             <button
               key={t.key}
@@ -794,9 +916,13 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
               {t.label}
               {pending && active ? (
                 <span className="w-3 h-3 border-2 rounded-full animate-spin border-white/40 border-t-white" />
-              ) : (
-                <span className={`min-w-[22px] px-1.5 py-0.5 text-[11px] leading-none rounded-full ${active ? "bg-white/25 text-white" : "bg-gray-100 text-gray-600"}`}>
+              ) : done.length === 0 ? null : (
+                <span
+                  className={`min-w-[22px] px-1.5 py-0.5 text-[11px] leading-none rounded-full ${active ? "bg-white/25 text-white" : "bg-gray-100 text-gray-600"}`}
+                  title={partial ? `${done.length} of ${t.subs.length} lists loaded so far` : "All lists loaded"}
+                >
                   {count}
+                  {partial ? "+" : ""}
                 </span>
               )}
             </button>
@@ -870,7 +996,7 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
 
       {/* Map */}
       <div className="mt-3">
-        <NearbyMap origin={origin} items={loading || failed ? [] : items} selected={selected} onSelect={selectFromMap} accent={tab.accent} originTitle={projectName || "This project"} />
+        <NearbyMap origin={origin} items={loading || failed ? NB_NONE : items} selected={selected} onSelect={selectFromMap} accent={tab.accent} originTitle={originTitle} originLabel={originLabel} googleData={googleData} />
       </div>
 
       {/* List / states */}
@@ -882,7 +1008,7 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
           title={`We couldn't load nearby ${cat.label.toLowerCase()}.`}
           text={errorText}
           action={
-            <button
+            entry.retryable && <button
               type="button"
               onClick={retry}
               className="inline-flex items-center gap-1.5 px-4 py-2 mt-4 text-[13px] font-semibold text-[#D61F45] bg-white border-[1.5px] border-[#D61F45] rounded-xl hover:bg-[#FDE8EC]"
@@ -898,7 +1024,7 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
         <NearbyStateBox
           icon={cat.icon}
           title="No Nearby Places Found"
-          text={`We couldn't find any ${cat.noun} within ${shownRadius} km of this project.${radius < 15 ? " Try a larger radius." : ""}`}
+          text={`We couldn't find any ${cat.noun} within ${shownRadius} km of this ${kind}.${radius < 15 ? " Try a larger radius." : ""}`}
         />
       )}
 
@@ -914,20 +1040,19 @@ const ProjectNearbyConnectivity = ({ projectId: propertyId, baseUrl, latitude, l
               icon={cat.icon}
               categoryLabel={cat.label}
               accent={tab.accent}
+              kind={kind}
             />
           ))}
         </div>
       )}
 
       <p className="m-0 mt-4 text-[11.5px] leading-relaxed text-gray-400">
-        Tap a place to see it on the map. Distances are straight-line from the project, not walking or driving distance; use Get
+        Tap a place to see it on the map. Distances are straight-line from the {kind}, not walking or driving distance; use Get
         Directions for the real route.{" "}
-        {locationNote ? `${locationNote} ` : ""}{meta?.source === "osm" ? "Data © OpenStreetMap contributors." : meta?.source === "google" ? "Places data: Google." : ""}
+        {locationNote ? `${locationNote} ` : ""}{meta?.source === "osm" ? "Data © OpenStreetMap contributors." : googleData ? "Places data: Google Maps." : ""}
       </p>
     </div>
   );
 };
 
-// Previous browser-side implementation (Google Places JS / Overpass). No longer rendered; kept for reference / rollback.
-
-export default ProjectNearbyConnectivity;
+export default NearbyConnectivity;

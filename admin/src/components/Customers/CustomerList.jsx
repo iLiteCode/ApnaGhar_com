@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faUsers, faUserCheck, faUserShield, faBan, faEnvelope, faMobileAlt, faEllipsisV, faEye, faEdit, faLock, faUnlock, faKey, faTrashAlt,
-  faUndo, faCog, faSearch, faUserCircle, faTimes, faHistory, faSyncAlt,
-} from "@fortawesome/free-solid-svg-icons";
+  faUndo, faCog, faSearch, faUserCircle, faTimes, faHistory, faSyncAlt, faClone,
+} from"@fortawesome/free-solid-svg-icons";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { useModuleCan } from "../../NavAccess";
 
 const BASE = process.env.REACT_APP_API_BASE_URL;
 const USER_TYPES = [["Owner", "Owner / Buyer / Tenant"], ["Agent", "Agent"], ["Builder", "Builder / Developer"], ["Cp", "Channel Partner"]];
@@ -89,8 +90,13 @@ const Who = ({ u }) => (
   </div>
 );
 
-// ------------------------------------------------------------------------------------------------ row action menu (fixed-position so the scrolling table cannot clip it)
+const DupFlag = ({ label, onClick }) => (
+  <button type="button" onClick={onClick} title="Show the accounts that share this value" className="block p-0 mt-1 bg-transparent border-0"><Chip tone="red">{label}</Chip></button>
+);
+
+// ------------------------------------------------------------------------------------------------ row action menu(fixed-position so the scrolling table cannot clip it)
 const ActionMenu = ({ u, onAct, onClose, anchor }) => {
+  const may = useModuleCan("users");
   const ref = useRef(null);
   useEffect(() => {
     const h = (e) => ref.current && !ref.current.contains(e.target) && onClose();
@@ -105,7 +111,7 @@ const ActionMenu = ({ u, onAct, onClose, anchor }) => {
   const top = Math.min(anchor.bottom + 4, window.innerHeight - items.length * 40 - 16);
   return (
     <div ref={ref} role="menu" style={{ position: "fixed", top, left: Math.max(8, anchor.right - 224), width: 224 }} className="z-[1040] py-1 bg-white border border-gray-200 rounded-lg shadow-xl">
-      {items.map(([k, icon, label, danger]) => (
+      {items.filter(([k]) => k === "view" || (["delete", "restore"].includes(k) ? may.delete : may.edit)).map(([k, icon, label, danger]) => (
         <button key={k} role="menuitem" type="button" onClick={() => { onClose(); onAct(k, u); }}
           className={cls("flex items-center w-full gap-3 px-4 py-2 text-sm text-left hover:bg-purple-50", danger ? "text-red-600" : "text-gray-700")}>
           <FontAwesomeIcon icon={icon} className="w-4" />{label}
@@ -117,6 +123,7 @@ const ActionMenu = ({ u, onAct, onClose, anchor }) => {
 
 // ------------------------------------------------------------------------------------------------ page
 const CustomerList = () => {
+  const may = useModuleCan("users");
   const [stats, setStats] = useState(null);
   const [data, setData] = useState({ users: [], total: 0, page: 1, pages: 1, page_size: 10 });
   const [cfg, setCfg] = useState(null);
@@ -124,7 +131,7 @@ const CustomerList = () => {
   const [viewer, setViewer] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const urlView = () => { const q = new URLSearchParams(window.location.search); const sc = q.get("scope"); return { scope: ["all", "active", "blocked", "deleted"].includes(sc) ? sc : "all", user_type: q.get("user_type") || "", registration_method: q.get("registration_method") || "" }; };
+  const urlView = () => { const q = new URLSearchParams(window.location.search); const sc = q.get("scope"); return { scope: ["all", "active", "blocked", "deleted", "duplicates"].includes(sc)? sc : "all", user_type: q.get("user_type") || "", registration_method: q.get("registration_method") || "" }; };
   const [f, setF] = useState({ search: "", ...urlView(), email_verified: "", mobile_verified: "", email_verified: "", mobile_verified: "", city: "", date_from: "", date_to: "", sort: "", page_size: 0, page: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -185,7 +192,8 @@ const CustomerList = () => {
     ["Email Registered", stats?.email_registered, faEnvelope, "bg-indigo-100 text-indigo-600"], ["Mobile Registered", stats?.mobile_registered, faMobileAlt, "bg-orange-100 text-orange-600"],
   ], [stats]);
 
-  const tabs = [["all", "All Users"], ["active", "Active"], ["blocked", "Blocked"], ["deleted", `Deleted${stats ? ` (${stats.deleted})` : ""}`]];
+  const tabs = [["all", "All Users"], ["active", "Active"], ["blocked", "Blocked"], ["deleted", `Deleted${stats ? ` (${stats.deleted})` : ""}`],
+    ...(may.isSuper ? [["duplicates", `Duplicate Accounts${stats ? ` (${stats.duplicate_accounts || 0})` : ""}`]] : [])];
   const startIdx = (data.page - 1) * data.page_size;
 
   return (
@@ -199,7 +207,7 @@ const CustomerList = () => {
         <div className="flex gap-2">
           <Btn tone="light" onClick={refresh} aria-label="Refresh"><FontAwesomeIcon icon={faSyncAlt} className="mr-2" />Refresh</Btn>
           <Btn onClick={() => act("activity", null)}><FontAwesomeIcon icon={faHistory} className="mr-2" />Activity</Btn>
-          <Btn onClick={() => act("settings", null)}><FontAwesomeIcon icon={faCog} className="mr-2" />User Management Settings</Btn>
+          {may.isSuper && <Btn onClick={() => act("settings", null)}><FontAwesomeIcon icon={faCog} className="mr-2" />User Management Settings</Btn>}
         </div>
       </div>
 
@@ -212,6 +220,13 @@ const CustomerList = () => {
           </div>
         ))}
       </div>
+
+      {may.isSuper && stats?.duplicate_accounts > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 mb-4 text-sm text-orange-800 border border-orange-200 rounded-xl bg-orange-50">
+          <span><FontAwesomeIcon icon={faClone} className="mr-2" /><b>{stats.duplicate_accounts}</b> accounts share a mobile number or email address with another account.</span>
+          <Btn onClick={() => act("duplicates", null)}>Review duplicates</Btn>
+        </div>
+      )}
 
       <div className="p-4 mb-4 bg-white border border-gray-100 shadow-sm rounded-xl">
         <div className="flex flex-wrap gap-2 mb-3">
@@ -251,8 +266,8 @@ const CustomerList = () => {
                   <td className="px-3 py-3">{startIdx + i + 1}</td>
                   <td className="px-3 py-3"><Avatar u={u} /></td>
                   <td className="px-3 py-3 font-semibold text-gray-800 whitespace-nowrap">{u.full_name || "—"}</td>
-                  <td className="px-3 py-3">{u.email || <span className="text-gray-400">N/A</span>}</td>
-                  <td className="px-3 py-3 whitespace-nowrap">{u.mobile_number ? `${u.country_code} ${u.mobile_number}` : <span className="text-gray-400">N/A</span>}</td>
+                  <td className="px-3 py-3">{u.email || <span className="text-gray-400">N/A</span>}{u.duplicate_email && <DupFlag label="Duplicate Email" onClick={() => act("duplicates", u)} />}</td>
+                  <td className="px-3 py-3 whitespace-nowrap">{u.mobile_number ? `${u.country_code} ${u.mobile_number}` : <span className="text-gray-400">N/A</span>}{u.duplicate_mobile && <DupFlag label="Duplicate Mobile" onClick={() => act("duplicates", u)} />}</td>
                   <td className="px-3 py-3 whitespace-nowrap">{typeLabel(u.user_type)}</td>
                   <td className="px-3 py-3">{u.user_type === "Builder" ? u.company_name || "—" : "—"}</td>
                   <td className="px-3 py-3">{u.city || "—"}</td>
@@ -296,6 +311,7 @@ const CustomerList = () => {
       {modal?.kind === "delete" && <DeleteModal u={modal.user} cfg={cfg} onClose={closeModal} onDone={done} />}
       {modal?.kind === "settings" && <SettingsModal cfg={cfg} canEdit={canElevate} onClose={closeModal} onSaved={(s) => { setCfg(s); toast.success("Settings saved."); closeModal(); refresh(); }} />}
       {modal?.kind === "activity" && <ActivityModal onClose={closeModal} />}
+      {modal?.kind === "duplicates" && may.isSuper && <DuplicatesModal userId={modal.user?._id} onClose={closeModal} onChanged={refresh} />}
     </div>
   );
 };
@@ -423,12 +439,13 @@ const EditModal = ({ u, viewer, onClose, onDone }) => {
 };
 
 const DetailsModal = ({ id, onClose, onAct }) => {
+  const may = useModuleCan("users");
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
   useEffect(() => { api("detail", { user_id: id }).then((r) => setD(r.user)).catch((e) => setErr(e.message)); }, [id]);
   const Row = ({ k, children }) => <div className="py-2 border-b border-gray-100"><dt className="text-xs text-gray-500">{k}</dt><dd className="m-0 text-sm font-medium text-gray-800 break-words">{children || "—"}</dd></div>;
   return (
-    <Modal wide title="User Details" onClose={onClose} footer={d && d.state !== "deleted" ? <Btn onClick={() => { onClose(); onAct("edit", d); }}>Edit User</Btn> : null}>
+    <Modal wide title="User Details" onClose={onClose} footer={d && d.state !== "deleted" && may.edit ? <Btn onClick={() => { onClose(); onAct("edit", d); }}>Edit User</Btn> : null}>
       {err && <ErrBox>{err}</ErrBox>}
       {!d && !err && <p className="text-center text-gray-500">Loading…</p>}
       {d && (<>
@@ -494,6 +511,74 @@ const SettingsModal = ({ cfg, canEdit, onClose, onSaved }) => {
       <p className="mt-3 mb-1 text-sm font-semibold text-gray-700">E-mail the user when their account is…</p>
       <Check k="notify_on_block" label="Blocked" /><Check k="notify_on_unblock" label="Unblocked" /><Check k="notify_on_delete" label="Deleted" />
       <p className="mt-2 text-xs text-gray-500">Authentication security checks and the admin audit log are always on and cannot be switched off here.</p>
+      <ErrBox>{err}</ErrBox>
+    </Modal>
+  );
+};
+
+// ------------------------------------------------------------------------------------------------ duplicate accounts (Super Admin; the server enforces it too)
+const RELATED = [["properties", "Properties"], ["projects", "Projects"], ["plan_orders", "Plan orders"], ["offers", "Offers"], ["enquiries", "Enquiries"], ["virtual_tours", "Virtual tours"], ["saved_properties", "Saved"]];
+const dupKind = (k) => (k === "email" ? "Email address" : "Mobile number");
+
+const DuplicatesModal = ({ userId, onClose, onChanged }) => {
+  const [groups, setGroups] = useState(null);
+  const [err, setErr] = useState("");
+  const [target, setTarget] = useState(null); // {group, account}
+  const load = useCallback(() => api("duplicates").then((r) => { setGroups(r.groups); setErr(""); }).catch((e) => setErr(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  if (target) return <ReleaseModal {...target} onClose={() => setTarget(null)} onDone={(msg) => { toast.success(msg); setTarget(null); setGroups(null); load(); onChanged(); }} />;
+  const shown = (groups || []).filter((g) => !userId || g.accounts.some((a) => a._id === userId));
+  return (
+    <Modal wide title="Duplicate Accounts" onClose={onClose} footer={<Btn tone="light" onClick={onClose}>Close</Btn>}>
+      <p className="mb-3 text-sm text-gray-600">No account is merged, blocked or deleted automatically. Decide which account the customer really uses, then remove the shared value from the other one(s). Their properties, plans, payments and history stay where they are.</p>
+      <ErrBox>{err}</ErrBox>
+      {!groups && !err && <p className="text-center text-gray-500">Loading…</p>}
+      {groups && shown.length === 0 && <p className="text-sm text-gray-500">No duplicate mobile numbers or email addresses.</p>}
+      {shown.map((g) => (
+        <section key={`${g.kind}:${g.value}`} className="mb-4 border border-gray-200 rounded-lg">
+          <h4 className="px-3 py-2 m-0 text-sm font-bold text-gray-800 break-all bg-gray-50">{dupKind(g.kind)}: {g.value} · {g.accounts.length} accounts</h4>
+          {g.accounts.map((a) => (
+            <div key={a._id} className="px-3 py-3 border-t border-gray-100">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-800">{a.full_name || "—"} <StateChip s={a.state} /><Chip tone="blue">{typeLabel(a.user_type)}</Chip></div>
+                  <div className="text-xs text-gray-600 break-all">{a.email || "No email"} · {a.mobile_number ? `${a.country_code} ${a.mobile_number}` : "No mobile"}</div>
+                  <div className="text-xs text-gray-500">ID <span className="font-mono">{a._id}</span> · registered {fmt(a.created_at)} · last login {fmt(a.last_login_at)} · password {a.password_set ? "set" : "not set"}</div>
+                  <div className="text-xs text-gray-500">{RELATED.map(([k, l]) => `${l}: ${a.related[k]}`).join(" · ")}</div>
+                </div>
+                <Btn tone="light" onClick={() => setTarget({ group: g, account: a })}>Remove from this account</Btn>
+              </div>
+            </div>
+          ))}
+        </section>
+      ))}
+    </Modal>
+  );
+};
+
+const ReleaseModal = ({ group, account, onClose, onDone }) => {
+  const { busy, err, run } = useCall();
+  const [reason, setReason] = useState("");
+  const [password, setPassword] = useState("");
+  const [needConfirm, setNeedConfirm] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [local, setLocal] = useState({});
+  const submit = () => {
+    const e = {};
+    if (reason.trim().length < 3) e.reason = "A reason is required (at least 3 characters).";
+    if (!password) e.password = "Enter your admin password to confirm.";
+    setLocal(e);
+    if (Object.keys(e).length) return;
+    run(() => api("duplicates/release", { user_id: account._id, kind: group.kind, value: group.value, reason: reason.trim(), admin_password: password, confirm_no_login: confirmed })
+      .catch((x) => { if (x.code === "no_sign_in_left") setNeedConfirm(true); throw x; }), (d) => onDone(d.message));
+  };
+  return (
+    <Modal title="Resolve Duplicate" onClose={onClose} footer={<><Btn tone="light" onClick={onClose}>Back</Btn><Btn tone="red" disabled={busy || (needConfirm && !confirmed)} onClick={submit}>{busy ? "Please wait…" : "Confirm Removal"}</Btn></>}>
+      <Who u={account} />
+      <p className="mb-3 text-sm text-gray-600">The {dupKind(group.kind).toLowerCase()} <b className="break-all">{group.value}</b> will be removed from this account, so it can no longer be used to sign in to it. The removed value is kept in the account record and the admin activity log. Nothing else changes.</p>
+      <Field label="Reason" required error={local.reason}><textarea className={inputCls} rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="How was the owner of this value confirmed?" /></Field>
+      <Field label="Your admin password" required error={local.password}><input type="password" autoComplete="current-password" className={inputCls} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+      {needConfirm && <label className="flex items-start gap-2 mb-3 text-sm text-orange-800"><input type="checkbox" className="mt-1" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />I understand this account will be left with no way to sign in.</label>}
       <ErrBox>{err}</ErrBox>
     </Modal>
   );

@@ -427,6 +427,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import axios from "axios";
+import { sessionToken } from "../auth/customerSession";
 
 // ==========================================================
 // UI helpers (defined OUTSIDE the component so inputs don't
@@ -479,6 +480,10 @@ const Detail = ({ label, value, strong }) => (
 
 const Profile = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [emailStep, setEmailStep] = useState(""); // the new address waiting for its code
+  const [emailCode, setEmailCode] = useState("");
   const [profileData, setProfileData] = useState(null);
   const [updatedData, setUpdatedData] = useState({});
   const [profileImage, setProfileImage] = useState(null);
@@ -545,47 +550,73 @@ const Profile = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    if (name === "email") {
+      setEmailStep("");
+      setFormError("");
+    }
     setUpdatedData({ ...updatedData, [name]: value });
   };
 
   const openEditModal = () => {
     // Start each edit from the saved values, so a cancelled edit doesn't linger.
     if (profileData) setUpdatedData(profileData);
+    setFormError("");
+    setEmailStep("");
+    setEmailCode("");
     setIsModalOpen(true);
   };
 
+  const api = (path, body) => axios.post(`${process.env.REACT_APP_API_URL}/cust_api/${path}`, body);
+  const failureText = (error) => {
+    const data = error.response?.data;
+    const [field, problem] = Object.entries(data || {}).find(([, v]) => Array.isArray(v)) || [];
+    return data?.message || (field ? `${field.replace(/_/g, " ")}: ${problem[0]}` : "Your profile could not be saved. Please try again.");
+  };
+
   const handleUpdateProfile = async () => {
+    if (saving) return;
+    setSaving(true);
+    setFormError("");
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/cust_api/edit_profile`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            user_id: accessToken,
-            full_name: updatedData.full_name,
-            email: updatedData.email,
-            mobile_number: updatedData.mobile_number,
-            proprietorship: updatedData.proprietorship,
-            experience: updatedData.experience,
-            city: updatedData.city,
-            company_name: updatedData.company_name,
-          }),
-        },
-      );
-      const result = await response.json();
-      if (result.status === 1) {
-        setProfileData(updatedData);
+      if (emailStep) {
+        await api("auth/change-email/confirm", { user_id: accessToken, session_token: sessionToken(), email: emailStep, code: emailCode });
+        sessionStorage.setItem("user_email", emailStep);
+        setProfileData((p) => ({ ...p, email: emailStep, email_verified: 1 }));
+        setEmailStep("");
         setIsModalOpen(false);
-        // Save email in sessionStorage
-        sessionStorage.setItem("user_email", updatedData.email);
-      } else {
-        console.error("Update failed:", result);
+        return;
       }
+      const email = (updatedData.email || "").trim().toLowerCase();
+      const emailChanged = !!email && email !== (profileData?.email || "").trim().toLowerCase();
+      // everything except the e-mail address is saved directly; a new address is saved only after its code is entered
+      const { data } = await api("edit_profile", {
+        user_id: accessToken,
+        full_name: updatedData.full_name,
+        mobile_number: updatedData.mobile_number,
+        proprietorship: updatedData.proprietorship || undefined, // the server refuses a blank value for these two
+        experience: updatedData.experience === "" ? null : updatedData.experience,
+        city: updatedData.city || undefined,
+        company_name: updatedData.company_name,
+      });
+      if (data.status !== 1) {
+        setFormError(data.message || "Your profile could not be saved.");
+        return;
+      }
+      setProfileData({ ...updatedData, email: profileData?.email });
+      if (!emailChanged) {
+        setIsModalOpen(false);
+        return;
+      }
+      await api("auth/change-email/start", { user_id: accessToken, session_token: sessionToken(), email });
+      setEmailCode("");
+      setEmailStep(email);
     } catch (error) {
-      console.error("API Update Error:", error);
+      setFormError(failureText(error));
+    } finally {
+      setSaving(false);
     }
   };
+
 
   const handleImageChange = async (e) => {
     await fetchProfile();
@@ -881,6 +912,21 @@ const Profile = () => {
               </Field>
             </div>
 
+            {(emailStep || formError) && (
+              <div className="px-6 py-3 border-t border-[#FDE8EC]">
+                {emailStep && (
+                  <label className="block">
+                    <span className="block mb-1 text-[12px] font-semibold text-gray-600">Enter the code sent to {emailStep}</span>
+                    <input
+                      type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={inputClass} value={emailCode}
+                      onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))} aria-label="Email verification code"
+                    />
+                  </label>
+                )}
+                {formError && <p className="m-0 mt-2 text-[13px] font-medium text-[#B91C3C]" role="alert">{formError}</p>}
+              </div>
+            )}
+
             {/* Footer */}
             <div className="grid grid-cols-2 gap-3 px-6 py-4 border-t border-[#FDE8EC] bg-[#FFF7F9]">
               <button
@@ -894,8 +940,9 @@ const Profile = () => {
                 type="button"
                 className="py-2.5 text-[14px] font-semibold text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] shadow-[0_6px_18px_rgba(214,31,69,0.35)] transition-all hover:shadow-[0_10px_24px_rgba(214,31,69,0.45)]"
                 onClick={handleUpdateProfile}
+                disabled={saving || (!!emailStep && emailCode.length < 4)}
               >
-                Update Profile
+                {saving ? "Saving..." : emailStep ? "Verify & Save" : "Update Profile"}
               </button>
             </div>
           </div>
