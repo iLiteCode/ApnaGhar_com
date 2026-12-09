@@ -5278,6 +5278,8 @@ function SearchDashboard() {
       }
       if (purchaseType) formData.append("purchase_type", purchaseType);
       if (fromHome) appendSearchExtras(formData, typeSel, typeTab, propertyType);
+      // a listing picked from the homepage suggestions (dropped as soon as the visitor changes the city here)
+      if (locationState.entityId && (!searchCity || searchCity === locationState.searchCity)) formData.append("property_id", locationState.entityId);
 
       const response = await axios.post(
         `${API_URL}/cust_api/filter_property`,

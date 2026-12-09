@@ -399,7 +399,8 @@ const nearbyPlural = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const NB_NONE = [];
 const NB_RADII = [1, 2, 5, 10, 15];
 const NB_DEFAULT_RADIUS = 5;
-const NB_TIMEOUT_MS = 25000; // the backend gives up on its providers at ~18 s
+const NB_TIMEOUT_MS = 25000; // the backend answers within ~8 s; "still_loading" when its lookup needs longer
+const NB_RETRY_DELAYS_MS = [3000, 6000, 10000]; // then the list is asked for again, the skeleton staying up
 const NB_MEMORY_MS = 30 * 60 * 1000;
 // Both values must be real. Detail.js sets latitude and longitude one after the other, and a latitude with the
 // longitude still at its initial 0 is a point in the ocean, not this property (it caused a rejected request and a
@@ -688,7 +689,7 @@ const NearbyConnectivity = ({ kind = "property", recordId, baseUrl, latitude, lo
   const [lists, setLists] = useState({}); // "category|radius" -> { status, data, error }
   const [noLocation, setNoLocation] = useState(false);
   const releases = useRef(new Map()); // "category|radius" -> release()
-  const retried = useRef(new Set());
+  const retried = useRef(new Map()); // "category|radius" -> automatic retries used
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -808,14 +809,15 @@ const NearbyConnectivity = ({ kind = "property", recordId, baseUrl, latitude, lo
     return () => source.cancel("nearby: tab changed");
   }, [origin, recordId, baseUrl, kind, tab, radius]);
 
-  // Still searching on the server after the wait: ask once more by itself; the answer is normally cached by then.
+  // Still searching on the server after its wait: ask again by itself; the answer is normally cached by then.
   useEffect(() => {
     const lk = `${subId}|${radius}`;
-    if (entry?.status !== "error" || entry.error !== "still_loading" || retried.current.has(lk)) return undefined;
+    const used = retried.current.get(lk) || 0;
+    if (entry?.status !== "error" || entry.error !== "still_loading" || used >= NB_RETRY_DELAYS_MS.length) return undefined;
     const timer = setTimeout(() => {
-      retried.current.add(lk);
+      retried.current.set(lk, used + 1);
       ensure(subId, radius, true);
-    }, 6000);
+    }, NB_RETRY_DELAYS_MS[used]);
     return () => clearTimeout(timer);
   }, [entry, subId, radius, ensure]);
 
@@ -859,6 +861,7 @@ const NearbyConnectivity = ({ kind = "property", recordId, baseUrl, latitude, lo
     const rel = releases.current.get(lk);
     if (rel) rel();
     releases.current.delete(lk);
+    retried.current.delete(lk);
     ensure(subId, radius, true);
   };
 
@@ -870,8 +873,9 @@ const NearbyConnectivity = ({ kind = "property", recordId, baseUrl, latitude, lo
     );
   }
 
-  const loading = !entry || entry.status === "loading";
-  const failed = entry?.status === "error";
+  const waiting = entry?.error === "still_loading" && (retried.current.get(`${subId}|${radius}`) || 0) < NB_RETRY_DELAYS_MS.length;
+  const loading = !entry || entry.status === "loading" || waiting;
+  const failed = entry?.status === "error" && !waiting;
   const stateOf = (k) => lists[`${k}|${radius}`];
   const meta = entry?.status === "ok" ? entry.data : null;
   const shownRadius = meta?.radius_km || radius;
@@ -879,7 +883,7 @@ const NearbyConnectivity = ({ kind = "property", recordId, baseUrl, latitude, lo
   const errorText =
     {
       timeout: "The places service took too long to answer.",
-      still_loading: "This is taking longer than usual. We are still looking.",
+      still_loading: "The places service took too long to answer.",
       provider_unavailable: "The places service is busy right now.",
       rate_limited: "Too many searches in a short time. Please wait a minute.",
       not_configured: "Nearby places are temporarily unavailable.",

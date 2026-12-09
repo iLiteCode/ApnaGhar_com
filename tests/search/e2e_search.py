@@ -242,8 +242,15 @@ def pick_types(page, *labels):
 
 
 def clear_types(page):
-    type_button(page).click()
     btn = page.locator('.pt-pop .pt-clear')
+    for _ in range(3):         # a late page scroll closes the popup by design: open it again
+        if not page.locator('.pt-pop').count():
+            type_button(page).click()
+        try:
+            btn.wait_for(timeout=8000)
+            break
+        except Exception:      # noqa: BLE001
+            pass
     if btn.is_enabled():
         btn.click()
     page.keyboard.press('Escape')
@@ -331,6 +338,7 @@ with sync_playwright() as pw:
     home(keyb)
     pick_city(keyb, '^mumbai')
     keyb.locator('[data-tab="Buy"]').click()
+    keyb.wait_for_url(RESULTS)
     shown(keyb, q('Buy Floor Andheri'), 'category button keeps the chosen city')
     keyb.context.close()
 
@@ -496,10 +504,10 @@ with sync_playwright() as pw:
     page.screenshot(path=str(SHOTS / 'suggestions.png'))
     page.locator('#search').press('ArrowDown')
     check('keyboard: arrow highlights a suggestion', page.locator('#hs-option-0').get_attribute('aria-selected') == 'true')
-    page.locator('#search').press('Enter')
-    check('keyboard: Enter picks it and fills the city', page.input_value('#search') == 'Wakad' and 'une' in field(page, 'City').inner_text().lower(), page.input_value('#search'))
-    search(page, press_enter=True)
-    shown(page, q('Rent Bare Wakad'), 'UI Enter key searches the picked locality')
+    with page.expect_response(lambda r: 'filter_property' in r.url and '/searchdashboard?' in page.url, timeout=90000):
+        page.locator('#search').press('Enter')
+    check('keyboard: Enter picks it and runs the search', params(page).get('tab') == 'Rent' and 'une' in params(page).get('city', '').lower(), page.url)
+    shown(page, q('Rent Bare Wakad'), 'UI picked suggestion searches that locality')
     home(page)
     page.locator('button[aria-label="Clear location"]').click()
     check('clear button empties the location', page.input_value('#search') == '')
@@ -584,7 +592,7 @@ with sync_playwright() as pw:
     tab(page, 'Rent')
     page.fill('#search', '')
     page.locator('#search').click()
-    page.locator('#search').press_sequentially('ba')
+    page.locator('#search').press_sequentially('ban')     # suggestions start at 3 characters
     page.get_by_text('Suggestions are unavailable').wait_for()
     check('suggestion failure is reported and search still possible', page.locator('.hero-search-btn').is_enabled())
     fail.clear()

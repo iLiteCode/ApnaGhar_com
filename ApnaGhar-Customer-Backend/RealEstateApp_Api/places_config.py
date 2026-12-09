@@ -113,12 +113,13 @@ def status():
         rows = {r.pop('_id'): r for r in rbac.db().nearby_provider_status.find()}
     except Exception:     # noqa: BLE001
         return {}
-    for r in rows.values():
+    for name, r in rows.items():
         for k in ('last_ok_at', 'last_error_at'):
             if r.get(k):
                 r[k] = r[k].isoformat() + 'Z'
         if r.get('last_error'):
-            r['last_error_message'] = PROBLEMS.get(r['last_error'], (False, r['last_error']))[1]
+            r['last_error_message'] = ('The public OpenStreetMap servers did not answer.' if name == 'osm'
+                                       else PROBLEMS.get(r['last_error'], (False, r['last_error']))[1])
     return rows
 
 

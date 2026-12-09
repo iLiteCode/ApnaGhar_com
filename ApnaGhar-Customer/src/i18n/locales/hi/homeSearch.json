@@ -96,5 +96,6 @@
  "No matching projects found. Try another city or budget.": "कोई मिलता प्रोजेक्ट नहीं मिला. दूसरा शहर या बजट आज़माएं.",
  "Could not load projects. Please check your connection and try again.": "प्रोजेक्ट लोड नहीं हो सके. कनेक्शन जांचें और फिर प्रयास करें.",
  "Loading projects...": "प्रोजेक्ट लोड हो रहे हैं...",
- "RERA Registered": "RERA पंजीकृत"
+ "RERA Registered": "RERA पंजीकृत",
+ "No matching properties or projects found": "कोई मिलती प्रॉपर्टी या प्रोजेक्ट नहीं मिला"
 }

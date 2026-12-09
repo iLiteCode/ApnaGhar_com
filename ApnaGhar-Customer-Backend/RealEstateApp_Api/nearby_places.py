@@ -25,12 +25,15 @@ import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 import requests
 from bson import ObjectId
 from requests.adapters import HTTPAdapter
 from cachetools import TTLCache
+from django.conf import settings
 from django.utils.timezone import now
+from pymongo import MongoClient
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -68,14 +71,19 @@ BACKOFF_S = float(_env('NEARBY_BACKOFF_S', '0.5'))              # exponential: 0
 BREAKER_FAILURES = int(_env('NEARBY_BREAKER_FAILURES', '2'))    # consecutive failures that put a mirror on cooldown
 BREAKER_COOLDOWN_S = float(_env('NEARBY_BREAKER_COOLDOWN', '60'))
 DEADLINE_S = float(_env('NEARBY_DEADLINE', '30'))                   # background work on the providers may take this long
-REQUEST_WAIT_S = float(_env('NEARBY_REQUEST_WAIT', '20'))           # a browser request waits at most this long
+# Kept short: a waiting request occupies one of the few gunicorn threads that also serve the property pages. The lookup
+# carries on in the background and the page asks again.
+REQUEST_WAIT_S = float(_env('NEARBY_REQUEST_WAIT', '8'))            # a browser request waits at most this long
+MAX_WAITERS = int(_env('NEARBY_MAX_WAITERS', '2'))                  # ... and only this many requests may wait that long at once
+ROUNDS = int(_env('NEARBY_ROUNDS', '2'))                            # passes over the mirrors when all of them fail
 CACHE_TTL_S = int(_env('NEARBY_CACHE_TTL_SECONDS', str(3 * 86400)))
 EMPTY_TTL_S = int(_env('NEARBY_EMPTY_CACHE_TTL_SECONDS', str(86400)))
 L1_TTL_S = 900
 CELL_DECIMALS = 3                  # ~110 m grid; the fetch radius gets a margin for it
 CELL_MARGIN_KM = 0.2
 RADIUS_OPTIONS = (1, 2, 5, 10, 15)
-OVERPASS_CAP = 400                 # elements requested per Overpass query
+# Overpass returns elements in id order, not by distance: a low cap would silently drop the nearest places.
+OVERPASS_CAP = 3000                # elements requested per Overpass query
 
 _l1 = TTLCache(maxsize=2000, ttl=L1_TTL_S)
 _l1_lock = threading.Lock()
@@ -92,6 +100,30 @@ _overpass_slots = threading.BoundedSemaphore(int(_env('NEARBY_OVERPASS_CONCURREN
 _http = requests.Session()                                    # keep-alive connections to the providers
 _http.mount('https://', HTTPAdapter(pool_connections=10, pool_maxsize=20))
 _http.mount('http://', HTTPAdapter(pool_connections=4, pool_maxsize=20))
+
+
+_waiters = threading.BoundedSemaphore(MAX_WAITERS)
+_mongo = None
+_mongo_lock = threading.Lock()
+
+
+def _db():
+    """One pooled MongoDB client for this module's READS. The Django adapter opens a new connection for every request,
+    which made even a cached answer take several hundred milliseconds."""
+    global _mongo
+    with _mongo_lock:
+        if _mongo is None:
+            _mongo = MongoClient(**settings.DATABASES['default'].get('CLIENT', {}))
+    return _mongo[settings.DATABASES['default']['NAME']]
+
+
+_RECORD_FIELDS = ('latitude', 'longitude', 'address', 'address_area', 'city_name', 'state', 'project_name')
+
+
+def _record(model, oid):
+    """A live property / project with just the fields used here, or None."""
+    doc = _db()[model._meta.db_table].find_one({'_id': oid, 'deleted_at': None}, {f: 1 for f in _RECORD_FIELDS})
+    return SimpleNamespace(_id=doc['_id'], **{f: doc.get(f) for f in _RECORD_FIELDS}) if doc else None
 
 
 class ProviderError(Exception):
@@ -280,14 +312,14 @@ _breaker_lock = threading.Lock()
 
 
 def _mirror_order():
-    """Configured order, but a mirror that just failed repeatedly is skipped until its cooldown is over.
-    If EVERY mirror is cooling down, the one that recovers first is tried anyway (never a permanent lockout)."""
+    """Configured order, last one that answered first; a mirror that just failed repeatedly goes to the back until its
+    cooldown is over. At least two mirrors are always offered, so one slow server can never be the only choice."""
     now_s = time.time()
     with _breaker_lock:
         ready = [u for u in OVERPASS_URLS if _breaker.get(u, {}).get('open_until', 0) <= now_s]
-        if ready:
-            return sorted(ready, key=lambda u: -_breaker.get(u, {}).get('ok_at', 0))     # last one that answered first
-        return sorted(OVERPASS_URLS, key=lambda u: _breaker.get(u, {}).get('open_until', 0))[:1]
+        ready.sort(key=lambda u: -_breaker.get(u, {}).get('ok_at', 0))
+        cooling = sorted((u for u in OVERPASS_URLS if u not in ready), key=lambda u: _breaker[u]['open_until'])
+    return ready + cooling[:max(0, 2 - len(ready))]
 
 
 def _breaker_record(url, ok):
@@ -302,18 +334,22 @@ def _breaker_record(url, ok):
                 log.warning('overpass mirror on cooldown for %.0fs after %d failures: %s', BREAKER_COOLDOWN_S, st['fails'], url)
 
 
-def _overpass_attempt(url, query):
+def _overpass_attempt(url, query, answered):
     """One request to one mirror. Validates the HTTP status AND the body; returns the elements list."""
     host = url.split('/')[2]
     try:
         with _overpass_slots:
+            if answered.is_set():          # another mirror already answered while this one was queued: do not send it
+                raise AttemptError('cancelled', f'{host}: not needed')
             r = _http.post(url, data={'data': query}, headers={'User-Agent': USER_AGENT},
                               timeout=(CONNECT_TIMEOUT_S, PROVIDER_TIMEOUT_S))
     except requests.Timeout:
         raise AttemptError('timeout', f'{host}: timed out')
     except requests.RequestException as e:
         raise AttemptError('network', f'{host}: {type(e).__name__}')
-    if r.status_code in (429, 500, 502, 503, 504):
+    if r.status_code == 429:                                             # rate limited: asking again at once only makes it worse
+        raise AttemptError('overload', f'{host}: HTTP 429')
+    if r.status_code in (500, 502, 503, 504):
         raise AttemptError('http', f'{host}: HTTP {r.status_code}')
     if r.status_code != 200:
         raise AttemptError('fatal', f'{host}: HTTP {r.status_code} {r.text[:120]!r}')     # e.g. 400 = our query is wrong
@@ -328,16 +364,18 @@ def _overpass_attempt(url, query):
     return data['elements']
 
 
-def _mirror(url, query, deadline):
+def _mirror(url, query, deadline, answered):
     """One mirror: a quick transient failure (HTTP 429/5xx, connection error) is retried after an exponential backoff;
     a slow or invalid answer is not."""
     for attempt in range(RETRIES + 1):
         t0 = time.time()
         try:
-            elements = _overpass_attempt(url, query)
+            elements = _overpass_attempt(url, query, answered)
             _breaker_record(url, True)
             return elements
         except AttemptError as e:
+            if e.kind == 'cancelled':
+                raise
             log.warning('overpass attempt failed kind=%s attempt=%d/%d ms=%d %s', e.kind, attempt + 1, RETRIES + 1,
                         (time.time() - t0) * 1000, e)
             if e.kind != 'fatal':
@@ -350,20 +388,29 @@ def _mirror(url, query, deadline):
 
 def _overpass(query):
     """Mirrors in order of recent success. The next one starts as soon as the previous fails, or after HEDGE_S without an
-    answer; the first good answer wins. A 4xx (our own query is wrong) stops everything; DEADLINE_S bounds the whole."""
+    answer; the first good answer wins. When all of them failed, they are tried again after an exponential pause (the
+    public servers often recover within seconds). A 4xx (our own query is wrong) stops everything; DEADLINE_S bounds all."""
     deadline = time.time() + DEADLINE_S
-    queue, running, errors, started = list(_mirror_order()), set(), [], 0.0
+    queue, running, errors, started, rounds = list(_mirror_order()), set(), [], 0.0, 1
+    answered = threading.Event()
     while time.time() < deadline:
         if queue and (not running or time.time() - started >= HEDGE_S):
-            running.add(_pool.submit(_mirror, queue.pop(0), query, deadline))
+            running.add(_pool.submit(_mirror, queue.pop(0), query, deadline, answered))
             started = time.time()
         if not running:
-            break
+            gap = BACKOFF_S * 4 * 2 ** (rounds - 1)                 # 2 s, then 4 s, ...
+            if rounds >= ROUNDS or time.time() + gap >= deadline:
+                break
+            time.sleep(gap)
+            queue, rounds, started = list(_mirror_order()), rounds + 1, 0.0
+            continue
         pause = max(0.05, min(deadline, started + HEDGE_S if queue else deadline) - time.time())
         done, running = wait(running, timeout=pause, return_when=FIRST_COMPLETED)
         for f in done:
             try:
-                return f.result()
+                elements = f.result()
+                answered.set()
+                return elements
             except AttemptError as e:
                 errors.append(str(e))
                 if e.kind == 'fatal':
@@ -530,8 +577,8 @@ def _cache_get(key):
     if entry is None:
         where = 'database'
         try:
-            row = NearbyCache.objects.filter(cache_key=key).first()
-            entry = json.loads(row.payload) if row else None
+            row = _db()[NearbyCache._meta.db_table].find_one({'cache_key': key}, {'payload': 1})
+            entry = json.loads(row['payload']) if row else None
         except Exception as e:     # noqa: BLE001 - the cache must never break the request
             log.warning('cache read failed: %s', e)
             return None, None
@@ -557,7 +604,9 @@ def _cache_put(key, entry, ttl_s):
     try:
         NearbyCache.objects.filter(cache_key=key).delete()
         NearbyCache.objects.create(cache_key=key, payload=json.dumps(entry), source=entry.get('source', ''),
-                                   expires_at=now() + timedelta(seconds=ttl_s))
+                                   # kept for the whole stale period: an old list is better than none when providers are down
+                                   expires_at=now() + timedelta(seconds=ttl_s if entry.get('source') == 'geocode'
+                                                                else max(ttl_s, STALE_TTL_S)))
         if int(time.time()) % 50 == 0:    # now and then drop expired rows
             NearbyCache.objects.filter(expires_at__lt=now()).delete()
     except Exception as e:     # noqa: BLE001
@@ -574,6 +623,8 @@ def _usable(entry, lat, lon, radius_km):
         return False
     if not entry.get('truncated'):
         return True
+    if entry.get('source') == 'osm':        # cut off in id order: says nothing about which places are the nearest
+        return entry['radius_km'] == radius_km
     far = max((haversine_m(lat, lon, p['latitude'], p['longitude']) for p in entry['places']), default=0) / 1000
     return far >= radius_km
 
@@ -654,10 +705,16 @@ def _start_fetch(key, category, cfg, lat, lon, eff):
 
 
 def _await_fetch(key, category, cfg, lat, lon, eff):
+    future = _start_fetch(key, category, cfg, lat, lon, eff)
+    patient = _waiters.acquire(blocking=False)
+    wait_s = REQUEST_WAIT_S if patient else min(0.5, REQUEST_WAIT_S)     # busy: free the thread, the page asks again
     try:
-        return _start_fetch(key, category, cfg, lat, lon, eff).result(timeout=REQUEST_WAIT_S)
+        return future.result(timeout=wait_s)
     except FutureTimeout:
-        raise ProviderError('all', f'still loading after {REQUEST_WAIT_S:.0f}s; the lookup continues in the background', code='still_loading')
+        raise ProviderError('all', f'still loading after {wait_s:.1f}s; the lookup continues in the background', code='still_loading')
+    finally:
+        if patient:
+            _waiters.release()
 
 
 def _effective(cfg, radius_km):
@@ -689,14 +746,14 @@ def _shape(entry, category, lat, lon, eff, cache_state):
         if d <= eff * 1000:
             items.append({**p, 'distance_m': round(d), 'distance_km': round(d / 1000, 2)})
     items.sort(key=lambda x: x['distance_m'])
-    kept, ids = [], set()
+    kept, ids, by_name = [], set(), {}
     for it in items:
-        n = _norm_name(it['name'])
+        same = by_name.setdefault(_norm_name(it['name']), [])      # only places of the same name can be duplicates
         if it['place_id'] in ids or any(
-                _norm_name(k['name']) == n and haversine_m(k['latitude'], k['longitude'], it['latitude'], it['longitude']) <= cfg['dedupe_m']
-                for k in kept):
+                haversine_m(k['latitude'], k['longitude'], it['latitude'], it['longitude']) <= cfg['dedupe_m'] for k in same):
             continue
         ids.add(it['place_id'])
+        same.append(it)
         kept.append(it)
     total_found = len(kept)
     kept = kept[:cfg['limit']]
@@ -788,6 +845,7 @@ def _answer(request, kind, record, d, location, extra):
     """The part shared by the property and project endpoints, once the record and its coordinates are known."""
     t0 = time.time()
     pid = str(record._id)
+    rid = str(request.META.get('HTTP_X_REQUEST_ID') or '-')[:64]
     try:
         radius = int(float(d.get('radius_km', 5)))
     except (TypeError, ValueError):
@@ -801,7 +859,7 @@ def _answer(request, kind, record, d, location, extra):
     if _truthy(d.get('cached_only')):
         wanted = [c for c in str(d.get('categories') or '').split(',') if c in CATEGORIES][:16]
         lists = {c: _payload(c, radius, *found) for c, found in cached_lists(wanted, lat, lon, radius).items()}
-        log.info('nearby cached_only kind=%s id=%s radius=%s asked=%s found=%s total_ms=%d', kind, pid, radius, len(wanted), len(lists),
+        log.info('nearby cached_only request_id=%s kind=%s id=%s radius=%s asked=%s found=%s total_ms=%d', rid, kind, pid, radius, len(wanted), len(lists),
                  (time.time() - t0) * 1000)
         return Response({**base, 'lists': lists})
     category = str(d.get('category') or '').strip()
@@ -811,14 +869,14 @@ def _answer(request, kind, record, d, location, extra):
     try:
         results, meta = search(category, lat, lon, radius, client)
     except ProviderError as e:
-        log.error('nearby failed kind=%s id=%s category=%s radius=%s error=%s total_ms=%d detail=%s', kind, pid, category, radius, e.code,
+        log.error('nearby failed request_id=%s kind=%s id=%s category=%s radius=%s error=%s total_ms=%d detail=%s', rid, kind, pid, category, radius, e.code,
                   (time.time() - t0) * 1000, e)
         # 424, not 502/503: the gateway replays those on a second server, which doubled a slow failing lookup
         return _perr(e.code, MESSAGES.get(e.code, MESSAGES['provider_unavailable']), 429 if e.code == 'rate_limited' else 424,
                      retryable=e.retryable)
     total_ms = int((time.time() - t0) * 1000)
-    log.info('nearby done kind=%s id=%s category=%s radius=%s cache=%s source=%s results=%s provider_ms=%s total_ms=%s',
-             kind, pid, category, radius, meta['cache'], meta['source'], len(results), meta['provider_ms'], total_ms)
+    log.info('nearby done request_id=%s kind=%s id=%s category=%s radius=%s cache=%s source=%s results=%s provider_ms=%s total_ms=%s',
+             rid, kind, pid, category, radius, meta['cache'], meta['source'], len(results), meta['provider_ms'], total_ms)
     return Response({**base, **_payload(category, radius, results, meta), 'total_ms': total_ms})
 
 
@@ -828,7 +886,7 @@ class GetNearbyPlacesAPIView(APIView):
         pid = str(d.get('property_id') or '').strip()
         if not ObjectId.is_valid(pid):
             return _perr('invalid_property', 'A valid property_id is required.', 400)
-        prop = Property.objects.filter(_id=ObjectId(pid), deleted_at__isnull=True).first()
+        prop = _record(Property, ObjectId(pid))
         if not prop:
             return _perr('property_not_found', 'Property not found.', 404)
         loc = _record_coords(prop)
@@ -950,7 +1008,7 @@ class ProjectNearbyAPIView(APIView):
         pid = str(project_id or d.get('project_id') or '').strip()
         if not ObjectId.is_valid(pid):
             return _perr('invalid_project', 'A valid project id is required.', 400)
-        project = Project.objects.filter(_id=ObjectId(pid), deleted_at__isnull=True).first()
+        project = _record(Project, ObjectId(pid))
         if not project:
             return _perr('project_not_found', 'Project not found.', 404)
         loc = _record_coords(project)

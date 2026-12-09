@@ -2640,7 +2640,10 @@ class FilterPropertyView(APIView):
             try:
                 queryset = Property.objects.filter(admin_approval__in=['Approved', 'Pending'], deleted_at__isnull=True)
                 
-                
+                # one listing, picked from the homepage suggestions
+                property_id = str(request.data.get('property_id') or '').strip()
+                if property_id:
+                    queryset = queryset.filter(_id=ObjectId(property_id)) if ObjectId.is_valid(property_id) else queryset.none()
                 
                 if builder_name:
                     

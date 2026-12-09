@@ -37,11 +37,14 @@ export const budgetLabel = (tab, min, max) => {
   return min && max ? `${money(min)} - ${money(max)}` : min ? `${money(min)} +` : `≤ ${money(max)}`;
 };
 
+const isRecordId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
+
 export const toQuery = (c) => {
   const q = new URLSearchParams();
   q.set("tab", c.tab);
   if (c.city) q.set("city", c.city);
   if (c.q && c.q.trim()) q.set("q", c.q.trim());
+  if (isRecordId(c.id)) q.set("id", c.id);        // one listing, picked from the suggestions
   const sel = prune(c.sel || EMPTY, c.tab);
   ["types", "bhk", ...EXTRA_KEYS].forEach((k) => { if (sel[k].length) q.set(k, sel[k].join(",")); });
   if (c.min) q.set("min", c.min);
@@ -59,14 +62,15 @@ export const fromQuery = (search) => {
   let min = q.get("min") || "";
   let max = q.get("max") || "";
   if (budgetError(min, max)) { min = ""; max = ""; }
-  return { tab, city: (q.get("city") || "").slice(0, 80), q: (q.get("q") || "").slice(0, 120), sel: prune(raw, tab), min, max };
+  const id = isRecordId(q.get("id")) ? q.get("id") : "";
+  return { tab, city: (q.get("city") || "").slice(0, 80), q: (q.get("q") || "").slice(0, 120), sel: prune(raw, tab), min, max, id };
 };
 
 export const resultsPath = (c) => `${c.tab === "Projects" ? "/projectlist" : "/searchdashboard"}${toQuery(c)}`;
 
 // The shape the property results page starts from.
 export const resultsState = (c) => ({
-  hero: true, searchCity: c.city, searchQuery: c.q, type: "", listingType: c.tab,
+  hero: true, searchCity: c.city, searchQuery: c.q, entityId: c.id || "", type: "", listingType: c.tab,
   typeSel: c.sel, typeFilter: toTypeFilter(c.sel, c.tab), min_price: c.min, max_price: c.max,
   resultsCategory: { Buy: "Buy", Rent: "Rent", PG: "PG/Co-living", Commercial: "" }[c.tab] || "",     // Commercial: sale and rental together
   resultsBuilding: { Buy: "Residential", Rent: "Residential", PG: "Residential", Commercial: "Commercial" }[c.tab] || "",
@@ -89,6 +93,7 @@ export const appendSearchExtras = (form, sel, tab, category) => {
 
 export const projectParams = (c) => {
   const out = {};
+  if (c.id) out.project_id = c.id;
   if (c.city) out.city_name = c.city;
   if (c.q.trim()) out.search_keyword = c.q.trim();
   if (c.sel.types.length === 1) out.building_type = c.sel.types[0] === "com_project" ? "Commercial" : "Residential";

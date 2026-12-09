@@ -45,3 +45,30 @@ html[data-theme="dark"] .hero-dd .hero-dd-item.is-selected { background: #D61F45
   .hs-float.hs-float-left { top: 96px; --tw-translate-y: 0px; }
   .hs-float.hs-float-right { top: 132px; --tw-translate-y: 0px; }
 }
+
+/* Location autocomplete rows (inside the existing .hero-dd panel) */
+.hs-ac-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hs-ac-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9px; background: #FDE8EC; color: #D61F45; }
+.hs-ac-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hs-mark { padding: 0; background: transparent; color: #D61F45; font-weight: 800; }
+.hs-option small.hs-ac-tag { padding: 2px 7px; border-radius: 999px; background: #FFF1F4; color: #be123c; opacity: 1; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+.hero-dd-item.is-selected .hs-mark { color: inherit; text-decoration: underline; }
+.hero-dd-item.is-selected .hs-ac-icon, .hero-dd-item.is-selected small.hs-ac-tag { background: #fff; color: #D61F45; }
+.hs-ac-loading { display: flex; align-items: center; gap: 8px; }
+.hs-ac-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #FAD3DB; border-top-color: #D61F45; animation: hs-spin 0.7s linear infinite; }
+
+html[data-theme="dark"] .hs-mark { color: #fda4af; }
+html[data-theme="dark"] .hs-ac-icon, html[data-theme="dark"] .hs-option small.hs-ac-tag { background: #3f1d2c; color: #fda4af; }
+
+/* the suggestion list floats under the Location field, so the search bar keeps its height */
+[data-location-field] > #hs-suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+}
+
+/* one line per suggestion: text on the left, Property / Project tag on the right */
+#hs-suggestions .hero-dd-item.hs-ac-row { display: flex !important; }
+.hs-ac-row .hs-ac-main { flex: 1; }

@@ -22,6 +22,7 @@ import { EMPTY, prune, sanitize } from "../utils/propertyTypes";
 import { budgetError, budgetLabel, budgetsFor, priceModel, resultsPath } from "../utils/searchQuery";
 import { FaHardHat, FaTimes } from "react-icons/fa";
 import "./homeSearch.css";
+import { MIN_CHARS, SuggestionRow, useAutocomplete } from "./SearchAutocomplete";
 
 
 // // ==========================================================
@@ -7252,7 +7253,7 @@ const Search = () => {
   const [searching, setSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [highlight, setHighlight] = useState(-1);
-  const [options, setOptions] = useState({ cities: [], localities: [], suggestions: [], query: "", state: "loading" });
+  const [options, setOptions] = useState({ cities: [], localities: [], state: "loading" });
   const [optionsTry, setOptionsTry] = useState(0);
 
   useEffect(() => {
@@ -7263,22 +7264,23 @@ const Search = () => {
     try { sessionStorage.setItem("apnaghar_search", JSON.stringify({ tab: activeTab, city: searchCity, q: searchQuery, sel: typeSel, min: minPrice, max: maxPrice })); } catch (e) { /* storage unavailable */ }
   }, [activeTab, searchCity, searchQuery, typeSel, minPrice, maxPrice]);
 
-  // cities, localities of the chosen city and typed suggestions, from listings that actually exist (debounced)
+  // cities and the chosen city's localities, from listings that actually exist
   useEffect(() => {
     const control = new AbortController();
-    const query = searchQuery.trim();
     const timer = setTimeout(() => {
-      axios.post(`${process.env.REACT_APP_API_URL}/cust_api/search_options`, { category: activeTab, city: searchCity, query }, { signal: control.signal, timeout: 20000 })
-        .then((r) => setOptions({ cities: r.data.cities || [], localities: r.data.localities || [], suggestions: r.data.suggestions || [], query, state: "ok" }))
-        .catch(() => { if (!control.signal.aborted) setOptions((o) => ({ ...o, suggestions: [], localities: [], query, state: "error" })); });
+      axios.post(`${process.env.REACT_APP_API_URL}/cust_api/search_options`, { category: activeTab, city: searchCity }, { signal: control.signal, timeout: 20000 })
+        .then((r) => setOptions({ cities: r.data.cities || [], localities: r.data.localities || [], state: "ok" }))
+        .catch(() => { if (!control.signal.aborted) setOptions((o) => ({ ...o, localities: [], state: "error" })); });
     }, 250);
     return () => { clearTimeout(timer); control.abort(); };
-  }, [activeTab, searchCity, searchQuery, optionsTry]);
+  }, [activeTab, searchCity, optionsTry]);
 
-  const typed = searchQuery.trim().length >= 2;
+  // typed suggestions: properties and projects of every category
+  const auto = useAutocomplete(searchQuery, optionsTry);
+  const typed = searchQuery.trim().length >= MIN_CHARS;
   const suggestions = typed
-    ? options.suggestions
-    : searchCity ? options.localities.map((text) => ({ type: "locality", text, city: searchCity })) : [];
+    ? auto.items
+    : !searchQuery.trim() && searchCity ? options.localities.map((text) => ({ type: "locality", text, city: searchCity })) : [];
 
   const chooseTab = (key) => {
     if (priceModel(key) !== priceModel(activeTab)) { setMinPrice(""); setMaxPrice(""); }   // a rent is not a sale price
@@ -7297,10 +7299,25 @@ const Search = () => {
   };
 
   const pickSuggestion = (item) => {
-    if (item.type === "city") { setSearchCity(item.text); setSearchQuery(""); }
-    else { setSearchQuery(item.text); if (item.city) setSearchCity(item.city); }
     setShowSuggestions(false);
     setHighlight(-1);
+    if (item.type === "locality") { setSearchQuery(item.text); if (item.city) setSearchCity(item.city); return; }
+    // an autocomplete choice: set the fields it stands for, then run the same search as the button
+    const tab = item.category;
+    const sel = prune({ ...EMPTY, types: item.type_keys, bhk: item.bhk_keys }, tab);
+    const q = item.id ? item.name : item.locality || item.city;
+    // the chosen budget stays, unless it would turn a monthly amount into a sale price or the reverse
+    const monthly = (key) => key === "Rent" || key === "PG";
+    const keepBudget = monthly(tab) === monthly(activeTab);
+    const min = keepBudget ? minPrice : "";
+    const max = keepBudget ? maxPrice : "";
+    chooseTab(tab);
+    setMinPrice(min);     // after chooseTab, whose stricter rule for tab clicks may have cleared them
+    setMaxPrice(max);
+    setTypeSel(sel);
+    setSearchCity(item.city);
+    setSearchQuery(q);
+    runSearch({ tab, city: item.city, q, sel, min, max, id: item.id });
   };
 
   const runSearch = (override = {}) => {
@@ -8322,29 +8339,31 @@ const Search = () => {
 
               </div>
 
-              {showSuggestions && (suggestions.length > 0 || typed || options.state === "error") && (
-                <div ref={suggestionsListRef} id="hs-suggestions" className="hero-dd dd-anim dd-scrollbar" style={{ width: "100%", maxHeight: "280px" }} role="listbox">
+              {showSuggestions && (suggestions.length > 0 || typed) && (
+                <div ref={suggestionsListRef} id="hs-suggestions" className="hero-dd dd-anim dd-scrollbar" style={{ width: "100%", maxHeight: "320px" }} role="listbox">
                   {!typed && suggestions.length > 0 && <p className="hs-dd-title">Localities in this city</p>}
                   {suggestions.map((item, index) => (
                     <button
                       type="button"
-                      key={`${item.type}-${item.text}`}
+                      key={item.label ? `${item.entity}-${item.id}-${item.category}-${item.label}-${item.city}` : `${item.type}-${item.text}`}
                       id={`hs-option-${index}`}
                       role="option"
                       aria-selected={highlight === index}
-                      className={`hero-dd-item hs-option ${highlight === index ? "is-selected" : ""}`}
+                      className={`hero-dd-item hs-option ${item.label ? "hs-ac-row" : ""} ${highlight === index ? "is-selected" : ""}`}
                       onMouseEnter={() => setHighlight(index)}
                       onClick={() => pickSuggestion(item)}
                     >
-                      <span data-no-translate="">{item.text}</span>
-                      <small>{{ city: "City", locality: "Locality", property: "Property", project: "Project", builder: "Builder" }[item.type]}</small>
+                      {item.label ? <SuggestionRow item={item} query={auto.query} /> : (<><span data-no-translate="">{item.text}</span><small>Locality</small></>)}
                     </button>
                   ))}
-                  {options.state === "error" && (
+                  {typed && auto.state === "loading" && (
+                    <div className="hs-dd-note hs-ac-loading" role="status"><span className="hs-ac-spin" aria-hidden="true" /><span>Searching…</span></div>
+                  )}
+                  {typed && auto.state === "error" && (
                     <div className="hs-dd-note" role="alert"><span>Suggestions are unavailable. You can still search.</span> <button type="button" onClick={() => setOptionsTry((n) => n + 1)}>Retry</button></div>
                   )}
-                  {options.state === "ok" && typed && !suggestions.length && (
-                    <div className="hs-dd-note">{options.query === searchQuery.trim() ? "No matching places. Press Search to look anyway." : "Searching…"}</div>
+                  {typed && auto.state === "ok" && !suggestions.length && (
+                    <div className="hs-dd-note">No matching properties or projects found</div>
                   )}
                 </div>
               )}
