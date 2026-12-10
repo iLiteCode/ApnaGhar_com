@@ -68,6 +68,7 @@ import OfferNotApprovedModal from "../dashboard/OfferNotApprovedModal";
 import AdsNotApprovedModal from "../dashboard/AdsNotApprovedModal";
 import AppDownloadPopup from "../containers/AppDownloadPopup";
 import { ToastContainer } from 'react-toastify';
+import { ContactAccessProvider } from "../contact/ContactAccess";
 import FeaturedDashboard from "../containers/FeaturedDashboard";
 import RecommendedPropertiesDashboard from "../containers/RecommendedPropertiesDashboard";
 import RecommendedProperties from "../containers/RecommendedProperties";
@@ -90,6 +91,7 @@ const Routes = () => {
   return (
     <>
       <ToastContainer position="top-center" autoClose={3000} />
+      <ContactAccessProvider>
       <Switch>
         <Route exact path="/" component={Home} />
         <Route exact path="/about" component={About} />
@@ -184,6 +186,7 @@ const Routes = () => {
         <Route path="/projectlist" component={ProjectList} />
         <Route component={NotFound} />
       </Switch >
+      </ContactAccessProvider>
     </>
   );
 };

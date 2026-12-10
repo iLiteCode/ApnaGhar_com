@@ -1147,6 +1147,7 @@ import {
   Sparkle,
 } from "@phosphor-icons/react";
 import ShareModal from "../containers/ShareModal";
+import { useContactAccess, propertyContact, WHATSAPP, CALL } from "../contact/ContactAccess";
 
 // ==========================================================
 // Helpers (outside the component so they never remount)
@@ -1398,7 +1399,7 @@ const PropertyCard = ({
   ].filter(Boolean);
   const pills = propertyPills(property);
   const details = `/propertydetails/${property._id}`;
-  const phone = property.connect_to_no;
+  const contactAccess = useContactAccess();
 
   return (
     <div
@@ -1625,12 +1626,9 @@ const PropertyCard = ({
             >
               Contact
             </Link>
-            {phone && (
-              <>
+            <>
                 <a
-                  href={`https://wa.me/91${phone}?text=Hello, I am interested in your property`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  {...contactAccess.anchor(propertyContact(property), WHATSAPP)}
                   title="WhatsApp"
                   aria-label="WhatsApp owner"
                   className="flex items-center justify-center text-white bg-green-500 rounded-lg w-9 h-9 hover:bg-green-600"
@@ -1638,15 +1636,14 @@ const PropertyCard = ({
                   <FaWhatsapp size={17} />
                 </a>
                 <a
-                  href={`tel:${phone}`}
+                  {...contactAccess.anchor(propertyContact(property), CALL)}
                   title="Call"
                   aria-label="Call owner"
                   className="flex items-center justify-center text-white bg-blue-500 rounded-lg w-9 h-9 hover:bg-blue-600"
                 >
                   <Phone size={17} weight="fill" />
                 </a>
-              </>
-            )}
+            </>
           </div>
         </div>
       </div>

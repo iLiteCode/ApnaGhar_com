@@ -36,6 +36,16 @@ def user_for(token):
     return user
 
 
+def viewer_id(request):
+    """The customer id an X-Customer-Session header is signed for ('' when absent or invalid). Signature and age only, no database
+    read: used to keep a customer's OWN numbers in answers (contact_access.PhoneRedactionMiddleware), never to grant anything."""
+    try:
+        uid = str(signing.loads(str(request.META.get('HTTP_X_CUSTOMER_SESSION') or ''), salt=SALT, max_age=MAX_AGE)['u'])
+    except (signing.BadSignature, KeyError, TypeError):
+        return ''
+    return uid if ObjectId.is_valid(uid) else ''
+
+
 def current_customer(request):
     token = request.META.get('HTTP_X_CUSTOMER_SESSION') or ''
     if not token:

@@ -56,6 +56,9 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 CORS_ALLOW_CREDENTIALS = True
+# the customer website sends its signed session with every API call (contact_access.py keeps a customer's own numbers visible to them)
+from corsheaders.defaults import default_headers
+CORS_ALLOW_HEADERS = (*default_headers, 'x-customer-session')
 # Application definition
 
 INSTALLED_APPS = [
@@ -86,6 +89,7 @@ MIDDLEWARE = [
     'RealEstateApp_Api.rbac.RBACMiddleware',                     # admin roles / Staff Admin permissions (deny by default)
     'RealEstateApp_Api.account_guard.AccountGuardMiddleware',
     'RealEstateApp_Api.customer_session.SessionIssueMiddleware',  # adds the signed session_token to successful customer sign-ins
+    'RealEstateApp_Api.contact_access.PhoneRedactionMiddleware',  # owner / builder phone numbers only via contact_access/reveal
     'RealEstateApp_Api.site_config.FeatureGateMiddleware',      # feature switches / maintenance mode from Admin > General Settings
 ]
 

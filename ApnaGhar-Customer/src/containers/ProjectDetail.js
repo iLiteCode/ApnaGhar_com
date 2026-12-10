@@ -2763,7 +2763,7 @@ import { toast } from "react-toastify";
 import GetScheduleModal from "../containers/GetScheduleModal";
 import { HiOutlineArrowRight } from "react-icons/hi"; // thinner arrow
 import ShareModal from "../containers/ShareModal";
-import ContactDetails from "../containers/ContactDetails";
+import { useContactAccess, projectContact, CONTACT } from "../contact/ContactAccess";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -3184,70 +3184,7 @@ const ProjectDetail = () => {
   const [showAllImages, setShowAllImages] = useState(false);
   const userId = sessionStorage.getItem("accessToken");
 
-  const [freeViewCount, setFreeViewCount] = useState(0);
-  const [paidViewCount, setPaidViewCount] = useState(0);
-
-  const checkPostLimits = async () => {
-    try {
-      const profileForm = new FormData();
-      profileForm.append("user_id", userId);
-
-      const profileResponse = await axios.post(
-        `${process.env.REACT_APP_API_URL}/cust_api/get_profile`,
-        profileForm,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
-      );
-
-      const countData = profileResponse?.data?.count_data;
-
-      if (countData) {
-        setFreeViewCount(countData.free_view_count || 0);
-        setPaidViewCount(countData.paid_view_count || 0);
-      }
-    } catch (error) {
-      console.error("Error checking post limits:", error);
-    }
-  };
-
-  useEffect(() => {
-    if (userId) {
-      checkPostLimits();
-    }
-  }, [userId]);
-
-  const handleAddCount = async (updatedCount) => {
-    try {
-      const addCountFormData = new FormData();
-      if (freeViewCount > 0) {
-        addCountFormData.append("free_view_count", updatedCount);
-      } else {
-        addCountFormData.append("paid_view_count", updatedCount);
-      }
-      addCountFormData.append("user_id", userId);
-
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/cust_api/add_count`,
-        {
-          method: "POST",
-          body: addCountFormData,
-        },
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        checkPostLimits();
-      } else {
-        console.error("Failed to update count:", data.message);
-      }
-    } catch (error) {
-      console.error("API error:", error);
-    }
-  };
+  const contactAccess = useContactAccess();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -3650,21 +3587,8 @@ const ProjectDetail = () => {
 
 
 
-  //for the contact details
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
-  const [openContactModalAfterLogin, setOpenContactModalAfterLogin] =
-    useState(false);
-
   const userName = sessionStorage.getItem("user_name");
   const userMobile = sessionStorage.getItem("Mobile_Number");
-
-  useState(false);
-  useEffect(() => {
-    if (sessionStorage.getItem("accessToken") && openContactModalAfterLogin) {
-      setIsContactModalOpen(true);
-      setOpenContactModalAfterLogin(false);
-    }
-  }, [openContactModalAfterLogin]);
 
   const formatPrice = (price) => {
     if (!price) return "";
@@ -4193,47 +4117,12 @@ const ProjectDetail = () => {
           <button
             type="button"
             className="flex items-center justify-center gap-2 px-3 sm:px-6 h-12 text-[14px] sm:text-[15px] font-semibold whitespace-nowrap text-white rounded-xl bg-gradient-to-r from-[#D61F45] to-[#B91C3C] shadow-[0_6px_18px_rgba(214,31,69,0.35)] hover:shadow-[0_10px_24px_rgba(214,31,69,0.45)] transition-shadow"
-            onClick={() => {
-              const token = sessionStorage.getItem("accessToken");
-
-              if (token) {
-                if (freeViewCount > 0) {
-                  const updatedCount = -1;
-                  setFreeViewCount(updatedCount);
-                  handleAddCount(updatedCount);
-                } else if (paidViewCount > 0) {
-                  const updatedCount = -1;
-                  setPaidViewCount(updatedCount);
-                  handleAddCount(updatedCount);
-                }
-
-                setIsContactModalOpen(true);
-              } else {
-                setOpenContactModalAfterLogin(true);
-                setIsLoginModalOpen(true);
-              }
-            }}
+            {...contactAccess.bind(projectContact({ _id: projects[0]?.project_details?._id || projectId }), CONTACT)}
           >
             <PhPhone size={19} weight="fill" />
             Contact Details
           </button>
 
-          {isContactModalOpen && (
-            <ContactDetails
-              onClose={() => setIsContactModalOpen(false)}
-              fullName={
-                freeViewCount <= 0 && paidViewCount <= 0
-                  ? `****${userDetails.full_name.slice(-1)}`
-                  : userDetails.full_name
-              }
-              mobile={
-                freeViewCount <= 0 && paidViewCount <= 0
-                  ? `********${userDetails.mobile_number.slice(-3)}`
-                  : userDetails.mobile_number
-              }
-              showUpgradePrompt={freeViewCount <= 0 && paidViewCount <= 0}
-            />
-          )}
 
           {/* Favorite */}
           <button

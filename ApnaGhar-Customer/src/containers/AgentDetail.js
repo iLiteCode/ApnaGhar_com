@@ -24,7 +24,7 @@ import { faChair } from "@fortawesome/free-solid-svg-icons";
 import { PiCubeFocus } from "react-icons/pi";
 import { RiRuler2Line } from "react-icons/ri";
 import axios from "axios";
-import ContactDetails from "../containers/ContactDetails";
+import { useContactAccess, propertyContact, profileContact, CONTACT, WHATSAPP, CALL } from "../contact/ContactAccess";
 import { toast } from "react-toastify";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
@@ -64,9 +64,7 @@ const AgentDetail = () => {
   const [rentCount, setRentCount] = useState();
   const [buyCount, setBuyCount] = useState();
   const [commercialCount, setCommercialCount] = useState();
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
-  const [openContactModalAfterLogin, setOpenContactModalAfterLogin] =
-    useState(false);
+  const contactAccess = useContactAccess();
   const [activeTab, setActiveTab] = useState("Buy");
   const accessToken = sessionStorage.getItem("accessToken");
   const [currentShareUrl, setCurrentShareUrl] = useState("");
@@ -132,12 +130,6 @@ const AgentDetail = () => {
     }
   };
 
-  useEffect(() => {
-    if (sessionStorage.getItem("accessToken") && openContactModalAfterLogin) {
-      setIsContactModalOpen(true);
-      setOpenContactModalAfterLogin(false);
-    }
-  }, [openContactModalAfterLogin]);
 
   // Add to favorites
   const addToFavorites = async (PropertyId) => {
@@ -231,16 +223,6 @@ const AgentDetail = () => {
     }
   };
 
-  const handleContactClick = (property) => {
-    const token = sessionStorage.getItem("accessToken");
-    if (token) {
-      setIsContactModalOpen(true);
-    } else {
-      setOpenContactModalAfterLogin(true);
-      setIsLoginModalOpen(true);
-    }
-  };
-
   return (
     <>
       <div className="min-h-screen">
@@ -265,27 +247,11 @@ const AgentDetail = () => {
               </div>
               <button
                 className="px-4 py-2 ml-auto text-white my-bg rounded-lg"
-                onClick={() => {
-                  const token = sessionStorage.getItem("accessToken");
-                  if (token) {
-                    setIsContactModalOpen(true);
-                  } else {
-                    setOpenContactModalAfterLogin(true);
-                    setIsLoginModalOpen(true);
-                  }
-                }}
+                {...contactAccess.bind(profileContact(id), CONTACT)}
               >
                 Contact Agent
               </button>
             </div>
-
-            {isContactModalOpen && (
-              <ContactDetails
-                onClose={() => setIsContactModalOpen(false)}
-                fullName={userDetails.full_name}
-                mobile={userDetails.mobile_number}
-              />
-            )}
 
             {/* Agent Status */}
             <div className="flex items-center ml-8 space-x-8">
@@ -763,16 +729,13 @@ const AgentDetail = () => {
                           <div className="flex items-center gap-2 flex-shrink-0">
                             <div
                               className="flex items-center justify-center px-4 h-9 text-sm font-semibold text-white bg-red-800 rounded-md cursor-pointer hover:bg-red-900 whitespace-nowrap"
-                              onClick={() => handleContactClick(property)}
+                              {...contactAccess.bind(propertyContact(property), CONTACT)}
                             >
                               Contact
                             </div>
 
                             <a
-                              href={`https://wa.me/91${property.connect_to_no}?text=Hello, I am interested in your property`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
+                              {...contactAccess.anchor(propertyContact(property), WHATSAPP)}
                               className="flex items-center justify-center w-9 h-9 text-white bg-green-500 rounded-md hover:bg-green-600"
                             >
                               <FaWhatsapp />
@@ -780,8 +743,7 @@ const AgentDetail = () => {
 
                             {/* Call */}
                             <a
-                              href={`tel:${property.connect_to_no}`}
-                              onClick={(e) => e.stopPropagation()}
+                              {...contactAccess.anchor(propertyContact(property), CALL)}
                               className="flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-lg bg-blue-500 text-white hover:bg-blue-600"
                             >
                               <FaPhoneAlt className="text-base" />

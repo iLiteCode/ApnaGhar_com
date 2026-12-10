@@ -327,7 +327,8 @@ class VerifyOTPAPIView(generics.GenericAPIView):
 
             return Response({
                 'status': 1,
-                'message': 'OTP verified successfully'
+                'message': 'OTP verified successfully',
+                'data': {'_id': str(contact._id)},     # the OTP proved this number: customer_session issues the sign-up's session here
             }, status=status.HTTP_200_OK)
         else:
             return Response({

@@ -1,10 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import PropertyMap from "../components/map/PropertyMap";
 import "leaflet/dist/leaflet.css";
-import L from "leaflet";
-import { FaRegHeart, FaHeart } from "react-icons/fa";
-import { BiRupee } from "react-icons/bi";
-import { AiOutlineInfo } from "react-icons/ai";
 import axios from "axios";
 import { useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
@@ -52,44 +48,10 @@ const AllProperty = () => {
     setPriceDropdownOpen((prev) => !prev);
   };
 
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [propertyImages, setPropertyImages] = useState([]); // Dynamic images
   // const [loadingImages, setLoadingImages] = useState(false);
 
-  const fetchPropertyImages = async (propertyId) => {
-    try {
-      const formData = new FormData();
-      formData.append("property_id", propertyId); // Add propertyId to formData
 
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_URL}/cust_api/get_property_images`,
-        formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
-      );
 
-      if (response.data.status === 1) {
-        setPropertyImages(response.data.data);
-        // console.log("Fetched images:", response.data.data);
-        setCurrentIndex(0); // Start from the first image
-      } else {
-        // console.error("No images found for the property.");
-      }
-    } catch (error) {
-      // console.error("Error fetching property images:", error);
-    }
-  };
-
-  const handlePrev = () => {
-    setCurrentIndex((prev) =>
-      prev === 0 ? propertyImages.length - 1 : prev - 1,
-    );
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((prev) =>
-      prev === propertyImages.length - 1 ? 0 : prev + 1,
-    );
-  };
 
   useEffect(() => {
     setError(null);
@@ -273,20 +235,6 @@ const AllProperty = () => {
     }
   };
 
-  const createCustomIcon = (price, isActive = false) =>
-    L.divIcon({
-      className: `custom-marker ${isActive ? "active" : ""}`, // Add 'active' class dynamically
-      html: `
-          <div class="marker-wrapper">
-            <div class="price-tooltip">
-              ${formatPrice(price)} <!-- Formatted Price -->
-              <div class="pointer"></div>
-            </div>
-          </div>
-        `,
-      iconSize: [50, 60],
-      iconAnchor: [25, 60], // Anchor tooltip above the marker
-    });
 
   // Handle button click
   const handleButtonClick = async () => {
@@ -723,116 +671,19 @@ const AllProperty = () => {
 
         {/* Left: Map */}
         <div className="w-[560px] w-1/2 h-[600px] sm:h-[630px] overflow-hidden bg-white rounded-lg shadow-md">
-          {loading ? (
-            <p>Loading properties...</p>
-          ) : (
-            <MapContainer
-              center={
-                properties.length > 0
-                  ? [properties[0].latitude, properties[0].longitude] // Center the map on the first property
-                  : [18.5204, 73.8567] // Default map center (Pune) when no properties are present
-              } // Default map center (Pune)
-              zoom={12}
-              scrollWheelZoom={false}
-              style={{ width: "100%", height: "100%" }}
-            >
-              <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}" />
-              {properties.map((property, index) => (
-                <Marker
-                  key={property._id}
-                  position={[property.latitude, property.longitude]}
-                  icon={createCustomIcon(
-                    property.property_price,
-                    property._id === activePropertyId,
-                  )}
-                  eventHandlers={{
-                    click: (e) => {
-                      e.target.openPopup(); // Open the popup when the marker is clicked
-                      fetchPropertyImages(property._id); // Fetch property images for the clicked marker
-                    }, // Open popup on marker click
-                  }}
-                >
-                  <Popup>
-                    <div className="w-[300px] relative">
-                      {/* Heart Button */}
-                      <button
-                        className="leaflet-popup-heart-button"
-                        onClick={(e) => {
-                          e.stopPropagation(); // Prevent popup from closing
-                          toggleFavorite(property._id); // Call the toggle function
-                        }}
-                      >
-                        {isFavorited ? <FaHeart /> : <FaRegHeart />}
-                      </button>
-
-                      {/* Slider Implementation */}
-
-                      <div className="relative">
-                        <img
-                          src={
-                            propertyImages[currentIndex]?.image
-                              ? `${process.env.REACT_APP_API_URL}${propertyImages[currentIndex]?.image}`
-                              : `${property.cover_image}`
-                          }
-                          alt={`Property Image ${currentIndex + 1}`}
-                          style={{ width: "100%", height: "200px" }}
-                        />
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handlePrev();
-                          }}
-                          className="absolute top-1/2 left-1 transform -translate-y-1/2 bg-white p-1 pe-2 rounded"
-                        >
-                          <b>&#x3008;</b>
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleNext();
-                          }}
-                          className="absolute top-1/2 right-1 transform -translate-y-1/2 bg-white p-1 ps-2 rounded"
-                        >
-                          <b>&#x232A;</b>
-                        </button>
-                      </div>
-
-                      {/* Property Info */}
-                      <div className="px-2">
-                        <div className="flex items-center justify-between text-lg font-semibold text-black">
-                          {/* Price Information */}
-                          <div className="flex items-center">
-                            <BiRupee className="text-black mr-1 bg-white" />
-                            <span>{property.property_price}</span>
-                          </div>
-
-                          <Link
-                            key={property._id} // Use the unique property ID
-                            to={`/propertydetails/${property._id}`} // Link to the individual property page
-                            className="border-2 rounded-lg  bg-white overflow-hidden block no-underline hover:no-underline"
-                          >
-                            {/* Info Button */}
-                            <button className="flex items-center text-white rounded-full btn btn-secondary">
-                              <b>
-                                <AiOutlineInfo />
-                              </b>
-                            </button>
-                          </Link>
-                        </div>
-                        <div className="text-gray-600 text-sm">
-                          <p className="m-0">
-                            <strong>{property.bhk_type}</strong> |{" "}
-                            {property.city_name} | {property.area_sq} sq ft
-                          </p>
-                          <p className="m-0">{property.address}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
-            </MapContainer>
-          )}
+          <PropertyMap
+            properties={properties}
+            loading={loading}
+            error={error}
+            center={[properties[0]?.latitude, properties[0]?.longitude]}
+            formatPrice={formatPrice}
+            activeId={activePropertyId}
+            onToggleFavorite={(p) => toggleFavorite(p._id)}
+            isFavorite={() => isFavorited}
+            tileUrl="https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+            wheelZoomOnHover={false}
+            style={{ width: "100%", height: "100%" }}
+          />
         </div>
       </div>
     </div>

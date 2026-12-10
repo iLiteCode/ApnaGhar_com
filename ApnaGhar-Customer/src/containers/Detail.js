@@ -13597,7 +13597,7 @@ import SignUp1 from "../auth/SignUp1";
 import GetScheduleVTourproperty from "../containers/GetScheduleVTourproperty";
 import { HiOutlineArrowRight } from "react-icons/hi"; // thinner arrow
 import ShareModal from "../containers/ShareModal";
-import ContactDetails from "../containers/ContactDetails";
+import { useContactAccess, propertyContact, CONTACT, WHATSAPP, CALL } from "../contact/ContactAccess";
 import { Building2 } from "lucide-react";
 import { RiRuler2Line } from "react-icons/ri";
 import { MdApartment } from "react-icons/md";
@@ -13785,8 +13785,7 @@ const Detail = ({ propertyData }) => {
   const [activeShareId, setActiveShareId] = useState(null);
   const [tourSchedule, setTourSchedule] = useState([]);
 
-  const [freeViewCount, setFreeViewCount] = useState(0);
-  const [paidViewCount, setPaidViewCount] = useState(0);
+  const contactAccess = useContactAccess();
 
   const formatArea = (area, unit) => {
     if (!area) return null;
@@ -13802,68 +13801,6 @@ const Detail = ({ propertyData }) => {
       block: "start",
     });
   };
-  const checkPostLimits = async () => {
-    try {
-      const profileForm = new FormData();
-      profileForm.append("user_id", userId);
-
-      const profileResponse = await axios.post(
-        `${process.env.REACT_APP_API_URL}/cust_api/get_profile`,
-        profileForm,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
-      );
-
-      const countData = profileResponse?.data?.count_data;
-
-      if (countData) {
-        setFreeViewCount(countData.free_view_count || 0);
-        setPaidViewCount(countData.paid_view_count || 0);
-      }
-    } catch (error) {
-      console.error("Error checking post limits:", error);
-    }
-  };
-
-  useEffect(() => {
-    if (userId) {
-      checkPostLimits();
-    }
-  }, [userId]);
-
-  const handleAddCount = async (updatedCount) => {
-    try {
-      const addCountFormData = new FormData();
-      if (freeViewCount > 0) {
-        addCountFormData.append("free_view_count", updatedCount);
-      } else {
-        addCountFormData.append("paid_view_count", updatedCount);
-      }
-      addCountFormData.append("user_id", userId);
-
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/cust_api/add_count`,
-        {
-          method: "POST",
-          body: addCountFormData,
-        },
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        checkPostLimits();
-      } else {
-        console.error("Failed to update count:", data.message);
-      }
-    } catch (error) {
-      console.error("API error:", error);
-    }
-  };
-
   useEffect(() => {
     // const userId = sessionStorage.getItem("AccessToken");
     if (userId) {
@@ -14371,21 +14308,8 @@ const Detail = ({ propertyData }) => {
     setIsShareModalOpen(false);
   };
 
-  //for the contact details
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
-  const [openContactModalAfterLogin, setOpenContactModalAfterLogin] =
-    useState(false);
-
   const userName = sessionStorage.getItem("user_name");
   const userMobile = sessionStorage.getItem("Mobile_Number");
-
-  useState(false);
-  useEffect(() => {
-    if (sessionStorage.getItem("accessToken") && openContactModalAfterLogin) {
-      setIsContactModalOpen(true);
-      setOpenContactModalAfterLogin(false);
-    }
-  }, [openContactModalAfterLogin]);
 
   // Add this line below all useState declarations or just before return:
   const overviewFields = [
@@ -14708,7 +14632,6 @@ const Detail = ({ propertyData }) => {
   useEffect(() => {
     if (
       isShareModalOpen ||
-      isContactModalOpen ||
       showAllImages ||
       isModalOpen
     ) {
@@ -14721,7 +14644,7 @@ const Detail = ({ propertyData }) => {
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [isShareModalOpen, isContactModalOpen, showAllImages, isModalOpen]);
+  }, [isShareModalOpen, showAllImages, isModalOpen]);
 
   const getTimeAgo = (dateString) => {
     if (!dateString) return "";
@@ -14859,28 +14782,8 @@ const Detail = ({ propertyData }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [propertyDetails?._id, headerHeight, allAmenities.length]);
 
-  // Contact Details: uses one free (or paid) view, then opens the popup.
-  const handleContactClick = () => {
-    const token = sessionStorage.getItem("accessToken");
-    if (!token) {
-      setOpenContactModalAfterLogin(true);
-      setIsLoginModalOpen(true);
-      return;
-    }
-    if (!userDetails) {
-      toast.error("User data not found");
-      return;
-    }
-    // FIX: the count was being SET to -1 instead of reduced by one.
-    if (freeViewCount > 0) {
-      setFreeViewCount((c) => c - 1);
-      handleAddCount(-1);
-    } else if (paidViewCount > 0) {
-      setPaidViewCount((c) => c - 1);
-      handleAddCount(-1);
-    }
-    setIsContactModalOpen(true);
-  };
+  // Contact Details: the shared contact access rule (login, subscription, quota checked by the server; one view per new contact).
+  const handleContactClick = () => contactAccess.run(propertyContact(propertyDetails), CONTACT);
 
   const handleVirtualTourClick = () => {
     const token = sessionStorage.getItem("accessToken");
@@ -15081,33 +14984,6 @@ const Detail = ({ propertyData }) => {
             setIsModalOpen={setIsModalOpen}
           />
         )}
-        {isContactModalOpen &&
-          userDetails &&
-          !Array.isArray(userDetails) &&
-          userDetails.full_name && (
-            <ContactDetails
-              onClose={() => setIsContactModalOpen(false)}
-              fullName={
-                freeViewCount <= 0 && paidViewCount <= 0
-                  ? `****${userDetails.full_name.slice(-1) || "N/A"}`
-                  : userDetails.full_name || "N/A"
-              }
-              mobile={
-                freeViewCount <= 0 && paidViewCount <= 0
-                  ? `********${userDetails.mobile_number?.slice(-3) || "000"}`
-                  : userDetails.mobile_number || "N/A"
-              }
-              userEmail={
-                freeViewCount <= 0 && paidViewCount <= 0
-                  ? userDetails.email
-                    ? `*******${userDetails.email.slice(-3)}`
-                    : "N/A"
-                  : userDetails.email || "N/A"
-              }
-              showUpgradePrompt={freeViewCount <= 0 && paidViewCount <= 0}
-            />
-          )}
-
         {/* ==================================================
             Main grid: content (left) + enquiry (right)
         ================================================== */}
@@ -15773,10 +15649,6 @@ const Detail = ({ propertyData }) => {
                     property.property_category_type === "PG/Co-living";
                   const isPG = property.property_category_type?.includes("PG");
 
-                  const phoneDigits = String(property.connect_to_no || "").replace(/\D/g, "");
-                  const phoneIntl =
-                    phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
-
                   return (
                     <div key={property._id} className="box-border h-full p-2">
                       <div className="flex flex-col h-full overflow-hidden bg-white border border-[#F1D5DC] rounded-2xl shadow-[0_6px_20px_rgba(214,31,69,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_32px_rgba(214,31,69,0.18)]">
@@ -16093,23 +15965,11 @@ const Detail = ({ propertyData }) => {
 
                               {/* WhatsApp */}
                               <a
-                                href={
-                                  phoneIntl
-                                    ? `https://wa.me/${phoneIntl}?text=${encodeURIComponent(
-                                      `Hello, I am interested in your property ${property.property_name || ""}`,
-                                    )}`
-                                    : undefined
-                                }
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                {...contactAccess.anchor(
+                                  propertyContact(property, `Hello, I am interested in your property ${property.property_name || ""}`),
+                                  WHATSAPP,
+                                )}
                                 aria-label="WhatsApp"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (!phoneIntl) {
-                                    e.preventDefault();
-                                    toast.error("Contact number is not available for this property.");
-                                  }
-                                }}
                                 className="flex items-center justify-center rounded-lg shadow-sm w-9 h-9 bg-[#22C55E] transition-colors hover:bg-[#16A34A]"
                               >
                                 <FaWhatsapp className="text-lg text-white" />
@@ -16117,15 +15977,8 @@ const Detail = ({ propertyData }) => {
 
                               {/* Call */}
                               <a
-                                href={phoneIntl ? `tel:+${phoneIntl}` : undefined}
+                                {...contactAccess.anchor(propertyContact(property), CALL)}
                                 aria-label="Call"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (!phoneIntl) {
-                                    e.preventDefault();
-                                    toast.error("Contact number is not available for this property.");
-                                  }
-                                }}
                                 className="flex items-center justify-center rounded-lg shadow-sm w-9 h-9 bg-[#3B82F6] transition-colors hover:bg-[#2563EB]"
                               >
                                 <FaPhoneAlt className="text-sm text-white" />

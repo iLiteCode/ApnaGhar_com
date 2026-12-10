@@ -25,7 +25,7 @@ import {
 import { BsBuildings } from "react-icons/bs";
 import { HiOutlineOfficeBuilding } from "react-icons/hi";
 import { MdOutlineStoreMallDirectory, MdFiberNew } from "react-icons/md";
-import ContactDetails from "../containers/ContactDetails";
+import { useContactAccess, profileContact, CONTACT } from "../contact/ContactAccess";
 import Login1 from "../auth/Login1";
 import SignUp1 from "../auth/SignUp1";
 
@@ -184,9 +184,7 @@ const ProjectBuilder = () => {
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
-  const [openContactModalAfterLogin, setOpenContactModalAfterLogin] =
-    useState(false);
+  const contactAccess = useContactAccess();
 
   let userLocation = null;
   try {
@@ -200,13 +198,6 @@ const ProjectBuilder = () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, [currentPage, id, userId]);
-
-  useEffect(() => {
-    if (sessionStorage.getItem("accessToken") && openContactModalAfterLogin) {
-      setIsContactModalOpen(true);
-      setOpenContactModalAfterLogin(false);
-    }
-  }, [openContactModalAfterLogin]);
 
   const fetchProjects = async () => {
     try {
@@ -447,28 +438,12 @@ const ProjectBuilder = () => {
                           </div>
                           <button
                             className="px-4 py-2 ml-auto text-white my-bg rounded-lg"
-                            onClick={() => {
-                              const token =
-                                sessionStorage.getItem("accessToken");
-                              if (token) {
-                                setIsContactModalOpen(true);
-                              } else {
-                                setOpenContactModalAfterLogin(true);
-                                setIsLoginModalOpen(true);
-                              }
-                            }}
+                            {...contactAccess.bind(profileContact(builder._id || id), CONTACT)}
                           >
                             Contact Builder
                           </button>
                         </div>
 
-                        {isContactModalOpen && (
-                          <ContactDetails
-                            onClose={() => setIsContactModalOpen(false)}
-                            fullName={builder.full_name}
-                            mobile={builder.mobile_number}
-                          />
-                        )}
 
                         {/* Agent Stats */}
                         <div className="flex items-center ml-8 space-x-8">

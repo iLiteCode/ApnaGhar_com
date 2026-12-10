@@ -654,13 +654,14 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useLocation } from "react-router-dom";
+import { useHistory, useLocation } from "react-router-dom";
 import CheckoutSummary from "./CheckoutSummary";
 import MyPlans from "./MyPlans";
 import PaymentResult from "./PaymentResult";
 import checkoutLogo from "./checkoutLogo";
 import { RELOGIN, errorMessage, paymentPost } from "./paymentsApi";
 import { sessionToken } from "../auth/customerSession";
+import { offerReturnAfterPurchase } from "../contact/ContactAccess";
 import { toast } from "react-toastify";
 import {
   Crown,
@@ -828,6 +829,7 @@ const Subscription = () => {
   const [isAllPlanModalOpen, setIsAllPlanModalOpen] = useState(false);
   const [payingPlanId, setPayingPlanId] = useState(null);
   const [checkoutPlan, setCheckoutPlan] = useState(null);
+  const history = useHistory();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -919,6 +921,7 @@ const Subscription = () => {
         if (free.data.status === 1) {
           toast.success("Free plan activated!");
           fetchMyPlans();
+          offerReturnAfterPurchase(history);
         } else toast.error(free.data.msg || "The plan could not be activated.");
         return;
       }
@@ -947,6 +950,7 @@ const Subscription = () => {
       if (orderResponse.data.zero_payable) {      // a discount covered the whole price: already activated by the server
         toast.success("Plan activated!");
         refreshPlans();
+        offerReturnAfterPurchase(history);
         return;
       }
 
@@ -981,6 +985,7 @@ const Subscription = () => {
             });
             if (verifyRes.data.payment) setResult(verifyRes.data.payment);       // paid, or pending until captured
             else toast.error(verifyRes.data.msg || "Payment verification failed");
+            if (verifyRes.data.payment && verifyRes.data.payment.payment_status === "paid") offerReturnAfterPurchase(history);  // verified by the server only
             refreshPlans();
           } catch (err) {
             toast.error(errorMessage(err, "Your payment could not be confirmed yet. Check My Plans shortly before paying again."), { autoClose: 10000 });

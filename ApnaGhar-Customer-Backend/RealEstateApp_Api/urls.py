@@ -430,6 +430,10 @@ urlpatterns += [path(route, view.as_view(), name=route.replace('/', '_')) for ro
 from .enquiry_center import ADMIN_ROUTES as ENQUIRY_ADMIN_ROUTES
 urlpatterns += [path('admin_enquiries/' + route, view.as_view(), name='admin_enquiries_' + route.replace('/', '_')) for route, view in ENQUIRY_ADMIN_ROUTES]
 
+# Contact / WhatsApp / Call: the one way a customer gets an owner's or builder's number (contact_access.py) ..................
+from .contact_access import ContactRevealAPIView
+urlpatterns += [path('contact_access/reveal', ContactRevealAPIView.as_view(), name='contact_access_reveal')]
+
 # Staff Admin accounts and permissions (Super Admin only) ....................................................
 from .staff_admin import ADMIN_ROUTES as STAFF_ADMIN_ROUTES
 urlpatterns += [path('admin_staff/' + route, view.as_view(), name='admin_staff_' + route.replace('/', '_')) for route, view in STAFF_ADMIN_ROUTES]

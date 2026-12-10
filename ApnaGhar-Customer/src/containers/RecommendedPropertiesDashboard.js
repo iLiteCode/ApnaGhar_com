@@ -4308,12 +4308,9 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { IoClose } from "react-icons/io5";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import PropertyMap from "../components/map/PropertyMap";
 import "leaflet/dist/leaflet.css";
-import L from "leaflet";
 import { FaRegHeart, FaHeart } from "react-icons/fa";
-import { BiRupee } from "react-icons/bi";
-import { AiOutlineInfo } from "react-icons/ai";
 import axios from "axios";
 import { useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
@@ -4369,7 +4366,7 @@ import ShareModal from "../containers/ShareModal";
 import Login1 from "../auth/Login1";
 import SignUp1 from "../auth/SignUp1";
 import { useCity } from "./SearchContext";
-import ContactDetails from "../containers/ContactDetails";
+import { useContactAccess, propertyContact, CONTACT, WHATSAPP, CALL } from "../contact/ContactAccess";
 import { FaPhoneAlt } from "react-icons/fa";
 import { getResultsTitle } from "./getResultsTitle";
 
@@ -4396,6 +4393,7 @@ const RecommendedPropertiesDashboard = () => {
   const propertytype = location.state?.propertyType;
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
+  const loadSeqRef = useRef(0); // latest property request (stale-response guard)
   const [error, setError] = useState(null);
   const [search, setSearch] = useState("");
   const [propertyType, setPropertyType] = useState("");
@@ -4415,8 +4413,6 @@ const RecommendedPropertiesDashboard = () => {
   const { searchCity } = useCity();
   const cityName = searchCity || sessionStorage.getItem("cityName") || "";
   const accessToken = sessionStorage.getItem("accessToken");
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [propertyImages, setPropertyImages] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const [totalPages, setTotalPages] = useState(1);
@@ -4463,8 +4459,7 @@ const RecommendedPropertiesDashboard = () => {
   const [retailTypeOpen, setRetailTypeOpen] = useState(false);
   const [otherCommercialOpen, setOtherCommercialOpen] = useState(false);
 
-  const [selectedProperty, setSelectedProperty] = useState(null);
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const contactAccess = useContactAccess();
   const [buildingType, setBuildingType] = useState("");
   const [propertyType2, setPropertyType2] = useState([]);
   const [propertyTypeOpen, setPropertyTypeOpen] = useState(false);
@@ -4570,9 +4565,6 @@ const RecommendedPropertiesDashboard = () => {
   };
 
   const [filterTrigger, setFilterTrigger] = useState(0);
-  const [freeViewCount, setFreeViewCount] = useState(0);
-  const [paidViewCount, setPaidViewCount] = useState(0);
-  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
 
   const officeTypeOptions = [
     "Ready to move office space",
@@ -4862,17 +4854,7 @@ const RecommendedPropertiesDashboard = () => {
     return num;
   };
 
-  const handlePrev = () => {
-    setCurrentIndex((prev) =>
-      prev === 0 ? propertyImages.length - 1 : prev - 1,
-    );
-  };
 
-  const handleNext = () => {
-    setCurrentIndex((prev) =>
-      prev === propertyImages.length - 1 ? 0 : prev + 1,
-    );
-  };
 
   const fetchAmenities = async () => {
     try {
@@ -5082,6 +5064,7 @@ const RecommendedPropertiesDashboard = () => {
   }, []);
 
   const loadProperties = async () => {
+    const seq = ++loadSeqRef.current; // ignore responses of superseded requests
     setLoading(true);
     setError(null);
 
@@ -5283,6 +5266,9 @@ const RecommendedPropertiesDashboard = () => {
         );
       }
 
+      if (seq !== loadSeqRef.current) return;
+
+
       if (response?.status === 200 && response?.data?.status === 1) {
         setProperties(response.data.data || []);
         setTotalPages(response.data.total_pages || 1);
@@ -5294,6 +5280,7 @@ const RecommendedPropertiesDashboard = () => {
         setError("No properties available");
       }
     } catch (error) {
+      if (seq !== loadSeqRef.current) return;
       console.error("Error loading properties:", error);
       setTotalResults(0);
       setProperties([]);
@@ -5304,7 +5291,7 @@ const RecommendedPropertiesDashboard = () => {
         "Failed to load properties. Please try again.",
       );
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   };
 
@@ -5437,28 +5424,6 @@ const RecommendedPropertiesDashboard = () => {
     }
   };
 
-  const createCustomIcon = (property, isActive = false) => {
-    let displayValue = "";
-    if (property.property_category_type === "Buy" && property.property_price) {
-      displayValue = formatPrice(property.property_price);
-    } else if (property.property_category_type === "Rent" && property.rent) {
-      displayValue = formatPrice(property.rent);
-    }
-
-    return L.divIcon({
-      className: `custom-marker ${isActive ? "active" : ""}`,
-      html: `
-        <div class="marker-wrapper">
-          <div class="price-tooltip">
-            ${displayValue}
-            <div class="pointer"></div>
-          </div>
-        </div>
-      `,
-      iconSize: [50, 60],
-      iconAnchor: [25, 60],
-    });
-  };
 
   const handleButtonClick = async () => {
     setError(null);
@@ -6029,97 +5994,6 @@ const RecommendedPropertiesDashboard = () => {
     };
   };
 
-  const checkPostLimits = async () => {
-    try {
-      const profileForm = new FormData();
-      profileForm.append("user_id", accessToken);
-
-      const profileResponse = await axios.post(
-        `${process.env.REACT_APP_API_URL}/cust_api/get_profile`,
-        profileForm,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
-      );
-
-      const countData = profileResponse?.data?.count_data;
-
-      if (countData) {
-        setFreeViewCount(countData.free_view_count || 0);
-        setPaidViewCount(countData.paid_view_count || 0);
-      }
-    } catch (error) {
-      console.error("Error checking post limits:", error);
-    }
-  };
-
-  useEffect(() => {
-    if (accessToken) {
-      checkPostLimits();
-    }
-  }, [accessToken]);
-
-  const handleAddCount = async (updatedCount) => {
-    try {
-      const addCountFormData = new FormData();
-
-      if (freeViewCount > 0) {
-        addCountFormData.append("free_view_count", -1);
-      } else {
-        addCountFormData.append("paid_view_count", -1);
-      }
-
-      addCountFormData.append("user_id", accessToken);
-
-      const response = await fetch(
-        `${process.env.REACT_APP_API_URL}/cust_api/add_count`,
-        {
-          method: "POST",
-          body: addCountFormData,
-        },
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        checkPostLimits();
-      } else {
-        console.error("Failed to update count:", data.message);
-      }
-    } catch (error) {
-      console.error("API error:", error);
-    }
-  };
-
-  const handleContactClick = async (property) => {
-    if (!accessToken) {
-      setIsLoginModalOpen(true);
-      return;
-    }
-
-    setSelectedProperty(property);
-
-    if (freeViewCount > 0) {
-      await handleAddCount(freeViewCount);
-
-      setShowUpgradePrompt(false);
-      setIsContactModalOpen(true);
-      return;
-    }
-
-    if (paidViewCount > 0) {
-      await handleAddCount(paidViewCount);
-
-      setShowUpgradePrompt(false);
-      setIsContactModalOpen(true);
-      return;
-    }
-
-    setShowUpgradePrompt(true);
-    setIsContactModalOpen(true);
-  };
 
   const closeAllDropdowns = () => {
     setPropertyTypeOpen(false);
@@ -8424,7 +8298,7 @@ const RecommendedPropertiesDashboard = () => {
                                   {/* Contact */}
                                   <div
                                     className="flex items-center justify-center min-w-[3.25rem] xs:min-w-[3.75rem] sm:w-20 h-7 xs:h-8 sm:h-9 text-[10px] xs:text-[11px] sm:text-sm font-semibold text-white rounded-lg cursor-pointer bg-[#D61F45] hover:bg-[#B91C3C] transition-colors whitespace-nowrap px-1.5 sm:px-2 flex-shrink-0"
-                                    onClick={() => handleContactClick(property)}
+                                    {...contactAccess.bind(propertyContact(property), CONTACT)}
                                   >
                                     Contact
                                   </div>
@@ -8432,10 +8306,7 @@ const RecommendedPropertiesDashboard = () => {
 
                                 {/* WhatsApp */}
                                 <a
-                                  href={`https://wa.me/91${property.connect_to_no}?text=Hello, I am interested in your property`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
+                                  {...contactAccess.anchor(propertyContact(property), WHATSAPP)}
                                   className="flex items-center justify-center w-9 h-9 flex-shrink-0 text-white bg-green-500 rounded-lg hover:bg-green-600"
                                 >
                                   <FaWhatsapp />
@@ -8443,8 +8314,7 @@ const RecommendedPropertiesDashboard = () => {
 
                                 {/* Call */}
                                 <a
-                                  href={`tel:${property.connect_to_no}`}
-                                  onClick={(e) => e.stopPropagation()}
+                                  {...contactAccess.anchor(propertyContact(property), CALL)}
                                   className="flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-lg bg-blue-500 text-white hover:bg-blue-600"
                                 >
                                   <FaPhoneAlt className="text-base" />
@@ -8462,22 +8332,6 @@ const RecommendedPropertiesDashboard = () => {
                 )}
               </div>
 
-              {isContactModalOpen && selectedProperty && (
-                <ContactDetails
-                  fullName={
-                    freeViewCount <= 0 && paidViewCount <= 0
-                      ? `****${selectedProperty.connect_to_name?.slice(-1) || "N/A"}`
-                      : selectedProperty.connect_to_name || "N/A"
-                  }
-                  mobile={
-                    freeViewCount <= 0 && paidViewCount <= 0
-                      ? `*******${selectedProperty.connect_to_no?.slice(-3) || "000"}`
-                      : selectedProperty.connect_to_no || "N/A"
-                  }
-                  showUpgradePrompt={showUpgradePrompt}
-                  onClose={() => setIsContactModalOpen(false)}
-                />
-              )}
 
               {/* Pagination */}
               {totalPages > 1 && (
@@ -8533,181 +8387,29 @@ const RecommendedPropertiesDashboard = () => {
               onMouseEnter={handleMapMouseEnter}
               onMouseLeave={handleMapMouseLeave}
             >
-              {loading ? (
-                <p>Loading properties...</p>
-              ) : (
-                /* ============ FIX: GREY TILES AT HIGH ZOOM ============
-                   maxZoom caps the map itself and Leaflet greys out its own "+"
-                   control once the limit is reached, so the user cannot zoom past
-                   the point where tiles exist. minZoom stops the map unzooming to
-                   a repeating world. zoomSnap/zoomDelta are pinned to whole steps
-                   so no fractional zoom level is ever requested. minHeight keeps
-                   the container from collapsing if its parent ever has no height.
-                   center, zoom, scrollWheelZoom, ref and the hover wheel-zoom
-                   handlers are unchanged. */
-                <MapContainer
-                  center={getMapCenter()}
-                  zoom={12}
-                  scrollWheelZoom={false}
-                  maxZoom={18}
-                  minZoom={4}
-                  zoomSnap={1}
-                  zoomDelta={1}
-                  ref={mapRef}
-                  className="map-container"
-                  style={{ width: "100%", height: "100%", minHeight: "400px" }}
-                >
-                  {/* ============ MODIFIED: MAP TILES ============
-                      The original "World_Topo_Map" is a topographic basemap whose
-                      roads and place names are deliberately muted -- that is why
-                      the map read as washed out. Same host, same {z}/{y}/{x} order,
-                      same no-API-key access, but the STREET basemap, so roads and
-                      labels read clearly like a normal city map.
-                      (A CARTO URL was tried here first; CARTO now requires an API
-                      key and renders an "API KEY REQUIRED" watermark without one.)
-                      MapContainer, every Marker, Popup, zoom control and the
-                      wheel-zoom handlers are untouched. */}
-                  {/* ============ FIX: GREY TILES AT HIGH ZOOM ============
-                      CAUSE: this layer had maxZoom={19} and NO maxNativeZoom, so
-                      Leaflet requested real z18/z19 tiles. Where Esri has no street
-                      data at that zoom it answers with a grey "Map data not yet
-                      available" image and HTTP 200 -- a valid response, so Leaflet
-                      cannot treat it as an error and paints it like any other tile.
-                      The price markers stayed visible because they live in their own
-                      pane, which is exactly the symptom that was reported.
-
-                      FIX: maxNativeZoom is the deepest zoom Leaflet will actually
-                      REQUEST. Past it, it scales up the z17 tiles rather than asking
-                      for tiles that may not exist -- so the map stays a real map.
-                      maxZoom sits one step above, making the deepest view a 2x
-                      upscale at worst: slightly soft, never grey. */}
-                  <TileLayer
-                    url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
-                    maxNativeZoom={17}
-                    maxZoom={18}
-                    minZoom={4}
-                    attribution="Tiles &copy; Esri"
-                  />
-                  {getDisplayProperties()
-                    .filter((property) => {
-                      const lat = Number(property.latitude);
-                      const lng = Number(property.longitude);
-
-                      return Number.isFinite(lat) && Number.isFinite(lng);
-                    })
-                    .map((property) => (
-                      <Marker
-                        key={property._id}
-                        position={[
-                          Number(property.latitude),
-                          Number(property.longitude),
-                        ]}
-                        icon={createCustomIcon(
-                          property,
-                          property._id === activePropertyId ||
-                          property._id === hoveredPropertyId,
-                        )}
-                        eventHandlers={{
-                          mouseover: () => setHoveredPropertyId(property._id),
-                          mouseout: () => setHoveredPropertyId(null),
-                        }}
-                      >
-                        <Popup>
-                          <div className="w-full sm:w-[300px] relative">
-                            {/* Heart Button */}
-                            <button
-                              className="absolute z-10 top-2 right-2"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (!accessToken) {
-                                  setIsLoginModalOpen(true);
-                                  return;
-                                }
-                                if (property.is_favorite) {
-                                  removeFromFavorites(
-                                    property.favorite_id,
-                                    property._id,
-                                  );
-                                } else {
-                                  addToFavorites(property._id);
-                                }
-                              }}
-                            >
-                              <Heart
-                                size={18}
-                                color={property.is_favorite ? "red" : "white"}
-                                fill={property.is_favorite ? "red" : "white"}
-                              />
-                            </button>
-
-                            {/* Slider Implementation */}
-                            <div className="relative">
-                              <img
-                                src={
-                                  propertyImages[currentIndex]?.image
-                                    ? `${process.env.REACT_APP_API_URL}${propertyImages[currentIndex]?.image}`
-                                    : `${property.cover_image}`
-                                }
-                                alt={`Property Image ${currentIndex + 1}`}
-                                className="w-full h-[200px] object-cover"
-                              />
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePrev();
-                                }}
-                                className="absolute p-1 transform -translate-y-1/2 bg-white rounded top-1/2 left-1 pe-2"
-                              >
-                                <b>&#x3008;</b>
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleNext();
-                                }}
-                                className="absolute p-1 transform -translate-y-1/2 bg-white rounded top-1/2 right-1 ps-2"
-                              >
-                                <b>&#x232A;</b>
-                              </button>
-                            </div>
-
-                            {/* Property Info */}
-                            <div className="px-2">
-                              <div className="flex items-center justify-between text-lg font-semibold text-black">
-                                <div className="flex items-center">
-                                  <BiRupee className="mr-1 text-black bg-white" />
-                                  <span>
-                                    {property.property_category_type === "Rent"
-                                      ? formatPrice(property.rent)
-                                      : formatPrice(property.property_price)}
-                                  </span>
-                                </div>
-                                <Link
-                                  key={property._id}
-                                  to={`/propertydetails/${property._id}`}
-                                  className="block no-underline bg-white border-2 rounded-lg hover:no-underline"
-                                >
-                                  <button className="flex items-center text-white rounded-full btn btn-secondary">
-                                    <b>
-                                      <AiOutlineInfo />
-                                    </b>
-                                  </button>
-                                </Link>
-                              </div>
-                              <div className="text-sm text-gray-600">
-                                <p className="m-0">
-                                  <strong>{property.bhk_type}</strong> |{" "}
-                                  {property.city_name} | {property.area_sq} sq ft
-                                </p>
-                                <p className="m-0">{property.address}</p>
-                              </div>
-                            </div>
-                          </div>
-                        </Popup>
-                      </Marker>
-                    ))}
-                </MapContainer>
-              )}
+              <PropertyMap
+                properties={getDisplayProperties()}
+                loading={loading}
+                error={error}
+                center={getMapCenter()}
+                formatPrice={formatPrice}
+                activeId={activePropertyId}
+                hoveredId={hoveredPropertyId}
+                onHover={setHoveredPropertyId}
+                onToggleFavorite={(p) => {
+                  if (!accessToken) {
+                    setIsLoginModalOpen(true);
+                    return;
+                  }
+                  if (p.is_favorite) {
+                    removeFromFavorites(p.favorite_id, p._id);
+                  } else {
+                    addToFavorites(p._id);
+                  }
+                }}
+                mapRef={mapRef}
+                wheelZoomOnHover={false}
+              />
             </div>
           </div>
         </div>

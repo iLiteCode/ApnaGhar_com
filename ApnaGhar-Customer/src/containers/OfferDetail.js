@@ -606,6 +606,7 @@ import { PiCubeFocus } from "react-icons/pi";
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import ShareModal from "./ShareModal";
+import { useContactAccess, propertyContact, CONTACT, WHATSAPP, CALL } from "../contact/ContactAccess";
 
 /* ------------------------------------------------------------------ */
 /*  Brand tokens  (primary = #D61F45)                                  */
@@ -866,20 +867,26 @@ const Lightbox = ({ images, startIndex, onClose }) => {
 /* ------------------------------------------------------------------ */
 /*  Main page                                                          */
 /* ------------------------------------------------------------------ */
+// phone fields an offer answer may carry; the number is only ever fetched through the contact access rule
+const PHONE_KEYS = ["connect_to_no", "owner_mobile", "contact_number", "mobile_number", "property_owner_mobile"];
+
 const OfferDetail = () => {
   const location = useLocation();
+  const contactAccess = useContactAccess();
+  const [revealed, setRevealed] = useState(null);
 
   // Persist the offer so a refresh keeps working
   const offer = useMemo(() => {
     if (location.state?.offer) {
       try {
-        localStorage.setItem("lastOffer", JSON.stringify(location.state.offer));
+        localStorage.setItem("lastOffer", JSON.stringify(location.state.offer, (k, v) => (PHONE_KEYS.includes(k) ? undefined : v)));
       } catch {
         /* storage full / blocked – ignore */
       }
       return location.state.offer;
     }
-    return safeParse(localStorage.getItem("lastOffer"), {});
+    const cached = safeParse(localStorage.getItem("lastOffer"), {});
+    return JSON.parse(JSON.stringify(cached, (k, v) => (PHONE_KEYS.includes(k) ? undefined : v)));
   }, [location.state]);
 
   const propertyData = offer.property_data || offer || {};
@@ -917,40 +924,24 @@ const OfferDetail = () => {
   const extraPhotos = Math.max(gallery.length - THUMB_LIMIT, 0);
 
   /* ----- contact ----- */
-  const phoneNumber = String(
-    propertyData.connect_to_no ||
-    propertyData.owner_mobile ||
-    propertyData.contact_number ||
-    propertyData.mobile_number ||
-    propertyData.property_owner_mobile ||
-    "",
-  ).replace(/\D/g, "");
-
-  const guardContact = (e) => {
-    if (!phoneNumber) {
-      e.preventDefault();
-      toast.error("Contact number not available");
-    }
-  };
+  // Only a number the server has authorised for this customer (contact/ContactAccess.js); nothing is read from the offer data.
+  const phoneNumber = revealed ? revealed.whatsapp : "";
+  const contactTarget = propertyContact(propertyData);
 
   const postedBy =
     propertyData.user_type || propertyData.property_owner_type || "Owner";
 
-  // 9876543210 -> +91 98765 43210
-  const displayNumber = (() => {
-    const n = phoneNumber.length === 12 && phoneNumber.startsWith("91")
-      ? phoneNumber.slice(2)
-      : phoneNumber;
-    return n.length === 10 ? `+91 ${n.slice(0, 5)} ${n.slice(5)}` : n;
-  })();
+  // +91 98765 43210, formatted by the server
+  const displayNumber = revealed ? revealed.display : "";
 
-  const handleShowNumber = () => {
-    if (!phoneNumber) {
-      toast.error("Contact number not available");
-      return;
-    }
-    setShowNumber(true);
-  };
+  const handleShowNumber = () =>
+    contactAccess.run({
+      ...contactTarget,
+      onContact: (data) => {
+        setRevealed(data);
+        setShowNumber(true);
+      },
+    }, CONTACT);
 
   const copyNumber = () => {
     navigator.clipboard
@@ -1324,7 +1315,7 @@ const OfferDetail = () => {
               {showNumber && phoneNumber ? (
                 <div className="mt-4 flex gap-2">
                   <a
-                    href={`tel:+91${phoneNumber.slice(-10)}`}
+                    href={`tel:${revealed.tel}`}
                     className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#D61F45] text-base font-semibold text-white no-underline transition hover:bg-[#B8183A] hover:text-white"
                   >
                     <FaPhoneAlt className="text-sm" />
@@ -1343,6 +1334,8 @@ const OfferDetail = () => {
                 <button
                   type="button"
                   onClick={handleShowNumber}
+                  aria-busy={contactAccess.isBusy(contactTarget) || undefined}
+                  disabled={contactAccess.isBusy(contactTarget)}
                   className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D61F45] text-base font-semibold text-white transition hover:bg-[#B8183A]"
                 >
                   <FaPhoneAlt className="text-sm" />
@@ -1352,24 +1345,14 @@ const OfferDetail = () => {
 
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <a
-                  href={
-                    phoneNumber
-                      ? `https://wa.me/91${phoneNumber}?text=${encodeURIComponent(
-                        "Hello, I am interested in your property",
-                      )}`
-                      : "#"
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={guardContact}
+                  {...contactAccess.anchor(contactTarget, WHATSAPP)}
                   aria-label="Chat on WhatsApp"
                   className="flex h-12 items-center justify-center rounded-xl bg-green-500 text-2xl text-white transition hover:bg-green-600 hover:text-white"
                 >
                   <FaWhatsapp />
                 </a>
                 <a
-                  href={phoneNumber ? `tel:${phoneNumber}` : "#"}
-                  onClick={guardContact}
+                  {...contactAccess.anchor(contactTarget, CALL)}
                   aria-label="Call"
                   className="flex h-12 items-center justify-center rounded-xl bg-blue-500 text-xl text-white transition hover:bg-blue-600 hover:text-white"
                 >
