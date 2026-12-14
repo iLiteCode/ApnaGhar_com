@@ -31,9 +31,18 @@ def call(base, method, path, token=None, **kw):
         return r.status_code, {'raw': r.text[:300]}
 
 
+SESSIONS = {}      # mobile number -> session token, kept the way the website keeps it after a sign-in (auth/customerSession.js)
+
+
 def customer(path, **body):
-    headers = body.pop('headers', {})
-    return call(st.AUTH, 'post', path, json=body, headers=headers)
+    headers = dict(body.pop('headers', {}))
+    number = str(body.get('mobile_number') or '')[-10:]
+    if number in SESSIONS:
+        headers.setdefault('X-Customer-Session', SESSIONS[number])
+    s, j = call(st.AUTH, 'post', path, json=body, headers=headers)
+    if number and isinstance(j, dict) and j.get('session_token'):
+        SESSIONS[number] = j['session_token']
+    return s, j
 
 
 def admin(path, token, method='post', base=None, **body):
@@ -159,7 +168,9 @@ s, j = customer('user_login', **mob(A), otp=code)
 check('correct login OTP logs the customer in', s == 200 and j['user']['mobile_number'] == A and 'otp' not in j['user'], (s, j))
 check('a login OTP cannot be replayed', customer('user_login', **mob(A), otp=code)[0] == 400)
 s, j = call(st.AUTH, 'post', 'get_profile_by_number', json={'mobile_number': A})
-check('profile responses carry no OTP', s == 200 and 'otp' not in j['data'], (s, j))
+check('a stranger cannot look a profile up by its number', s == 401, (s, j))
+s, j = call(st.AUTH, 'post', 'get_profile', json={'user_id': str(who(A)['_id'])}, headers={'X-Customer-Session': SESSIONS[A]})
+check('profile responses carry no OTP', s == 200 and j.get('data') and 'otp' not in j['data'], (s, j))
 
 # ---------------------------------------------------------------- double submit
 rewind(A)
@@ -227,7 +238,7 @@ s, j = customer('generate-otp', **mob(B))
 check('Mock creates a code without returning it', s == 200 and 'otp' not in j, (s, j))
 rows = admin('otp/logs', SUPER, 'get')[1]['data']
 mock_code = next(r['mock_code'] for r in rows if r.get('mock_code'))
-check('only a Super Admin sees the mock code', len(mock_code) == 6 and not any(r.get('mock_code') for r in admin('otp/logs', STAFF, 'get')[1]['data']))
+check('only a Super Admin sees the mock code', len(mock_code) == 6 and not any(r.get('mock_code') for r in admin('otp/logs', STAFF, 'get')[1].get('data', [])))
 check('mock code verifies', customer('verify-otp', **mob(B), otp=mock_code)[0] == 200)
 check('Mock never contacted the SMS provider', len(twilio_state()['sent']) == before)
 

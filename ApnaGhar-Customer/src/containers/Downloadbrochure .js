@@ -13,7 +13,8 @@
 
 import { toast } from "react-toastify";
 
-const API_BASE = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
+// An empty API base means the API is served from the website's own origin.
+const API_BASE = (process.env.REACT_APP_API_URL || window.location.origin).replace(/\/+$/, "");
 
 /**
  * Turns whatever the API returned for `brochure_doc` into one usable URL.

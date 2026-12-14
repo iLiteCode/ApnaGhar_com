@@ -16,7 +16,8 @@ axios.interceptors.response.use((response) => {
 
 export const sessionToken = () => sessionStorage.getItem(KEY) || "";
 
-const ours = (url) => !!API && String(url || "").startsWith(`${API}/`);
+// An empty API base means the website and its API share one origin, and calls are written as "/cust_api/..." or "/api/...".
+const ours = (url) => (API ? String(url || "").startsWith(`${API}/`) : /^\/(cust_api|api)\//.test(String(url || "")));
 
 axios.interceptors.request.use((config) => {
   const token = sessionToken();

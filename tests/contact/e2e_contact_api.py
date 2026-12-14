@@ -303,7 +303,10 @@ r = call('POST', '/cust_api/get_property_details', {'property_id': P['p1']}, {'A
 check('a fake admin token gets nothing', '9876543210' not in r.text, r.text[:200])
 
 # a booked virtual tour is not a way round the plan: the visitor's tour list carries no owner number; the owner keeps the visitor's (a lead)
-for who, headers in (('guest', {}), ('the visitor', {'X-Customer-Session': S['sessions']['nosub']})):
+r = call('POST', '/cust_api/get_virtual_tour_schedule', {'user_id': U['nosub']}, {})
+check('13 virtual tours (guest): refused, a tour list needs its own sign-in', r.status_code == 401 and P['p1'] not in r.text and not leaks(r.text),
+      f'{r.status_code} {r.text[:200]}')
+for who, headers in (('the visitor', {'X-Customer-Session': S['sessions']['nosub']}),):
     r = call('POST', '/cust_api/get_virtual_tour_schedule', {'user_id': U['nosub']}, headers)
     check(f'13 virtual tours ({who}): answered with the tour', r.status_code == 200 and P['p1'] in r.text, f'{r.status_code} {r.text[:200]}')
     check(f'13 virtual tours ({who}): no owner or listing number', '9811122233' not in r.text and not leaks(r.text, allow=('9700000010',)),

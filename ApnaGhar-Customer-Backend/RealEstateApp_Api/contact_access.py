@@ -295,8 +295,8 @@ class ContactRevealAPIView(APIView):
 
 
 # ------------------------------------------------------------------------------------------------------------------ redaction
-LISTING_KEYS = ('connect_to_no', 'property_owner_mobile_number')
-PERSON_KEYS = ('mobile_number', 'contact_mobile', 'unverified_mobile')
+LISTING_KEYS = ('connect_to_no', 'property_owner_mobile_number', 'connect_to_email')
+PERSON_KEYS = ('mobile_number', 'contact_mobile', 'unverified_mobile', 'email')
 # answers that carry another customer's full account record (owner / agent / builder profile)
 PROFILE_PATHS = frozenset(('/cust_api/get_property_details', '/cust_api/get_project_details', '/cust_api/agent_property_list',
                            '/cust_api/agent_project_list', '/cust_api/get_profile'))
@@ -304,8 +304,8 @@ _MARKERS = tuple(f'"{k}"'.encode() for k in LISTING_KEYS)
 
 
 def scrub(node, viewer, people):
-    """Blank protected numbers in a decoded JSON answer, in place. Listing numbers stay only for the listing's owner; account
-    numbers (on the profile answers) only for that account itself. -> True when something was blanked."""
+    """Blank protected numbers and e-mail addresses in a decoded JSON answer, in place. A listing's contact details stay only for
+    the listing's owner; account details (on the profile answers) only for that account itself. -> True when something was blanked."""
     changed, stack = False, [node]
     while stack:
         n = stack.pop()
@@ -335,7 +335,7 @@ def _is_staff(request):
 
 
 class PhoneRedactionMiddleware:
-    """Removes protected phone numbers from JSON answers on every service (all of them share this base MIDDLEWARE)."""
+    """Removes protected phone numbers and e-mail addresses from JSON answers on every service (all share this base MIDDLEWARE)."""
 
     def __init__(self, get_response):
         self.get_response = get_response

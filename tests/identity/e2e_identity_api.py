@@ -73,15 +73,32 @@ threading.Thread(target=Sink(('0.0.0.0', st.SMTP_PORT), Smtp).serve_forever, dae
 
 
 # ------------------------------------------------------------------------------------------------ helpers
-def call(path, token=None, base=None, ip=None, method='post', **body):
+SESSIONS = {}      # user id or 10-digit mobile -> session token, kept the way the website keeps it after a sign-in (auth/customerSession.js)
+
+
+def call(path, token=None, base=None, ip=None, method='post', anonymous=False, **body):
     headers = {'X-Real-IP': ip or f'10.9.{next(_ips) % 250}.{next(_ips) % 250}'}
     if token:
         headers['Authorization'] = f'Token {token}'
+    mine = SESSIONS.get(str(body.get('user_id'))) or SESSIONS.get(str(body.get('mobile_number'))[-10:])
+    if mine and not (anonymous or token):
+        headers['X-Customer-Session'] = mine
     r = requests.request(method, f'{base or st.AUTH}/{path if path.startswith("Customer") else "cust_api/" + path}', json=body or None, headers=headers, timeout=90)
     try:
-        return r.status_code, r.json()
+        j = r.json()
     except ValueError:
         return r.status_code, {'raw': r.text[:300]}
+    if isinstance(j, dict) and j.get('session_token'):
+        user = j.get('user') or j.get('data') or {}
+        SESSIONS[str(user.get('_id'))] = j['session_token']
+        if body.get('mobile_number'):
+            SESSIONS[str(body['mobile_number'])[-10:]] = j['session_token']
+    return r.status_code, j
+
+
+def signed_in(user_id):
+    """A session for an account this script inserted directly into the database."""
+    SESSIONS[str(user_id)] = st.shell(f"from RealEstateApp_Api import customer_session as cs\nprint(cs.issue('{user_id}'))").strip()
 
 
 def mail_code(address, since):
@@ -259,12 +276,15 @@ check('after that refusal the same phone can finish with another e-mail', stage 
 rewind(M(15))
 call('generate-otp', mobile_number=M(15), country_code='+91')
 s, j = call('register_user', mobile_number=M(15), country_code='+91', email='noverify@example.invalid', full_name='No Otp', city='QA City', user_type='Owner')
-check('registration cannot be completed without verifying the OTP', s == 400 and j.get('status') == 0, (s, j))
+check('registration cannot be completed without verifying the OTP', s in (400, 401) and j.get('status') == 0, (s, j))
 rewind(M(15))
 s, j = call('generate-otp', mobile_number=M(15), country_code='+91')
 check('an unfinished, unverified sign up can request a new OTP (one row only)', j.get('status') == 1 and accounts_with(M(15)) == 1, (s, j))
 
 # ------------------------------------------------------------------------------------------------ existing account can not be rewritten
+s, j = call('register_user', anonymous=True, mobile_number=M(11), country_code='+91', email='attacker@example.invalid', full_name='Attacker', status='Verified')
+row = db.users.find_one({'mobile_number': M(11)})
+check('a stranger cannot "register" over an existing number', s == 401 and row['email'] == 'new.two@example.invalid' and row['full_name'] == 'Qa Mobile', (s, j))
 s, j = call('register_user', mobile_number=M(11), country_code='+91', email='attacker@example.invalid', full_name='Attacker', status='Verified')
 row = db.users.find_one({'mobile_number': M(11)})
 check('second "registration" on an existing number changes nothing', s == 409 and row['email'] == 'new.two@example.invalid' and row['full_name'] == 'Qa Mobile', (s, j))
@@ -292,7 +312,7 @@ check('e-mail cannot be changed without verification', s == 400 and j.get('code'
 s, j = call('edit_profile', **base, mobile_number=M(11))
 check("profile update cannot take another customer's number", db.users.count_documents({'mobile_number': M(11)}) == 1
       and db.users.find_one({'_id': ObjectId(NEW_ID)})['unverified_mobile'] == M(10), (s, j))
-s, j = call('auth/change-email/start', user_id=NEW_ID, email='moved@example.invalid')
+s, j = call('auth/change-email/start', anonymous=True, user_id=NEW_ID, email='moved@example.invalid')
 check('change e-mail needs a signed-in session', s == 401 and j.get('code') == 'login_required', (s, j))
 s, j = call('auth/change-email/start', session_token=SESSION, email='NEW.TWO@example.invalid')
 check("change e-mail to another customer's address refused", refused(s, j, EMAIL_MSG, 'email_exists'), (s, j))
@@ -310,6 +330,9 @@ check('login works with the new e-mail', j.get('status') == 1, (s, j))
 
 # contact number completion
 L_NOPHONE = legacy(email='nophone@example.invalid', full_name='No Phone')
+s, j = call('auth/contact-mobile', user_id=str(L_NOPHONE), mobile_number=M(19), country_code='+91')
+check('a stranger cannot put a number on someone else\'s account', s == 401 and not db.users.find_one({'_id': L_NOPHONE}).get('mobile_number'), (s, j))
+signed_in(L_NOPHONE)
 s, j = call('auth/contact-mobile', user_id=str(L_NOPHONE), mobile_number='+91' + M(11), country_code='+91')
 check("adding another customer's number to a profile refused", refused(s, j, MOB_MSG, 'mobile_exists'), (s, j))
 s, j = call('auth/contact-mobile', user_id=str(L_NOPHONE), mobile_number=M(16), country_code='+91')
@@ -332,8 +355,8 @@ check('restoring a deleted account with a free number works', j.get('status') ==
 L_CLASH = legacy(mobile_number=M(11), full_name='Old Deleted', deleted_at=now)
 s, j = call('admin_users/restore', SUPER, user_id=str(L_CLASH))
 check('restoring a deleted account whose number is in use is refused', s == 409 and j.get('code') == 'mobile_exists', (s, j))
-s, j = call('restore_user', user_id=str(L_CLASH))
-check('self restore of such an account is refused too', s == 409, (s, j))
+s, j = call('restore_user', anonymous=True, user_id=str(L_CLASH))
+check('restore_user without an admin token is refused', s == 401 and db.users.find_one({'_id': L_CLASH})['deleted_at'] is not None, (s, j))
 db.users.delete_one({'_id': L_CLASH})
 s, j = call(f'Customer/{L_CASE}/', SUPER, method='patch', email='new.two@example.invalid')
 check("legacy /Customer admin API cannot copy another customer's e-mail", db.users.count_documents({'email': 'new.two@example.invalid'}) == 1, (s, j))

@@ -18,6 +18,26 @@ db = mongo[DB]
 results = []
 
 
+def sign_in_all():
+    """The session each seeded customer would hold after signing in on the website (keyed by user id)."""
+    ids = [str(v) for v in USERS.values()]
+    code = f"from RealEstateApp_Api import customer_session as cs\nt = []\nfor u in {ids!r}:\n    t.append(cs.issue(u))\nprint('TOKENS=' + ' '.join(t))"
+    out = docker('exec', '-w', '/app', 'post-test-mono', 'python', 'manage.py', 'shell', '-c', code).stdout
+    return dict(zip(ids, out.split('TOKENS=')[1].split('\n')[0].split()))
+
+
+SESSION = sign_in_all()
+
+
+def signed(user_id):
+    """The header the website sends for that customer; nothing for an id nobody has signed in as."""
+    return {'X-Customer-Session': SESSION[user_id]} if user_id in SESSION else {}
+
+
+def owner(user):
+    return signed(str(USERS[user]))
+
+
 def check(name, ok, detail=''):
     results.append(ok)
     print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else f'  -> {detail}'))
@@ -50,7 +70,7 @@ def post(data, cover=True, gallery=0, files=None, headers=None, base=PROPERTY, p
     if cover:
         parts.append(('cover_image', ('qa_cover.png', png(), 'image/png')))
     parts += [('property_image', (f'qa_{i}.jpg', png('blue', 'JPEG'), 'image/jpeg')) for i in range(gallery)]
-    return requests.post(f'{base}/cust_api/{path}', data=data, files=parts or None, headers=headers, timeout=120)
+    return requests.post(f'{base}/cust_api/{path}', data=data, files=parts or None, headers={**signed(data.get('user_id')), **(headers or {})}, timeout=120)
 
 
 def doc(response):
@@ -109,7 +129,7 @@ rejected('cover is not an image', post(form('mobile', 'QA x'), cover=False, file
 rejected('one bad gallery file', post(form('mobile', 'QA x'), gallery=2, files=[('property_image', ('bad.jpg', b'junk', 'image/jpeg'))]), 400, '"bad.jpg" is not a valid image')
 rejected('posting limit reached', post(form('exhausted', 'QA x')), 403, 'posting limit has been reached')
 rejected('blocked account (multipart)', post(form('blocked', 'QA x')), 403, 'blocked')
-rejected('unknown user', post(form('mobile', 'QA x', user_id=str(ObjectId()))), 401, 'session has expired')
+rejected('unknown user', post(form('mobile', 'QA x', user_id=str(ObjectId()))), 401, 'log in again')
 rejected('no contact number anywhere', post(form('nophone', 'QA x')), 400, 'add a contact number')
 check('rejected requests left no property, no files and no quota change', db.property.count_documents({}) == n and media_files() == files and quota('mobile') == used,
       (db.property.count_documents({}) - n, sorted(media_files() - files)))
@@ -161,7 +181,7 @@ pid = str(mine['_id'])
 
 
 def my_ids():
-    r = requests.post(f'{PROPERTY}/cust_api/get-listing-properties', data={'user_id': str(USERS['email']), 'page_size': 50}, timeout=60)
+    r = requests.post(f'{PROPERTY}/cust_api/get-listing-properties', data={'user_id': str(USERS['email']), 'page_size': 50}, headers=owner('email'), timeout=60)
     return r.text
 
 
@@ -185,7 +205,8 @@ check('approval required: new listing is held for review and not public', held a
 r = requests.post(f'{MONO}/cust_api/admin_properties/approve', json={'property_id': held}, headers=auth, timeout=60)
 check('approval required: public after the admin approves', r.status_code == 200 and held in public(), r.text[:300])
 
-r = post({'property_id': pid, 'property_name': 'QA DEMO Edited', 'age_of_property': '2-4', 'purchase_type': 'New Bookings', 'area': '700', 'area_in': 'sq.ft'}, cover=False, path='edit_property')
+r = post({'property_id': pid, 'property_name': 'QA DEMO Edited', 'age_of_property': '2-4', 'purchase_type': 'New Bookings', 'area': '700', 'area_in': 'sq.ft'}, cover=False,
+         headers=owner('email'), path='edit_property')
 d = db.property.find_one({'_id': mine['_id']})
 check('edit property', r.status_code == 200 and d['property_name'] == 'QA DEMO Edited' and d['age_of_property'] == '2-4' and d['area'] == 700, r.text[:300])
 
@@ -221,7 +242,7 @@ check('failure while saving images leaves no property, image rows or files', 'RO
       and not db.property_images.count_documents({'property_id': {'$nin': [x['_id'] for x in db.property.find({}, {'_id': 1})]}}),
       (out.stdout[-200:], out.stderr[-600:], sorted(media_files() - files)))
 
-r = requests.delete(f'{PROPERTY}/cust_api/delete_listing_property', json={'property_id': pid}, timeout=60)
+r = requests.delete(f'{PROPERTY}/cust_api/delete_listing_property', json={'property_id': pid}, headers=owner('email'), timeout=60)
 check('delete property (existing soft delete)', r.status_code == 200 and db.property.find_one({'_id': mine['_id']})['deleted_at'] is not None and pid not in my_ids(), r.text[:200])
 
 print(f'\n{sum(results)}/{len(results)} checks passed')

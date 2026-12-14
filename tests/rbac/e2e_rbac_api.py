@@ -227,7 +227,12 @@ def main():
         got = call(route, method=method)[0]
         check('customer', f'anonymous {route} unchanged', got in (200, 204), got)
     got = call('cust_api/get_profile', {'user_id': str(CUSTOMER)}, base=AUTH)
-    check('customer', 'customer profile read unchanged', got[0] == 200, got)
+    check('customer', 'a profile is not readable without that customer\'s sign-in', got[0] == 401, got)
+    session = docker('exec', '-w', '/app', 'rbac-test-auth', 'python', '-c',
+                     "import os,django\nos.environ.setdefault('DJANGO_SETTINGS_MODULE','auth_user_service.settings')\ndjango.setup()\n"
+                     f"from RealEstateApp_Api import customer_session as cs\nprint(cs.issue('{CUSTOMER}'))").stdout.strip()
+    own = requests.post(f'{AUTH}/cust_api/get_profile', json={'user_id': str(CUSTOMER)}, headers={'X-Customer-Session': session}, timeout=60)
+    check('customer', 'signed-in customer profile read unchanged', own.status_code == 200, (own.status_code, own.text[:200]))
     got = call('cust_api/auth/config', method='GET', base=AUTH)
     check('customer', 'customer auth config unchanged', got[0] == 200, got)
     got = call('cust_api/user_login', {'mobile_number': '9000000099'}, base=AUTH)

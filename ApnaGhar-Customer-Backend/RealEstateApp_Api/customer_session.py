@@ -1,10 +1,11 @@
 """Proof that a request comes from a customer who actually signed in.
 
-The website historically sends only `user_id`, which anyone can type. Payment and receipt endpoints therefore require a signed session
-token that is issued ONLY in the answer of a successful sign-in / sign-up verification, added as the extra JSON field `session_token`
+The website historically sends only `user_id`, which anyone can type. Every endpoint that reads or changes a customer's own data
+therefore requires a signed session token (ownership.py) that is issued ONLY in the answer of a successful sign-in / sign-up verification, added as the extra JSON field `session_token`
 (everything else in those answers is unchanged). The token is signed with DJANGO_SECRET_KEY, expires, and carries no personal data."""
 import json
 import logging
+from datetime import timezone as dt_tz
 
 from bson import ObjectId
 from django.core import signing
@@ -20,20 +21,40 @@ def issue(user_id):
     return signing.dumps({'u': str(user_id)}, salt=SALT, compress=False)
 
 
-def user_for(token):
-    """The signed-in, still usable customer for this token, or None."""
+def _issued_at(token):
+    """Epoch seconds at which a (already verified) token was signed."""
+    from django.utils import baseconv
+    return baseconv.base62.decode(token.rsplit(':', 2)[1])
+
+
+def signed_user(token):
+    """-> (customer, '') for a usable token; (None, 'invalid' | 'deleted' | 'blocked') otherwise."""
+    token = str(token or '')
     try:
-        uid = signing.loads(str(token or ''), salt=SALT, max_age=MAX_AGE)['u']
+        uid = signing.loads(token, salt=SALT, max_age=MAX_AGE)['u']
     except (signing.BadSignature, KeyError, TypeError):
-        return None
+        return None, 'invalid'
     if not ObjectId.is_valid(str(uid)):
-        return None
+        return None, 'invalid'
     from .account_guard import is_blocked_now
     from .models import User
     user = User.objects.filter(_id=ObjectId(str(uid))).first()
-    if user is None or user.deleted_at is not None or is_blocked_now(user):
-        return None
-    return user
+    if user is None or user.deleted_at is not None:
+        return None, 'deleted'
+    if is_blocked_now(user):
+        return None, 'blocked'
+    revoked = getattr(user, 'sessions_revoked_at', None)      # set by Admin > User Management when sessions must end
+    if revoked is not None:
+        if revoked.tzinfo is None:
+            revoked = revoked.replace(tzinfo=dt_tz.utc)
+        if _issued_at(token) < int(revoked.timestamp()):
+            return None, 'invalid'
+    return user, ''
+
+
+def user_for(token):
+    """The signed-in, still usable customer for this token, or None."""
+    return signed_user(token)[0]
 
 
 def viewer_id(request):

@@ -164,7 +164,9 @@ def keys_for(user_id, changes):
             if value not in before and holders(kind, value, user_id):
                 raise IdentityTaken(kind)
         primary = values[0] if values else None
-        keys[f'{kind}_key'] = primary if primary and not holders(kind, primary, user_id) else None
+        # A NEW value always carries its key: if a parallel request stored it after the check above, the unique index must refuse this
+        # one. Only a value the account already held (a duplicate from before the rule) goes without a key.
+        keys[f'{kind}_key'] = primary if primary and (primary not in before or not holders(kind, primary, user_id)) else None
     return keys
 
 

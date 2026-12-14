@@ -35,9 +35,18 @@ def call(base, method, path, token=None, **kw):
         return r.status_code, {'raw': r.text[:300]}
 
 
+SESSIONS = {}      # mobile number -> session token, kept the way the website keeps it after a sign-in (auth/customerSession.js)
+
+
 def customer(path, **body):
-    headers = body.pop('headers', {})
-    return call(st.AUTH, 'post', path, json=body, headers=headers)
+    headers = dict(body.pop('headers', {}))
+    number = str(body.get('mobile_number') or '')[-10:]
+    if number in SESSIONS:
+        headers.setdefault('X-Customer-Session', SESSIONS[number])
+    s, j = call(st.AUTH, 'post', path, json=body, headers=headers)
+    if number and isinstance(j, dict) and j.get('session_token'):
+        SESSIONS[number] = j['session_token']
+    return s, j
 
 
 def admin(path, token, method='post', base=None, **body):

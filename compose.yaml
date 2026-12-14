@@ -12,11 +12,22 @@ services:
   nginx:
     image: nginx:1.27-alpine
     ports:
-      - "${CUSTOMER_PORT:-4000}:4000"
-      - "${ADMIN_PORT:-3000}:3000"
-      - "${API_PORT:-8000}:8000"
+      # local only: customer site, admin panel and API are never reachable from the network
+      - "127.0.0.1:${CUSTOMER_PORT:-4000}:4000"
+      - "127.0.0.1:${ADMIN_PORT:-3000}:3000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+      # public web server: this PC only until PUBLIC_BIND=0.0.0.0 is set in .env
+      - "${PUBLIC_BIND:-127.0.0.1}:80:80"
+      - "${PUBLIC_BIND:-127.0.0.1}:443:443"
+    environment:
+      PUBLIC_IP: ${PUBLIC_IP:-}
+      LAN_IP: ${LAN_IP:-}
     volumes:
       - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/public:/etc/nginx/public-src:ro
+      - ./docker/nginx/public/40-public-site.sh:/docker-entrypoint.d/40-public-site.sh:ro
+      - public_certs:/etc/letsencrypt:ro
+      - public_acme:/var/www/acme:ro
       - ${MEDIA_HOST_PATH:-./ApnaGhar-Customer-Backend/media}:/var/www/media:ro
     depends_on:
       backend:           { condition: service_healthy }
@@ -40,9 +51,10 @@ services:
       additional_contexts:
         cfg: ./docker/customer
       args:
-        REACT_APP_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+        # empty = same origin: the website calls the API on the address that serves it
+        REACT_APP_API_URL: ${CUSTOMER_API_URL:-}
         REACT_APP_GOOGLE_MAPS_API_KEY: ${REACT_APP_GOOGLE_MAPS_API_KEY:-}
-        REACT_APP_OPENAI_API_KEY: ${REACT_APP_OPENAI_API_KEY:-}
+        # no REACT_APP_OPENAI_API_KEY here: anything passed to the frontend build is readable by every visitor
     mem_limit: 32m
     cpus: 0.25
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
@@ -190,3 +202,5 @@ volumes:
   redis_data:
   mongo_data:
   mongo_config:
+  public_certs:      # Let's Encrypt certificate and account for the public IP address
+  public_acme:       # HTTP-01 challenge files served on :80

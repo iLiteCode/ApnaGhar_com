@@ -46,7 +46,7 @@ def seed():
     for coll in ('auth_user', 'auth_group', 'authtoken_token', 'users', 'property', 'property_images', 'counts'):
         for name, ix in src[coll].index_information().items():
             if name != '_id_':
-                db[coll].create_index(ix['key'], name=name, unique=ix.get('unique', False))
+                db[coll].create_index(ix['key'], name=name, **{k: ix[k] for k in ('unique', 'sparse', 'partialFilterExpression') if k in ix})
     template = src.users.find_one({'deleted_at': None})
     for k in list(template):
         if any(s in k for s in ('mobile', 'email', 'token', 'otp', 'image', 'name', 'city', 'blocked')):

@@ -88,6 +88,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'RealEstateApp_Api.rbac.RBACMiddleware',                     # admin roles / Staff Admin permissions (deny by default)
     'RealEstateApp_Api.account_guard.AccountGuardMiddleware',
+    'RealEstateApp_Api.ownership.CustomerOwnershipMiddleware',   # signed session + ownership for customer data and writes
     'RealEstateApp_Api.customer_session.SessionIssueMiddleware',  # adds the signed session_token to successful customer sign-ins
     'RealEstateApp_Api.contact_access.PhoneRedactionMiddleware',  # owner / builder phone numbers only via contact_access/reveal
     'RealEstateApp_Api.site_config.FeatureGateMiddleware',      # feature switches / maintenance mode from Admin > General Settings

@@ -31,7 +31,7 @@ import logging
 import re
 import json
 import time
-from . import customer_session, feedback_center, payments, promotions, subscriptions, tour_admin
+from . import customer_session, feedback_center, ownership, payments, promotions, subscriptions, tour_admin
 from agora_token_builder import RtcTokenBuilder
 from rest_framework.pagination import PageNumberPagination
 from django.core.paginator import Paginator
@@ -835,9 +835,8 @@ class PostPropertyView(generics.CreateAPIView):
             if is_blocked_now(user):        # the account guard cannot read user_id from multipart bodies
                 return Response(posting.refusal(BLOCKED_MESSAGE, 'account_blocked'), status=status.HTTP_403_FORBIDDEN)
             # only an administrator may publish without approval or mark a listing as posted by admin
+            data = ownership.customer_listing_data(request, data, creating=True)
             data['posted_by_admin'] = 'No'
-            if data.get('admin_approval'):
-                data['admin_approval'] = 'Pending'
         posting.fill_contact(data, user)
 
         gallery = request.FILES.getlist('property_image')
@@ -967,7 +966,13 @@ class UpdatePropertyView(APIView):
         _data, _denied = rbac.staff_listing_data(request.user, normalise(mutable_copy(request.data)), 'property', current=property_instance.admin_approval or '')
         if _denied:
             return Response({'status': 0, 'error': _denied, 'msg': _denied}, status=status.HTTP_403_FORBIDDEN)
+        _data = ownership.customer_listing_data(request, _data, creating=False)
+        if (_data.get('mark_as_featured') == 'Yes' and property_instance.mark_as_featured != 'Yes'
+                and ownership.lacks_quota(request, property_instance.user_id, 'feature_count')):
+            from .property_posting import FEATURE_MESSAGE, refusal
+            return Response(refusal(FEATURE_MESSAGE, 'feature_limit_reached', 'mark_as_featured'), status=status.HTTP_403_FORBIDDEN)
         serializer = PropertySerializer(property_instance, data=_data, partial=True)
+        was_featured = property_instance.mark_as_featured      # save() updates this same object
         # Save the updated property
         if serializer.is_valid():
             serializer.save()
@@ -975,7 +980,7 @@ class UpdatePropertyView(APIView):
             try:
                 count_obj = Counts.objects.filter(user_id=str(property_instance.user_id)).first()
                 if count_obj:
-                    if request.data.get('mark_as_featured') == 'Yes' and property_instance.mark_as_featured == 'No':
+                    if _data.get('mark_as_featured') == 'Yes' and was_featured != 'Yes' and not rbac.is_admin(request.user):
                         count_obj.feature_count = max(count_obj.feature_count - 1, 0)
                         count_obj.save()
                         check_and_expire_plan_if_needed(str(property_instance.user_id), 'Featured Properties')
@@ -5846,6 +5851,12 @@ class PostProjectView(generics.CreateAPIView):
     def post(self, request, *args, **kwargs):
         user_id = request.data.get('user_id')
         _data, _denied = rbac.staff_listing_data(request.user, request.data, 'project')
+        _data = ownership.customer_listing_data(request, _data, creating=True)
+        _wanted = ('upcoming_project_count', 'mark_as_developer_count') if request.data.get('mark_as_featured') == 'Yes' else ('upcoming_project_count',)
+        if ownership.lacks_quota(request, user_id, *_wanted):
+            return Response({'status': '0', 'code': 'limit_reached',
+                             'msg': 'You have reached your maximum limit for posting projects. Please purchase a plan to continue creating new projects.'},
+                            status=status.HTTP_403_FORBIDDEN)
         serializer = self.get_serializer(data=_data)
         
         if serializer.is_valid():
@@ -5920,10 +5931,26 @@ class UpdateProjectView(APIView):
         _data, _denied = rbac.staff_listing_data(request.user, request.data, 'project', current=project_instance.admin_approval or '')
         if _denied:
             return Response({'status': 0, 'error': _denied, 'msg': _denied}, status=status.HTTP_403_FORBIDDEN)
+        _data = ownership.customer_listing_data(request, _data, creating=False)
+        if (_data.get('mark_as_featured') == 'Yes' and project_instance.mark_as_featured != 'Yes'
+                and ownership.lacks_quota(request, project_instance.user_id, 'mark_as_developer_count')):
+            return Response({'status': '0', 'code': 'feature_limit_reached', 'msg': 'You have no featured listings left. Please purchase a plan to feature this project.'},
+                            status=status.HTTP_403_FORBIDDEN)
         serializer = ProjectSerializer(project_instance, data=_data, partial=True)
+        was_featured = project_instance.mark_as_featured       # save() updates this same object
         # Save the updated property
         if serializer.is_valid():
             serializer.save()
+
+            try:        # Featuring on edit uses one credit, as featuring a new project does
+                if _data.get('mark_as_featured') == 'Yes' and was_featured != 'Yes' and not rbac.is_admin(request.user):
+                    count_obj = Counts.objects.filter(user_id=str(project_instance.user_id)).first()
+                    if count_obj:
+                        count_obj.mark_as_developer_count = max(count_obj.mark_as_developer_count - 1, 0)
+                        count_obj.save()
+                        check_and_expire_plan_if_needed(str(project_instance.user_id), 'Top Developers')
+            except Exception:
+                pass
 
              # Push Notification Logic
             try:

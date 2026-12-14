@@ -760,12 +760,12 @@
   "detail": ""
  },
  {
-  "test": "13 guest POST /cust_api/get-listing-properties (Buy): no protected number (HTTP 204)",
+  "test": "13 guest POST /cust_api/get-listing-properties (Buy): no protected number (HTTP 401)",
   "ok": true,
   "detail": ""
  },
  {
-  "test": "13 other customer POST /cust_api/get-listing-properties (Buy): no protected number (HTTP 204)",
+  "test": "13 other customer POST /cust_api/get-listing-properties (Buy): no protected number (HTTP 400)",
   "ok": true,
   "detail": ""
  },
@@ -920,52 +920,27 @@
   "detail": ""
  },
  {
-  "test": "13 guest POST /cust_api/get_profile (0101): answer contains the listing",
+  "test": "13 guest POST /cust_api/get_profile (0101): no protected number (HTTP 401)",
   "ok": true,
   "detail": ""
  },
  {
-  "test": "13 guest POST /cust_api/get_profile (0101): no protected number (HTTP 200)",
+  "test": "13 other customer POST /cust_api/get_profile (0101): no protected number (HTTP 403)",
   "ok": true,
   "detail": ""
  },
  {
-  "test": "13 other customer POST /cust_api/get_profile (0101): answer contains the listing",
+  "test": "13 guest POST /cust_api/get_profile (0102): no protected number (HTTP 401)",
   "ok": true,
   "detail": ""
  },
  {
-  "test": "13 other customer POST /cust_api/get_profile (0101): no protected number (HTTP 200)",
+  "test": "13 other customer POST /cust_api/get_profile (0102): no protected number (HTTP 403)",
   "ok": true,
   "detail": ""
  },
  {
-  "test": "13 guest POST /cust_api/get_profile (0102): answer contains the listing",
-  "ok": true,
-  "detail": ""
- },
- {
-  "test": "13 guest POST /cust_api/get_profile (0102): no protected number (HTTP 200)",
-  "ok": true,
-  "detail": ""
- },
- {
-  "test": "13 other customer POST /cust_api/get_profile (0102): answer contains the listing",
-  "ok": true,
-  "detail": ""
- },
- {
-  "test": "13 other customer POST /cust_api/get_profile (0102): no protected number (HTTP 200)",
-  "ok": true,
-  "detail": ""
- },
- {
-  "test": "13 guest POST /cust_api/get_favorite_properties (0110): answer contains the listing",
-  "ok": true,
-  "detail": ""
- },
- {
-  "test": "13 guest POST /cust_api/get_favorite_properties (0110): no protected number (HTTP 200)",
+  "test": "13 guest POST /cust_api/get_favorite_properties (0110): no protected number (HTTP 401)",
   "ok": true,
   "detail": ""
  },
@@ -980,12 +955,12 @@
   "detail": ""
  },
  {
-  "test": "13 guest POST /cust_api/get_contact (0112): no protected number (HTTP 200)",
+  "test": "13 guest POST /cust_api/get_contact (0112): no protected number (HTTP 401)",
   "ok": true,
   "detail": ""
  },
  {
-  "test": "13 other customer POST /cust_api/get_contact (0112): no protected number (HTTP 200)",
+  "test": "13 other customer POST /cust_api/get_contact (0112): no protected number (HTTP 403)",
   "ok": true,
   "detail": ""
  },
@@ -1075,12 +1050,7 @@
   "detail": ""
  },
  {
-  "test": "13 virtual tours (guest): answered with the tour",
-  "ok": true,
-  "detail": ""
- },
- {
-  "test": "13 virtual tours (guest): no owner or listing number",
+  "test": "13 virtual tours (guest): refused, a tour list needs its own sign-in",
   "ok": true,
   "detail": ""
  },

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 
-const API_URL = 'http://localhost:8000/api/properties/';
+const API_URL = `${process.env.REACT_APP_API_URL || ''}/api/properties/`;
 
 export const fetchProperties = async () => {
     try {
