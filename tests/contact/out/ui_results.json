@@ -1,0 +1,227 @@
+[
+ {
+  "test": "A guest /property: listing cards rendered",
+  "ok": false,
+  "detail": "no cards"
+ },
+ {
+  "test": "B no plan /property: cards rendered",
+  "ok": false,
+  "detail": ""
+ },
+ {
+  "test": "C plan /property: at least 3 cards rendered",
+  "ok": false,
+  "detail": "None"
+ },
+ {
+  "test": "Property details: no protected number before the click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Property details: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Property details: \"Contact Details\" reveals the authorised number",
+  "ok": false,
+  "detail": "(None, None)"
+ },
+ {
+  "test": "Property details: no number left in storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Project details: no protected number before the click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Project details: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Project details: \"Contact Details\" reveals the authorised number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Project details: no number left in storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile: no protected number before the click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile: \"Contact Agent\" reveals the authorised number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile: no number left in storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Builder profile: no protected number before the click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Builder profile: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Builder profile: \"Contact Builder\" reveals the authorised number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Builder profile: no number left in storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile card WhatsApp",
+  "ok": null,
+  "detail": "no listing card rendered"
+ },
+ {
+  "test": "Wishlist: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Wishlist: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Wishlist WhatsApp: wa.me with a wishlist listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Wishlist Call on a computer: number in the popup",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard WhatsApp: authorised by the server, then wa.me",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard WhatsApp: authorised by the server, then wa.me",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/featuredDashboard: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/featuredDashboard: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/featuredDashboard WhatsApp: authorised by the server, then wa.me",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/recommendedpropertiesDashboard: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/recommendedpropertiesDashboard: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/recommendedpropertiesDashboard WhatsApp: authorised by the server, then wa.me",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/citywiseproperties/QA%20City: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/citywiseproperties/QA%20City: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/citywiseproperties/QA%20City WhatsApp: authorised by the server, then wa.me",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent: no owner / listing number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent Contact: asks the server for the toured listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent Contact: shows the authorised listing number",
+  "ok": false,
+  "detail": "403"
+ },
+ {
+  "test": "Virtual Tours sent Contact: at most one view charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent: the owner account number never appears",
+  "ok": true,
+  "detail": ""
+ }
+]

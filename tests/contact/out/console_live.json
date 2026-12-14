@@ -1,0 +1,3824 @@
+{
+ "all": [
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "https://wa.me/919876543405?text=Hello%2C%20I%20am%20interested%20in%20your%20property",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "https://wa.me/919876543405?text=Hello%2C%20I%20am%20interested%20in%20your%20property",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED GET http://localhost:8000/cust_api/get_subscription_plans"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/Plan_purchased_History"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED GET http://localhost:4000/app1.png"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000204",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000204",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000204",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000204",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_profile"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000204",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_favorite_properties"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000204",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_favorite_properties"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000204",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_featured_property"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000204",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_property_details"
+  },
+  {
+   "page": "http://localhost:4000/projectdetail/6f0000000000000000000301",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/projectdetail/6f0000000000000000000301",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/projectdetail/6f0000000000000000000301",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/projectdetail/6f0000000000000000000301",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/projectdetail/6f0000000000000000000301",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_project_details"
+  },
+  {
+   "page": "http://localhost:4000/projectdetail/6f0000000000000000000301",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_project_list"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_profile"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_favorite_properties"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/agent_property_list"
+  },
+  {
+   "page": "http://localhost:4000/projectbuilder/6f0000000000000000000101",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/projectbuilder/6f0000000000000000000101",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/projectbuilder/6f0000000000000000000101",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load Google Maps script, retrying in 2 ms."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load Google Maps script, retrying in 8 ms."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load Google Maps script, retrying in 24 ms."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000202",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/agentdetail/6f0000000000000000000102",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Owner",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Builder",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_favorite_properties"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Rent",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Buy",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=Commercial%20Lease",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/advisordashboard?label=PG/Co-living",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_favorite_properties"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/searchdashboard",
+   "type": "requestfailed",
+   "text": "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_amenities"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/featuredDashboard",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/recommendedpropertiesDashboard",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/citywiseproperties/QA%20City",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/dashboard",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Error fetching saved properties: Error: Request failed with status code 404\n    at e.exports (http://localhost:4000/static/js/main.9396bbd9.js:2:620170)\n    at e.exports (http://localhost:4000/static/js/main.9396bbd9.js:2:254444)\n    at XMLHttpRequest.f (http://localhost:4000/static/js/main.9396bbd9"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load Google Maps script, retrying in 2 ms."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load Google Maps script, retrying in 8 ms."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load Google Maps script, retrying in 24 ms."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Error checking favorite status: Error: Request failed with status code 404\n    at e.exports (http://localhost:4000/static/js/main.9396bbd9.js:2:620170)\n    at e.exports (http://localhost:4000/static/js/main.9396bbd9.js:2:254444)\n    at XMLHttpRequest.f (http://localhost:4000/static/js/main.9396bbd9."
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/propertydetails/6f0000000000000000000201",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/dashboard?section=myplans",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/dashboard?section=myplans",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/dashboard?section=myplans",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "http://localhost:4000/dashboard?section=myplans",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+   "page": "about:blank",
+   "type": "pageerror",
+   "text": "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document."
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/about",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: net::ERR_FAILED"
+  },
+  {
+   "page": "http://localhost:4000/property",
+   "type": "console",
+   "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  }
+ ],
+ "groups": {
+  "sandbox (external requests blocked by the test)": {
+   "Failed to load resource: net::ERR_FAILED": 647,
+   "Failed to load Google Maps script, retrying in 2 ms.": 2,
+   "Failed to load Google Maps script, retrying in 8 ms.": 2,
+   "Failed to load Google Maps script, retrying in 24 ms.": 2
+  },
+  "expected refusals (401/403 from the contact checks)": {
+   "Failed to load resource: the server responded with a status of 403 (Forbidden)": 10
+  },
+  "navigation aborted by the next navigation": {
+   "net::ERR_ABORTED GET http://localhost:8000/cust_api/get_subscription_plans": 1,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/Plan_purchased_History": 1,
+   "net::ERR_ABORTED GET http://localhost:4000/app1.png": 1,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_profile": 2,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_favorite_properties": 5,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_featured_property": 1,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_property_details": 1,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_project_details": 1,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_project_list": 1,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/agent_property_list": 1,
+   "net::ERR_ABORTED POST http://localhost:8000/cust_api/get_amenities": 1
+  },
+  "other": {
+   "Failed to read the 'sessionStorage' property from 'Window': Access is denied for this document.": 20,
+   "Failed to load resource: the server responded with a status of 404 (Not Found)": 57,
+   "Error fetching saved properties: Error: Request failed with status code 404\n    at e.exports (http://localhost:4000/static/js/main.9396bbd9.js:2:620170)\n    at e.exports (http://localhost:4000/static/js/main.9396bbd9.js:2:254444)\n    at XMLHttpRequest.f (http://localhost:4000/static/js/main.9396bbd9": 1,
+   "Error checking favorite status: Error: Request failed with status code 404\n    at e.exports (http://localhost:4000/static/js/main.9396bbd9.js:2:620170)\n    at e.exports (http://localhost:4000/static/js/main.9396bbd9.js:2:254444)\n    at XMLHttpRequest.f (http://localhost:4000/static/js/main.9396bbd9.": 1
+  }
+ }
+}

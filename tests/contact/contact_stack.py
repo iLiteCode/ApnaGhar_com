@@ -55,7 +55,8 @@ USERS = {   # name: (n, account mobile, counts, user_type)
     'race':       (0x118, '9700000018', {'paid_view_count': 3}, 'Owner'),
     'blocked':    (0x119, '9700000019', {'paid_view_count': 5}, 'Owner'),
     'deleted':    (0x11a, '9700000020', {'paid_view_count': 5}, 'Owner'),
-    'ui':         (0x11b, '9700000021', {'paid_view_count': 5}, 'Owner'),          # browser test customer with a plan
+    'ui':         (0x11b, '9700000021', {'paid_view_count': 40}, 'Owner'),         # browser test customer with a plan (enough views for every page;
+                                                                                    # the 5-view Starter arithmetic is tested on 'active')
     'uinosub':    (0x11c, '9700000022', {}, 'Owner'),                              # browser test customer without one
     'multi':      (0x11d, '9700000023', {'paid_view_count': 10}, 'Owner'),         # projects, profiles and number formats
 }
@@ -186,6 +187,16 @@ def seed():
                                             'payment_mode': 'QA', 'verified': True, 'managed': True, 'snapshot': snapshot, 'created_at': now, 'history': []})
     for user, prop in FAVOURITES:
         db.favourite_property.insert_one({'user_id': str(oid(USERS[user][0])), 'property_id': str(oid(PROPS[prop][0]))})
+    # a virtual tour the customer without a plan booked on the owner's listing (its answer must not carry the owner's number)
+    future = str(today + timedelta(days=3))
+    db.virtual_tour_schedules.insert_one({'_id': oid(0x601), 'user_id': str(oid(USERS['nosub'][0])), 'property_owner_id': str(oid(USERS['owner'][0])),
+                                          'property_id': str(oid(PROPS['p1'][0])), 'agora_token': '', 'channel_name': 'qa', 'schedule_date': future,
+                                          'timeslot': '11:00', 'time_unit': 'AM', 'status': 'Accepted', 'tour_type': 'Property', 'timestamp': now,
+                                          'created_at': now, 'updated_at': now, 'deleted_at': None})
+    db.virtual_tour_schedules.insert_one({'_id': oid(0x602), 'user_id': str(oid(USERS['ui'][0])), 'property_owner_id': str(oid(USERS['owner'][0])),
+                                          'property_id': str(oid(PROPS['p6'][0])), 'agora_token': '', 'channel_name': 'qa-ui', 'schedule_date': future,
+                                          'timeslot': '11:00', 'time_unit': 'AM', 'status': 'Accepted', 'tour_type': 'Property', 'timestamp': now,
+                                          'created_at': now, 'updated_at': now, 'deleted_at': None})     # browser test: Virtual Tours > Sent
     for user, kind, target in PRE_UNLOCKED:
         tid = str(oid((PROPS if kind == 'property' else PROJECTS)[target][0]))
         db.contact_unlocks.insert_one({'user_id': str(oid(USERS[user][0])), 'kind': kind, 'target_id': tid, 'owner_id': str(oid(USERS['owner'][0])),
@@ -241,7 +252,7 @@ def credentials():
         "from django.contrib.auth.models import User\nfrom rest_framework.authtoken.models import Token\n"
         "u = User.objects.filter(username='qacontactstaff').first()\n"
         f"u = u or User.objects.create_user('qacontactstaff', 'qa.staff@example.invalid', '{STAFF_PASSWORD}')\n"
-        "u.is_staff = True; u.save()\n"
+        "u.is_staff = True; u.is_superuser = True; u.save()\n"   # Super Admin: rbac.py denies other staff by default
         "print('JSON' + json.dumps({'sessions': tokens, 'expired': expired, 'forged': forged, 'staff_token': Token.objects.get_or_create(user=u)[0].key}))\n")
     line = next(x for x in out.splitlines() if x.startswith('JSON'))
     return json.loads(line[4:])
@@ -281,6 +292,8 @@ class Site(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
         if self.command == 'OPTIONS':
             return self._send(200, b'', 'text/plain')
+        if self.path.startswith('/cust_api/get_nearby_places'):     # calls public map servers: would only tie up the small test workers
+            return self._send(200, b'{"status":0,"data":[]}', 'application/json')
         headers = {k: v for k, v in self.headers.items() if k.lower() in ('content-type', 'authorization', 'accept', 'x-customer-session')}
         try:
             r = requests.request(self.command, MONO + self.path, data=body, headers=headers, timeout=120)

@@ -1144,6 +1144,7 @@ import {
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Link, useHistory } from "react-router-dom";
+import { useContactAccess, CONTACT } from "../contact/ContactAccess";
 
 // ==========================================================
 // Helpers (outside the component so they never remount)
@@ -1239,6 +1240,9 @@ const MyVirtualTour = () => {
   // FIX: every revealed number stays revealed (it used to be one at a time,
   // so opening a second contact hid the first and used up another view).
   const [revealedPhones, setRevealedPhones] = useState(() => new Set());
+  // Sent tab: the owner's / builder's number, only as the server authorised it (contact/ContactAccess.js), per appointment id.
+  const [ownerNumbers, setOwnerNumbers] = useState({});
+  const contactAccess = useContactAccess();
   const [search, setSearch] = useState("");
   const [sortOrder, setSortOrder] = useState("newest");
   const [menuOpenId, setMenuOpenId] = useState(null);
@@ -1314,6 +1318,24 @@ const MyVirtualTour = () => {
       return;
     }
     if (revealedPhones.has(appointment.id)) return;
+
+    // Sent tab: the number is a listing owner's / builder's. It goes through the same subscription rule and contact quota as
+    // the Contact, WhatsApp and Call buttons on the listing itself (no second charge for a contact already unlocked).
+    if (activeTab === "sent") {
+      const id = appointment.id;
+      contactAccess.run(
+        {
+          kind: appointment.tour_type === "Project" ? "project" : "property",
+          id: appointment.property_id,
+          onContact: (data) => {
+            setOwnerNumbers((prev) => ({ ...prev, [id]: data }));
+            setRevealedPhones((prev) => new Set(prev).add(id));
+          },
+        },
+        CONTACT,
+      );
+      return;
+    }
 
     if (freeViewCount > 0) {
       // FIX: decrement the count — it was being SET to -1 before.
@@ -1717,7 +1739,10 @@ const MyVirtualTour = () => {
               };
               const badge = TYPE_BADGE[a.type] || { label: "For Project", cls: "bg-[#17253a]" };
               const priceText = getPriceText(a);
-              const phoneVisible = revealedPhones.has(a.id);
+              const authorised = activeTab === "sent" ? ownerNumbers[a.id] : null; // sent: never the raw tour data
+              const phoneVisible = revealedPhones.has(a.id) && (activeTab !== "sent" || !!authorised);
+              const phoneText = authorised ? authorised.display : a.phone;
+              const phoneTel = authorised ? authorised.tel : a.phone;
               const isReceivedPending = activeTab === "received" && statusKey === "pending";
 
               return (
@@ -1751,9 +1776,9 @@ const MyVirtualTour = () => {
                           >
                             <ArrowSquareOut size={16} /> View listing
                           </Link>
-                          {phoneVisible && a.phone !== "N/A" && (
+                          {phoneVisible && phoneText !== "N/A" && (
                             <a
-                              href={`tel:${a.phone}`}
+                              href={`tel:${phoneTel}`}
                               className="flex items-center gap-2 px-3 py-2 text-[13px] font-medium text-gray-700 no-underline rounded-lg hover:bg-[#FDE8EC] hover:text-[#D61F45] hover:no-underline"
                             >
                               <Phone size={16} /> Call {a.name.split(" ")[0]}
@@ -1846,10 +1871,10 @@ const MyVirtualTour = () => {
                       <DeviceMobile size={24} className="text-[#D61F45]" />
                       {phoneVisible ? (
                         <a
-                          href={`tel:${a.phone}`}
+                          href={`tel:${phoneTel}`}
                           className="px-4 py-2 text-[15px] font-bold no-underline text-[#D61F45] bg-[#FFF1F4] rounded-xl hover:no-underline"
                         >
-                          {a.phone}
+                          {phoneText}
                         </a>
                       ) : (
                         <button

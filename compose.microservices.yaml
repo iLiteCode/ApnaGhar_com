@@ -48,11 +48,14 @@ x-env: &env                                   # environment every Django service
   CIRCUIT_RESET_SECONDS: ${CIRCUIT_RESET_SECONDS:-20}
 
 x-healthcheck: &healthcheck                   # /health/ready = process up AND MongoDB reachable (implemented in the shared apnaghar_common in Phase 5)
-  test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=3).status==200 else 1)"]
-  interval: 10s
+  # Same probe (GET /health/ready must answer 200) sent from bash: starting Python for it cost ~0.4 s CPU and ~20 MB per run in these images
+  # (measured 2026-12-11), the bash request ~3 ms.
+  test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: 127.0.0.1:8000\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+  interval: 30s
   timeout: 4s
   retries: 3
   start_period: 40s                           # startup grace: unhealthy results inside this window do not count
+  start_interval: 2s                          # probe every 2 s while starting: healthy as soon as the service answers
 
 x-service: &service                           # defaults for every microservice
   profiles: ["ms"]
@@ -69,7 +72,8 @@ x-critical: &critical                         # resource cap per container (tier
   cpus: 1.0
 x-standard: &standard
   mem_limit: 192m
-  cpus: 0.5
+  cpus: 1.0                                   # one gunicorn process (GIL) cannot use more than one core; at 0.5 every CPU-bound request took twice as long
+                                              # (project: 52% of CPU periods throttled, all_project_list 2.9 s median, measured 2026-12-11)
 x-small: &small
   mem_limit: 160m
   cpus: 0.5
@@ -262,6 +266,7 @@ services:
   # ===================================== OPTIONAL tier =====================================
   appointments:                                 # PHASE 9: built and routable (17 routes: offer appointments + virtual-tour scheduling). OPTIONAL tier.
     <<: [*service, *small]
+    cpus: 1.0                                   # web service: a full core like the other gunicorn services (the small tier stays for workers)
     build:
       context: ./services/appointments
       dockerfile: ../Dockerfile.service
@@ -292,6 +297,7 @@ services:
 
   leads:                                        # PHASE 12: property/project enquiries, contacts, feedback, NRI leads
     <<: [*service, *small]
+    cpus: 1.0                                   # web service: a full core like the other gunicorn services (the small tier stays for workers)
     build:
       context: ./services/leads
       dockerfile: ../Dockerfile.service
@@ -320,6 +326,7 @@ services:
 
   notification:                                 # PHASE 11: admin notification list/send (+ DRF router). Push = Firebase, same shared code as before
     <<: [*service, *small]
+    cpus: 1.0                                   # web service: a full core like the other gunicorn services (the small tier stays for workers)
     build:
       context: ./services/notification
       dockerfile: ../Dockerfile.service
@@ -355,12 +362,13 @@ services:
     working_dir: /app/consumers
     command: ["python", "notification_consumer.py"]
     environment: { <<: *env, SERVICE_NAME: notification-consumer, HEALTH_FILE: /tmp/relay.alive, PUSH_ON_EVENTS: "${PUSH_ON_EVENTS:-false}" }
-    healthcheck: { test: ["CMD", "python", "/app/relay_health.py"], interval: 15s, timeout: 5s, retries: 3, start_period: 20s }
+    healthcheck: { test: ["CMD", "bash", "-c", "f=\"$${HEALTH_FILE:-/tmp/relay.alive}\"; m=\"$${HEALTH_MAX_AGE:-60}\"; t=\"$$(cat \"$$f\" 2>/dev/null)\" || exit 1; t=\"$${t%%.*}\"; [ -n \"$$t\" ] && [ $$(( $$(date +%s) - t )) -lt \"$${m%%.*}\" ]"], interval: 30s, timeout: 5s, retries: 3, start_period: 20s, start_interval: 2s }   # relay_health.py's heartbeat-age rule, in bash (no Python start)
     depends_on: { kafka: { condition: service_healthy } }
 
 
   media:                                        # PHASE 11: upload/list/remove of property and project images. READING images stays on nginx static (/media/)
     <<: [*service, *small]
+    cpus: 1.0                                   # web service: a full core like the other gunicorn services (the small tier stays for workers)
     build:
       context: ./services/media
       dockerfile: ../Dockerfile.service
@@ -377,6 +385,7 @@ services:
 
   analytics:                                    # PHASE 12: dashboard, activity feed, property/project view tracking
     <<: [*service, *small]
+    cpus: 1.0                                   # web service: a full core like the other gunicorn services (the small tier stays for workers)
     build:
       context: ./services/analytics
       dockerfile: ../Dockerfile.service
@@ -399,7 +408,7 @@ services:
     working_dir: /app/consumers
     command: ["python", "analytics_consumer.py"]
     environment: { <<: *env, SERVICE_NAME: analytics-consumer, HEALTH_FILE: /tmp/relay.alive }
-    healthcheck: { test: ["CMD", "python", "/app/relay_health.py"], interval: 15s, timeout: 5s, retries: 3, start_period: 20s }
+    healthcheck: { test: ["CMD", "bash", "-c", "f=\"$${HEALTH_FILE:-/tmp/relay.alive}\"; m=\"$${HEALTH_MAX_AGE:-60}\"; t=\"$$(cat \"$$f\" 2>/dev/null)\" || exit 1; t=\"$${t%%.*}\"; [ -n \"$$t\" ] && [ $$(( $$(date +%s) - t )) -lt \"$${m%%.*}\" ]"], interval: 30s, timeout: 5s, retries: 3, start_period: 20s, start_interval: 2s }   # relay_health.py's heartbeat-age rule, in bash (no Python start)
     depends_on: { kafka: { condition: service_healthy } }
 
 
@@ -447,7 +456,7 @@ services:
     image: apnaghar/event-runtime:dev
     command: ["python", "relay.py"]
     environment: { <<: *env, SERVICE_NAME: outbox-relay, HEALTH_FILE: /tmp/relay.alive, RELAY_BATCH_SIZE: "100", RELAY_POLL_SECONDS: "1" }
-    healthcheck: { test: ["CMD", "python", "relay_health.py"], interval: 15s, timeout: 5s, retries: 3, start_period: 20s }
+    healthcheck: { test: ["CMD", "bash", "-c", "f=\"$${HEALTH_FILE:-/tmp/relay.alive}\"; m=\"$${HEALTH_MAX_AGE:-60}\"; t=\"$$(cat \"$$f\" 2>/dev/null)\" || exit 1; t=\"$${t%%.*}\"; [ -n \"$$t\" ] && [ $$(( $$(date +%s) - t )) -lt \"$${m%%.*}\" ]"], interval: 30s, timeout: 5s, retries: 3, start_period: 20s, start_interval: 2s }   # relay_health.py's heartbeat-age rule, in bash (no Python start)
     depends_on: { kafka: { condition: service_healthy } }
 
   kafka:
@@ -455,6 +464,7 @@ services:
     image: apache/kafka:3.8.0
     restart: unless-stopped
     mem_limit: 512m
+    cpus: 1.0                                   # it had no CPU cap: up to 2.4 cores at start-up / recovery, starving the web services
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -473,12 +483,13 @@ services:
       KAFKA_HEAP_OPTS: "-Xmx256m -Xms128m"                     # fits the small Docker VM (default heap would take ~1 GB)
     volumes:
       - kafka_data:/var/lib/kafka/data                         # events survive a Kafka restart (failure test 6)
-    healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
-      interval: 15s
+    healthcheck:                                # the broker listener accepts connections; the api-versions CLI it replaces started a JVM
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9092"]   # each run (~5 s CPU, ~150 MB) every 15 s (measured 2026-12-11)
+      interval: 30s
       timeout: 10s
       retries: 10
       start_period: 40s
+      start_interval: 2s
     networks: [data]                                           # NOT on the service network and no published port: only services on "data" can reach it
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
 
@@ -500,7 +511,7 @@ services:
     networks: [apnaghar, data]
     ports: ["127.0.0.1:9100:9100"]              # bound to the host's loopback only
     environment: { MONGO_URI: "${MONGO_URI:-mongodb://host.docker.internal:27017/}", MONGO_DB: "${MONGO_DB:-ApnaGhar}", REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}", KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}", MONITOR_INTERVAL: "10" }
-    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9100/health', timeout=2).status==200 else 1)"], interval: 15s, timeout: 3s, retries: 3, start_period: 15s }
+    healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9100 && printf 'GET /health HTTP/1.0\\r\\nHost: 127.0.0.1:9100\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"], interval: 30s, timeout: 3s, retries: 3, start_period: 15s, start_interval: 2s }
 
   prometheus:                                   # OPTIONAL: docker compose --profile ms --profile monitoring up -d prometheus   (UI on http://127.0.0.1:9090)
     profiles: ["monitoring"]

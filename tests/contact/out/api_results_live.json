@@ -1,0 +1,1407 @@
+[
+ {
+  "test": "1 guest: 401 login_required",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "1 guest: asks to log in",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "1 guest: no number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "1 guest [whatsapp]: 401, no number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "1 guest [call]: 401, no number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "2 no subscription [contact]: 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "2 no subscription [contact]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "2 no subscription [whatsapp]: 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "2 no subscription [whatsapp]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "2 no subscription [call]: 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "2 no subscription [call]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "2 no subscription: message",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "2 no subscription: nothing charged, nothing unlocked",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 starter plan starts with 5 views",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 active, new contact p1 [contact]: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 answer carries the authorised number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 answer reports what is left (4)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 5 -> 4 after the first new contact",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "10 same contact p1 [whatsapp]: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "10 same contact p1 [call]: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "10 same contact p1 [contact again]: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "10 same contact stays 4 (no duplicate deduction across Contact / WhatsApp / Call)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 new contact p2 [whatsapp]: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 a new contact makes it 3",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 new contact p3 [call]: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 new contact p4 [contact]: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 new contact p5 [contact]: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 five contacts used: 0 left",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 usage history kept per action",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "3 \"Contacted properties\" list mirrored",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 6th new contact p6 blocked [contact]: 403 limit_exhausted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 6th new contact p6 blocked [contact]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 6th new contact p6 blocked [whatsapp]: 403 limit_exhausted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 6th new contact p6 blocked [whatsapp]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 6th new contact p6 blocked [call]: 403 limit_exhausted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 6th new contact p6 blocked [call]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 limit message",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 count never below 0",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 existing rule ended the exhausted plan (plan_status Expired)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "6 previously unlocked p1 still opens after exhaustion [call]: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "6 previously unlocked p3 still opens after exhaustion [whatsapp]: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "4 expired plan, new contact [contact]: 403 subscription_expired",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "4 expired plan, new contact [contact]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "4 expired plan, new contact [whatsapp]: 403 subscription_expired",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "4 expired plan, new contact [whatsapp]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "4 expired plan, new contact [call]: 403 subscription_expired",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "4 expired plan, new contact [call]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "4 expired message",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "4 expired: left-over views neither used nor reset",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "6 expired plan, previously unlocked p1 [contact]: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "6 expired plan, previously unlocked p1 [whatsapp]: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 exhausted plan, new contact [contact]: 403 limit_exhausted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 exhausted plan, new contact [contact]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 exhausted plan, new contact [whatsapp]: 403 limit_exhausted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 exhausted plan, new contact [whatsapp]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 exhausted plan, new contact [call]: 403 limit_exhausted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5 exhausted plan, new contact [call]: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "6 exhausted plan, previously unlocked p1 [call]: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "5/6 exhausted: no unlock added",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "7 property posting plan only (legacy paid views 4): 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "7 property posting plan only (legacy paid views 4): no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "7 posting only: nothing charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "8 featured plan only (legacy paid views 2): 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "8 featured plan only (legacy paid views 2): no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "8 featured only: nothing charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "9 bundle (posting plan with 2 contact views) p1: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "9 bundle p2 [call]: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "9 bundle views used up: 403 limit_exhausted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "9 bundle views used up: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "9 bundle: the posting plan itself stays active",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "free views: p1 uses a free view: allowed, charged (free)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "free views: p2 uses the last free view: allowed, charged (free)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "free views used, no plan: 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "free views used, no plan: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "free views: 2 -> 0, nothing else touched",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "project pr1 [contact]: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "project number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "project pr1 [whatsapp], same contact: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "project pending approval: 404 not_found",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "project pending approval: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "agent profile [contact]: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "agent profile gives the account number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "agent profile [call], same contact: allowed, not charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "profile without public listings: 404 not_found",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "profile without public listings: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "number format p_lead0: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "number format p_lead0 -> tel +919876543216, wa.me/919876543216",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "number format p_cc: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "number format p_cc -> tel +919876543217, wa.me/919876543217",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "number format p_intl: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "number format p_intl -> tel +442079460958, wa.me/442079460958",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "number format p_fallback: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "number format p_fallback -> tel +919811122233, wa.me/919811122233",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "pending listing (public on its details page) p_pending: allowed, charged (paid)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "rejected listing: 404 not_found",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "rejected listing: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "deleted listing: 404 not_found",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "deleted listing: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "14 no number at all: 422 contact_unavailable",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "14 no number at all: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "14 unavailable message",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "14 invalid number (12345): 422 contact_unavailable",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "14 invalid number (12345): no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "unknown kind: 404 not_found",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "unknown kind: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "unknown action: 404 not_found",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "unknown action: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "malformed id: 404 not_found",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "malformed id: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "refusals charge nothing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "multi: 7 new contacts charged in all",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "no unlock rows for refused contacts",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "owner sees their own listing number free",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 12 simultaneous clicks on one new contact: all answered",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 ... charged exactly once",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 9 simultaneous new contacts with 2 views left: exactly 2 allowed",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 ... balance ends at 0, never negative",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 ... unlock rows match the charges (3)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 no claim left half-done",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 forged session: 401 asks to log in again",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 expired session: 401 asks to log in again",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 random text: 401 asks to log in again",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 blocked account: 401",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 deleted account: 401",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 user_id of a subscriber in the body is ignored: 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 user_id of a subscriber in the body is ignored: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 balance / status typed into the body are ignored: 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 balance / status typed into the body are ignored: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 session in the body (payment-style) still names the real customer",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "12 header session wins over a body session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 add_count cannot raise a balance without an admin token",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 ... so contact stays refused: 403 no_subscription",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 ... so contact stays refused: no number in the refusal",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 GET on the reveal endpoint is not allowed",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_property_details (0201): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_property_details (0201): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_property_details (0201): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_property_details (0201): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_property_details (0210): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_property_details (0210): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_property_details (0210): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_property_details (0210): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_property_details (020f): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_property_details (020f): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_property_details (020f): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_property_details (020f): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_property_list: answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_property_list: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_property_list: answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_property_list: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get-properties-by-category-type (Buy): no protected number (HTTP 400)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get-properties-by-category-type (Buy): no protected number (HTTP 400)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get-listing-properties (Buy): no protected number (HTTP 204)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get-listing-properties (Buy): no protected number (HTTP 204)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_featured_property (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_featured_property (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_recommended_properties (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_recommended_properties (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/filter_property (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/filter_property (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/search_properties (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/search_properties (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/property_search_filter (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/property_search_filter (City): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/agent_property_list (0102): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/agent_property_list (0102): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/agent_property_list (0102): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/agent_property_list (0102): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/agent_property_list (0101): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/agent_property_list (0101): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/agent_property_list (0101): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/agent_property_list (0101): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/agent_project_list (0101): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/agent_project_list (0101): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/agent_project_list (0101): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/agent_project_list (0101): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_project_details (0301): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_project_details (0301): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_project_details (0301): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_project_details (0301): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_project_list: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_project_list: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/all_project_list: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/all_project_list: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_profile (0101): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_profile (0101): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_profile (0101): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_profile (0101): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_profile (0102): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_profile (0102): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_profile (0102): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_profile (0102): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_favorite_properties (0110): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_favorite_properties (0110): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_favorite_properties (0110): answer contains the listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_favorite_properties (0110): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest POST /cust_api/get_contact (0112): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer POST /cust_api/get_contact (0112): no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest GET /api/properties/: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer GET /api/properties/: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest GET /api/topproperty/: no protected number (HTTP 401)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer GET /api/topproperty/: no protected number (HTTP 401)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest GET /api/productsold/: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer GET /api/productsold/: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest GET /geo/list/: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer GET /geo/list/: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 guest GET /api/map/: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 other customer GET /api/map/: no protected number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 the scan saw real listing answers",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "owner: own listing keeps its number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "owner: own profile keeps the account number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "customer: own profile keeps the account number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "owner: own listings list keeps the numbers",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "staff (admin token): numbers kept",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "a fake admin token gets nothing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 virtual tours (guest): answered with the tour",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 virtual tours (guest): no owner or listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 virtual tours (the visitor): answered with the tour",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 virtual tours (the visitor): no owner or listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "owner: received tours keep the visitor number (their lead)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "staff: tour list keeps the owner number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 property service /cust_api/get_property_details: answered, no protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 property service /cust_api/get_property_list: answered, no protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "13 property service /cust_api/agent_property_list: answered, no protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "property service: owner keeps own number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "CORS preflight on the monolith allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "CORS preflight on the property service allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to monolith (/cust_api/contact_access/reveal) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to auth-user (/cust_api/verify-otp) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to property (/api/properties/) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to search (/cust_api/search_location) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to project (/cust_api/get_project_details) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to offers (/cust_api/get_offer) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to billing (/cust_api/my_payments) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to appointments (/cust_api/admin_tours/list) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to leads (/cust_api/my_feedback) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to notification (/cust_api/my_notifications) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to media (/cust_api/get_property_images) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to analytics (/cust_api/add_view_property) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE CORS preflight via the gateway to admin-ops (/cust_api/site_config) allows X-Customer-Session",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_property_details (...d378): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_property_details (...d378): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_property_details (...d37a): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_property_details (...d37a): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_property_details (...dc5a): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_property_details (...dc5a): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_property_details (...a686): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_property_details (...a686): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_property_details (...6e3b): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_property_details (...6e3b): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_property_details (...2be9): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_property_details (...2be9): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_project_details (...b302): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_project_details (...b302): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_project_details (...b305): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_project_details (...b305): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_project_details (...b308): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_project_details (...b308): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/agent_property_list (...b722): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/agent_property_list (...b722): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/agent_project_list (...b722): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/agent_project_list (...b722): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_profile (...b722): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_profile (...b722): no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_property_list: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_property_list: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/all_project_list: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/all_project_list: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/search_location: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/search_location: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/get_featured_property: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/get_featured_property: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest POST /cust_api/filter_property: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan POST /cust_api/filter_property: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest GET /api/properties/: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan GET /api/properties/: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest GET /api/map/: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan GET /api/map/: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real guest GET /geo/list/: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real customer without a plan GET /geo/list/: no real owner / listing number (HTTP 200)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "LIVE real listings scanned (6 properties, 3 projects, 1 owners)",
+  "ok": true,
+  "detail": ""
+ }
+]

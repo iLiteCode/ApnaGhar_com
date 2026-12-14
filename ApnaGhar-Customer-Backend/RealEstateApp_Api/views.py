@@ -5614,6 +5614,7 @@ class GetVirtualTour(APIView):
 
             serializer = VirtualTourSerializer(page_obj, many=True)
             tours_data = serializer.data
+            _sees_owner_number = tour_admin.is_admin_request(request)
 
             # Enhance tours with details
             for tour in tours_data:
@@ -5632,6 +5633,11 @@ class GetVirtualTour(APIView):
                     .first()
                     or {}
                 )
+                # The owner's / builder's number is a protected contact: a visitor gets it only through
+                # contact_access/reveal (subscription + contact quota), never from a booked tour. Owners and admins keep it.
+                if tour["property_owner_details"].get("mobile_number") and not _sees_owner_number:
+                    if customer_session.viewer_id(request) != str(tour["property_owner_id"]):
+                        tour["property_owner_details"]["mobile_number"] = ""
 
                 # Property/Project details
                 if tour.get("tour_type", "").lower() == "property":

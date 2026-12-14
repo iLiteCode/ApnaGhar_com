@@ -14783,7 +14783,8 @@ const Detail = ({ propertyData }) => {
   }, [propertyDetails?._id, headerHeight, allAmenities.length]);
 
   // Contact Details: the shared contact access rule (login, subscription, quota checked by the server; one view per new contact).
-  const handleContactClick = () => contactAccess.run(propertyContact(propertyDetails), CONTACT);
+  // Before the details have loaded, the listing id in the address is enough (the server checks it like any other id).
+  const handleContactClick = () => contactAccess.run(propertyContact(propertyDetails?._id ? propertyDetails : { _id }), CONTACT);
 
   const handleVirtualTourClick = () => {
     const token = sessionStorage.getItem("accessToken");

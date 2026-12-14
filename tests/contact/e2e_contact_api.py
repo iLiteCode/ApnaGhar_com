@@ -9,15 +9,19 @@ Never run it against the live stack: it spends contact views of the seeded test 
 """
 import concurrent.futures as cf
 import json
+import os
 import sys
 from pathlib import Path
 
 import requests
+from bson import ObjectId
 from pymongo import MongoClient
 
 HERE = Path(__file__).resolve().parent
-S = json.loads((HERE / '.stack.json').read_text(encoding='utf-8'))
-assert S['db'] != 'ApnaGhar', 'refusing to run against the real database'
+S = json.loads((HERE / os.environ.get('CONTACT_STATE', '.stack.json')).read_text(encoding='utf-8'))
+LIVE = bool(S.get('live'))       # the running stack with QA fixtures (live_fixtures.py): only QA customers spend views
+assert S['db'] != 'ApnaGhar' or (LIVE and all(v.startswith('6f00000000') for t in S['ids'].values() for v in t.values())), \
+    'refusing to run against the real database without the QA fixtures'
 MONO, SVC, SITE = S['mono'], S['property'], S['site']
 db = MongoClient('mongodb://localhost:27017/')[S['db']]
 U, P, PR, BUY = S['ids']['users'], S['ids']['properties'], S['ids']['projects'], S['ids']['purchases']
@@ -56,8 +60,11 @@ def unlocked(user):
     return db.contact_unlocks.count_documents({'user_id': U[user], 'state': 'unlocked'})
 
 
+REAL = S.get('real_numbers') or []          # live run: numbers of the real listings / owners (reported masked)
+
+
 def leaks(text, allow=()):
-    return [n for n in NUMS if n in text and n not in allow]
+    return [n for n in NUMS if n in text and n not in allow] + ['real ...' + n[-2:] for n in REAL if n in text and n not in allow]
 
 
 def refused(name, user, code_expected, status_expected, **kw):
@@ -295,6 +302,17 @@ check('staff (admin token): numbers kept', '9876543210' in r.text, r.text[:200])
 r = call('POST', '/cust_api/get_property_details', {'property_id': P['p1']}, {'Authorization': 'Token not-a-real-token'})
 check('a fake admin token gets nothing', '9876543210' not in r.text, r.text[:200])
 
+# a booked virtual tour is not a way round the plan: the visitor's tour list carries no owner number; the owner keeps the visitor's (a lead)
+for who, headers in (('guest', {}), ('the visitor', {'X-Customer-Session': S['sessions']['nosub']})):
+    r = call('POST', '/cust_api/get_virtual_tour_schedule', {'user_id': U['nosub']}, headers)
+    check(f'13 virtual tours ({who}): answered with the tour', r.status_code == 200 and P['p1'] in r.text, f'{r.status_code} {r.text[:200]}')
+    check(f'13 virtual tours ({who}): no owner or listing number', '9811122233' not in r.text and not leaks(r.text, allow=('9700000010',)),
+          leaks(r.text, allow=('9700000010',)))       # 9700000010 is the visitor's own account number
+r = call('POST', '/cust_api/get_virtual_tour_schedule', {'property_owner_id': U['owner']}, {'X-Customer-Session': S['sessions']['owner']})
+check('owner: received tours keep the visitor number (their lead)', r.status_code == 200 and '9700000010' in r.text, r.text[:200])
+r = call('POST', '/cust_api/get_virtual_tour_schedule', {'user_id': U['nosub']}, staff)
+check('staff: tour list keeps the owner number', '9811122233' in r.text, r.text[:200])
+
 # the same middleware on a microservice image (property service)
 for path, data in (('/cust_api/get_property_details', {'property_id': P['p1']}), ('/cust_api/get_property_list', {'page': 1, 'page_size': 100}),
                    ('/cust_api/agent_property_list', {'user_id': U['owner'], 'page': 1, 'page_size': 100})):
@@ -310,10 +328,51 @@ for name, base in (('monolith', MONO), ('property service', SVC)):
                                                                         'Access-Control-Request-Headers': 'content-type,x-customer-session'}, timeout=30)
     allow = r.headers.get('Access-Control-Allow-Headers', '').lower()
     check(f'CORS preflight on the {name} allows X-Customer-Session', r.status_code == 200 and 'x-customer-session' in allow, (r.status_code, allow))
+if LIVE:   # through the gateway, one route of every service a logged-in browser calls (each answers its own preflight)
+    for svc, path in (('monolith', REVEAL), ('auth-user', '/cust_api/verify-otp'), ('property', '/api/properties/'),
+                      ('search', '/cust_api/search_location'), ('project', '/cust_api/get_project_details'), ('offers', '/cust_api/get_offer'),
+                      ('billing', '/cust_api/my_payments'), ('appointments', '/cust_api/admin_tours/list'), ('leads', '/cust_api/my_feedback'),
+                      ('notification', '/cust_api/my_notifications'), ('media', '/cust_api/get_property_images'),
+                      ('analytics', '/cust_api/add_view_property'), ('admin-ops', '/cust_api/site_config')):
+        r = requests.options(MONO + path, headers={'Origin': SITE, 'Access-Control-Request-Method': 'POST',
+                                                   'Access-Control-Request-Headers': 'content-type,x-customer-session'}, timeout=30)
+        allow = r.headers.get('Access-Control-Allow-Headers', '').lower()
+        check(f'LIVE CORS preflight via the gateway to {svc} ({path}) allows X-Customer-Session', r.status_code == 200 and 'x-customer-session' in allow,
+              (r.status_code, allow))
+
+# ================================================================================================ live only: the REAL listings
+if LIVE:
+    from pymongo import MongoClient as _MC
+    real_db = _MC('mongodb://localhost:27017/')[S['db']]
+    props = [str(x['_id']) for x in real_db.property.find({'deleted_at': None, 'admin_approval': {'$in': ['Approved', 'Pending']}}, {'_id': 1})
+             if not str(x['_id']).startswith('6f00000000')]
+    projs = [str(x['_id']) for x in real_db.project.find({'deleted_at': None, 'admin_approval': 'Approved'}, {'_id': 1})
+             if not str(x['_id']).startswith('6f00000000')]
+    owners = sorted({str(x.get('user_id')) for x in real_db.property.find({'_id': {'$in': [ObjectId(i) for i in props]}}, {'user_id': 1})} |
+                    {str(x.get('user_id')) for x in real_db.project.find({'_id': {'$in': [ObjectId(i) for i in projs]}}, {'user_id': 1})})
+    calls = [('POST', '/cust_api/get_property_details', {'property_id': i}, i) for i in props]
+    calls += [('POST', '/cust_api/get_project_details', {'project_id': i}, i) for i in projs]
+    calls += [('POST', '/cust_api/agent_property_list', {'user_id': o, 'page': 1, 'page_size': 100}, None) for o in owners if ObjectId.is_valid(o)]
+    calls += [('POST', '/cust_api/agent_project_list', {'user_id': o, 'page': 1, 'page_size': 100}, None) for o in owners if ObjectId.is_valid(o)]
+    calls += [('POST', '/cust_api/get_profile', {'user_id': o}, None) for o in owners if ObjectId.is_valid(o)]
+    calls += [('POST', '/cust_api/get_property_list', {'page': 1, 'page_size': 100}, None), ('POST', '/cust_api/all_project_list', {'page': 1, 'page_size': 100}, None),
+              ('POST', '/cust_api/search_location', {'page': 1, 'page_size': 100}, None), ('POST', '/cust_api/get_featured_property', {'page': 1, 'page_size': 100}, None),
+              ('POST', '/cust_api/filter_property', {}, None), ('GET', '/api/properties/', None, None), ('GET', '/api/map/', None, None), ('GET', '/geo/list/', None, None)]
+    seen_real = 0
+    for method, path, data, must in calls:
+        for who, headers in (('guest', {}), ('customer without a plan', {'X-Customer-Session': S['sessions']['nosub']})):
+            r = call(method, path, data, headers)
+            tag = f"LIVE real {who} {method} {path}" + (f" (...{list(data.values())[0][-4:]})" if data and isinstance(list(data.values())[0], str) else '')
+            if r.status_code >= 500:
+                check(tag + ': answered', False, f'{r.status_code} {r.text[:150]}')
+                continue
+            seen_real += bool(must and must in r.text)
+            check(tag + f': no real owner / listing number (HTTP {r.status_code})', not leaks(r.text), leaks(r.text))
+    check(f'LIVE real listings scanned ({len(props)} properties, {len(projs)} projects, {len(owners)} owners)', seen_real >= len(props) + len(projs), seen_real)
 
 # ================================================================================================ report
 failed = [x for x in results if not x['ok']]
 (HERE / 'out').mkdir(exist_ok=True)
-(HERE / 'out' / 'api_results.json').write_text(json.dumps(results, indent=1), encoding='utf-8')
+(HERE / 'out' / ('api_results_live.json' if LIVE else 'api_results.json')).write_text(json.dumps(results, indent=1), encoding='utf-8')
 print(f'\n{len(results) - len(failed)} passed, {len(failed)} failed')
 sys.exit(1 if failed else 0)

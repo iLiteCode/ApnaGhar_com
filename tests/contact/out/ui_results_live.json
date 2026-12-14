@@ -1,0 +1,757 @@
+[
+ {
+  "test": "A guest /property: QA listing cards rendered",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest /property: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest /property: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest WhatsApp: login opens, nothing else",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest WhatsApp: \"Please log in\" message",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest WhatsApp: the click is kept for after login",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest contact: login window closed after reload",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest Contact: login asked, no reveal, click kept",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest call: login window closed after reload",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A guest Call: login asked, no reveal, click kept",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A after login: the WhatsApp click resumes: reveal allowed (whatsapp)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A after login: a tap opens the chat (no popup without a click)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A after login: the resumed click is for the card clicked as a guest",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A after login: wa.me opens with the authorised number and the greeting",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A after login: one view charged (new contact)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "A after login: pending click cleared",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan /property: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan Contact: refused by the server (403 no_subscription)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan Contact: message shown",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan Contact: redirected to the subscription plans page",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan: the Subscriptions section (plans list) is what opens",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan: the listing page is remembered for after the purchase",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan: still no number anywhere",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan WhatsApp: refused by the server, no chat / dialler, redirected to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "B no plan Call: refused by the server, no chat / dialler, redirected to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C plan /property: no number before any click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C plan /property: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C Contact: reveal allowed (contact)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C Contact: the Contact Details popup shows the number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C Contact: charged once for a new contact",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C Contact: \"contact views left\" message",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C WhatsApp same card: wa.me with the same number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C Call on a computer: number shown in the popup (no dialler)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C WhatsApp + Call on the same contact: no further charge",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "C after reveals: number not kept in browser storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 six rapid clicks on WhatsApp: one request",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 six rapid clicks: charged at most once",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "11 six rapid clicks: at most one chat opened",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Map popup: opens with the listing preview",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Map popup: no number, no tel: / wa.me link in the popup",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Property details: no protected number before the click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Property details: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Property details: \"Contact Details\" reveals the authorised number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Property details: no number left in storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Project details: no protected number before the click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Project details: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Project details: \"Contact Details\" reveals the authorised number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Project details: no number left in storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile: no protected number before the click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile: \"Contact Agent\" reveals the authorised number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile: no number left in storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Builder profile: no protected number before the click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Builder profile: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Builder profile: \"Contact Builder\" reveals the authorised number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Builder profile: no number left in storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Similar properties: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Similar properties WhatsApp: authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Agent profile card WhatsApp: wa.me with the listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Wishlist: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Wishlist: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Wishlist WhatsApp: wa.me with a wishlist listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Wishlist Call on a computer: number in the popup",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Rent (residential): no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Rent (residential): no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Rent (residential) WhatsApp (c_rent): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property PG / Co-living: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property PG / Co-living: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property PG / Co-living WhatsApp (c_pg): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Commercial: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Commercial: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Commercial WhatsApp (c_crent): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Residential: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Residential: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Residential WhatsApp (c_builder): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Buy: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Buy: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/property Buy WhatsApp (c_builder): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Owner: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Owner: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Owner WhatsApp (p1): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Builder: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Builder: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Builder WhatsApp (c_builder): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Buy: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Buy: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Buy WhatsApp (p1): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Rent: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Rent: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Rent WhatsApp (c_rent): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Commercial Buy: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Commercial Buy: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Commercial Buy WhatsApp (c_cbuy): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Commercial Lease: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Commercial Lease: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard Commercial Lease WhatsApp (c_crent): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard PG/Co-living: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard PG/Co-living: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/advisordashboard PG/Co-living WhatsApp (c_pg): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard verified listings: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard verified listings: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard verified listings WhatsApp (p1): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/searchdashboard WhatsApp (p1): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/featuredDashboard: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/featuredDashboard: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/featuredDashboard WhatsApp (c_builder): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/recommendedpropertiesDashboard: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/recommendedpropertiesDashboard: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/recommendedpropertiesDashboard WhatsApp (c_builder): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/citywiseproperties/QA%20City: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/citywiseproperties/QA%20City: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "/citywiseproperties/QA%20City WhatsApp (p1): authorised by the server, then wa.me with that listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent: no owner / listing number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent Contact: asks the server for the toured listing",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent Contact: shows the authorised listing number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent Contact: at most one view charged",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Virtual Tours sent: the owner account number never appears",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Home page: no protected number in page or storage",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "Home page: no tel: / wa.me link carries a protected number",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E no plan at all: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E no plan at all: new contact (c_builder) refused (no_subscription), no number, redirected to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E expired plan: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E expired plan: the contact unlocked while the plan ran (p1) is served again on its details page, no charge",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E expired plan: new contact (c_builder) refused (subscription_expired), no number, redirected to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E contact limit used up: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E contact limit used up: the contact unlocked while the plan ran (p1) is served again on its details page, no charge",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E contact limit used up: new contact (c_builder) refused (limit_exhausted), no number, redirected to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E posting plan only (left-over views): no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E posting plan only (left-over views): new contact (c_builder) refused (no_subscription), no number, redirected to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E featured plan without contact views: no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E featured plan without contact views: new contact (c_builder) refused (no_subscription), no number, redirected to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Property Posting Plan' (no contact benefit): no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Property Posting Plan' (no contact benefit): new contact (c_builder) refused (no_subscription), no number, redirected to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Premium  Plan' (bundles 10 contact views): no protected number before a click",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Premium  Plan' (bundles 10 contact views): new contact (c_builder) allowed and charged once",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Starter Plan' (1 contact view(s), Rs 49.50): starts with 1 contact view(s)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Starter Plan' (1 contact view(s), Rs 49.50): new contact 1 of 1 allowed",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Starter Plan' (1 contact view(s), Rs 49.50): balance 0 after 1 new contact(s)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Starter Plan' (1 contact view(s), Rs 49.50): WhatsApp on the contact already unlocked still works, no charge",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "E real 'ApnaGhar Starter Plan' (1 contact view(s), Rs 49.50): the next new contact is refused (limit_exhausted), no chat, goes to plans",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "H 5-view plan: starts with 5 contact views",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "H new contact (Contact): 5 -> 4, and the answer reports 4 left",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "H same contact (WhatsApp): still 4",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "H same contact (Call): still 4",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "H another new contact: 4 -> 3",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "H My Plans shows \"Total 5 \u00b7 Used 2 \u00b7 Remaining 3\"",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "D phone Call: server authorises, then the dialler path (no popup)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "test": "D phone Call: tel: navigation with the authorised number",
+  "ok": true,
+  "detail": ""
+ }
+]
