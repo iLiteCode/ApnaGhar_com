@@ -27,6 +27,7 @@ done
 } > "$OUT/00-hosts.conf"
 
 cp "$SRC/routes.conf" "$OUT/05-routes.conf"
+cp "$SRC/tunnel.conf" "$OUT/20-tunnel.conf"
 if [ -s "$CERT/fullchain.pem" ] && [ -s "$CERT/privkey.pem" ]; then
     cp "$SRC/https.conf" "$OUT/10-site.conf"
     echo "public-site: certificate found: full website on :443, :80 redirects (hosts: $hosts)"
